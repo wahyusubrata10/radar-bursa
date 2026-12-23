@@ -64,11 +64,22 @@ jobs:
           path: .cache
           key: laporan-${{ github.run_id }}
       - run: sed -i "s/__BUILD__/${GITHUB_SHA::12}/" site/sw.js
-      - uses: actions/configure-pages@v5
-      - uses: actions/upload-pages-artifact@v3
+      # Selama Pages belum dinyalakan, data tetap dihitung dan penerbitan dilewati dengan peringatan. Galat lain tetap dianggap gagal
+      - id: siap
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if o=$(gh api "repos/$GITHUB_REPOSITORY/pages" 2>&1); then echo "ya=1" >> "$GITHUB_OUTPUT"
+          elif grep -q "HTTP 404" <<< "$o"; then echo "::warning::Pages belum dinyalakan (Settings, Pages, Source: GitHub Actions), jadi situs belum terbit"
+          else echo "$o"; exit 1; fi
+      - if: steps.siap.outputs.ya
+        uses: actions/configure-pages@v5
+      - if: steps.siap.outputs.ya
+        uses: actions/upload-pages-artifact@v3
         with:
           path: site
       - id: pages
+        if: steps.siap.outputs.ya
         uses: actions/deploy-pages@v4
       # GitHub mematikan jadwal setelah 60 hari tanpa kegiatan; ini menjaganya tetap hidup
       - if: github.event_name == 'schedule'
