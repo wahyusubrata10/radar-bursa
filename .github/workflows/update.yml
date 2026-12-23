@@ -1,0 +1,78 @@
+name: Perbarui data dan terbitkan
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+  schedule:
+    # Jam bursa Indonesia (09.00-16.15 WIB), kira-kira tiap 30 menit. Jam GitHub memakai UTC.
+    - cron: '17,47 2-9 * * 1-5'
+    # Setelah bursa Amerika tutup
+    - cron: '23 22 * * 1-5'
+
+permissions:
+  # Menulis hanya untuk cabang 'catatan', tempat rekam jejak saran disimpan permanen
+  contents: write
+  pages: write
+  id-token: write
+  actions: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  terbit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment:
+      name: github-pages
+      url: ${{ steps.pages.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node --test tests/*.test.cjs
+      # Laporan keuangan disimpan beberapa hari supaya tidak membebani sumber data
+      - uses: actions/cache/restore@v4
+        with:
+          path: .cache
+          key: laporan-${{ github.run_id }}
+          restore-keys: laporan-
+      # Kalau gagal, langkah berikutnya tidak jalan dan situs lama tetap tayang
+      - run: node pipeline/build.cjs
+      # Uji harga masa lalu, diulang paling sering sekali sehari. Kalau gagal, situs tetap terbit tanpa angka itu
+      - run: node pipeline/uji.cjs
+        continue-on-error: true
+        timeout-minutes: 5
+      # Berita: hanya judul dan tautan. Kalau sumbernya mati, situs tetap terbit tanpa berita
+      - run: node pipeline/berita.cjs
+        continue-on-error: true
+        timeout-minutes: 4
+      # Rekam jejak: saran tiap hari bursa ditulis ke cabang 'catatan' dan tidak pernah diubah belakangan
+      - name: Catat saran hari ini
+        continue-on-error: true
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if git fetch --depth 1 origin catatan 2>/dev/null; then git worktree add -B catatan .catatan origin/catatan; else git worktree add --orphan -b catatan .catatan; fi
+          node pipeline/catat.cjs --catatan .catatan/catatan.jsonl
+          cd .catatan && git add catatan.jsonl && (git diff --cached --quiet || (git commit -qm "Catatan $(date -u +%F)" && git push -q origin catatan))
+      - uses: actions/cache/save@v4
+        with:
+          path: .cache
+          key: laporan-${{ github.run_id }}
+      - run: sed -i "s/__BUILD__/${GITHUB_SHA::12}/" site/sw.js
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+      - id: pages
+        uses: actions/deploy-pages@v4
+      # GitHub mematikan jadwal setelah 60 hari tanpa kegiatan; ini menjaganya tetap hidup
+      - if: github.event_name == 'schedule'
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X PUT "repos/$GITHUB_REPOSITORY/actions/workflows/update.yml/enable"
