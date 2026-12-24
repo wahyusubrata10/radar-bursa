@@ -54,6 +54,10 @@ jobs:
       - run: node pipeline/asli.cjs
         continue-on-error: true
         timeout-minutes: 1
+      # Valuation band: PER dan PBV tiga tahun per saham, dari simpanan harga dan laporan. Kalau gagal, hasil sebelumnya tetap dipakai
+      - run: node pipeline/band.cjs
+        continue-on-error: true
+        timeout-minutes: 1
       # Komoditas mana yang benar-benar menggerakkan saham mana, dihitung sekali sehari
       - run: node pipeline/ikut.cjs
         continue-on-error: true
