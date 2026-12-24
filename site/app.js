@@ -17,6 +17,8 @@ const pct = (x, d = 1) => (x == null ? '–' : (Math.abs(x) < (d ? 0.05 : 0.5) ?
 const cls = (x) => (x == null || Math.abs(x) < 0.05 ? 'fl' : x > 0 ? 'up' : 'dn');
 const day = (s) => new Date(s + 'T00:00:00Z').toLocaleDateString('id-ID', { day: 'numeric', month: 'short', timeZone: 'UTC' });
 const wib = () => new Date(Date.now() + 7 * 36e5).toISOString().slice(0, 10), hari = (d) => (d === wib() ? 'hari ini' : day(d));
+// Jam hanya ditulis bila datanya dari hari bursa yang sama; sebelum bursa buka, yang tampil harga penutupan kemarin
+const sejakData = (d) => (new Date(d.at + 7 * 36e5).toISOString().slice(0, 10) === (typeof d.id.day === 'number' ? new Date(d.id.day).toISOString() : String(d.id.day)).slice(0, 10) ? `Data ${day(d.id.day)}, ${jam(d.at)}` : `Harga penutupan ${day(d.id.day)}`);
 const jam = (t) => new Date(t).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
 
 const arah = (x) => (x == null ? '–' : Math.abs(x) < 0.05 ? '0,0%' : `${x > 0 ? '↑' : '↓'} ${F1.format(Math.abs(x))}%`);
@@ -97,7 +99,7 @@ function home() {
   $('#v-home').innerHTML = `
   <header class="langit cuaca">
     ${m.m === 'cerah' ? '<div class="surya"></div>' : '<svg class="awan" viewBox="0 0 120 50" aria-hidden="true"><path d="M18 46a16 16 0 0 1 2-32 24 24 0 0 1 45-4 17 17 0 0 1 27 10 13 13 0 0 1 8 26z"/></svg>'}
-    <div class="atas"><button data-act="refresh" style="min-height:44px" aria-label="Perbarui data. Data ${day(d.id.day)} pukul ${jam(d.at)}">${d.demo ? 'Data contoh' : offline ? 'Tanpa internet, data' : 'Data'} ${day(d.id.day)}, ${jam(d.at)}</button><button class="ikon" data-act="settings" aria-label="Pengaturan" style="margin-right:-.6rem">${ICON.gear}</button></div>
+    <div class="atas"><button data-act="refresh" style="min-height:44px" aria-label="Perbarui data. ${sejakData(d)}">${d.demo ? 'Contoh. ' : offline ? 'Tanpa internet. ' : ''}${sejakData(d)}</button><button class="ikon" data-act="settings" aria-label="Pengaturan" style="margin-right:-.6rem">${ICON.gear}</button></div>
     <h1>${H}</h1><p class="kata">${K}</p><button class="ukur" data-act="why">Nilai pasar ${reg} dari 100</button>
     ${us ? `<svg class="belakang" viewBox="0 0 390 110" preserveAspectRatio="none" aria-hidden="true"><path d="${tepi(us.sp.slice(-44), 0, 62, 390, .12)}L390 110L0 110Z" fill="var(--jauh)"/></svg>` : ''}
     <svg class="banteng" id="btg" viewBox="0 0 120 120" aria-hidden="true" style="--turunkan:${home.b ?? 100}%">${BANTENG}</svg>
@@ -402,6 +404,8 @@ async function load(manual) {
   catch (e) { if (!DATA) $('#v-home').innerHTML = `<header class="langit" style="min-height:100%;padding-top:30vh"><h1 style="font-size:2.2rem;line-height:1">Data belum bisa dimuat</h1><p style="margin:.8rem 0 1.4rem;font-weight:560">Periksa internet, lalu coba lagi.</p><button class="pil gelap" data-act="refresh">Coba lagi</button></header>`; else if (manual) toast('Belum bisa memuat. Periksa internet'); } finally { busy = false; }
 }
 document.addEventListener('visibilitychange', () => { if (document.hidden) ingat(); else if (Date.now() - lastTry > 6e4) { LIHAT = store.get('lihat', null); load(); } }); setInterval(() => { if (!document.hidden) load(); }, 10 * 6e4);
-theme(); $('#v-home').innerHTML = '<header class="langit cuaca"><p class="kata" style="margin-top:35vh">Mengambil data terakhir</p></header>'; load();
+theme(); $('#v-home').innerHTML = '<header class="langit cuaca"><p class="kata" style="margin-top:35vh">Mengambil data terakhir</p></header>';
+// Tunggu alat.js: kalau data tiba lebih dulu, layar gagal digambar dan berhenti di "Mengambil data terakhir"
+if (document.readyState === 'complete') load(); else addEventListener('DOMContentLoaded', () => load(), { once: true });
 if ('serviceWorker' in navigator && !PRE) navigator.serviceWorker.register('sw.js').catch(() => {});
 if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
