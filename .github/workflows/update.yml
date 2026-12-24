@@ -46,6 +46,10 @@ jobs:
       - run: node pipeline/uji.cjs
         continue-on-error: true
         timeout-minutes: 5
+      # Riwayat lima tahun per saham dan uji aturan teknikal. Kalau gagal, grafik tetap ada dengan riwayat dua tahun
+      - run: node pipeline/panjang.cjs
+        continue-on-error: true
+        timeout-minutes: 3
       # Komoditas mana yang benar-benar menggerakkan saham mana, dihitung sekali sehari
       - run: node pipeline/ikut.cjs
         continue-on-error: true

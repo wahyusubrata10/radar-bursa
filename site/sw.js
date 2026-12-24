@@ -1,7 +1,7 @@
 // Kerangka dari simpanan (instan), data dari internet dulu lalu simpanan bila gagal.
 importScripts('ingat.js');
 const V = 'yh-__BUILD__', DATA = 'yh-data';
-const SHELL = ['./', 'index.html', 'app.css', 'gerak.js', 'grafik.js', 'peta.js', 'alat.js', 'ingat.js', 'fitur.js', 'app.js', 'manifest.webmanifest', 'icons/icon-180.png', 'icons/icon-192.png', 'fonts/mona-sans.woff2'];
+const SHELL = ['./', 'index.html', 'app.css', 'gerak.js', 'teknikal.js', 'grafik.js', 'peta.js', 'alat.js', 'ingat.js', 'fitur.js', 'pro.js', 'app.js', 'manifest.webmanifest', 'icons/icon-180.png', 'icons/icon-192.png', 'fonts/mona-sans.woff2'];
 self.addEventListener('install', (e) => e.waitUntil(caches.open(V).then((c) => c.addAll(SHELL.map((u) => new Request(u, { cache: 'no-cache' })))).then(() => caches.open(DATA)).then((c) => c.add('data/latest.json').catch(() => {})).then(() => self.skipWaiting())));
 self.addEventListener('activate', (e) => e.waitUntil(caches.keys().then((k) => Promise.all(k.filter((x) => x.startsWith('yh-') && x !== V && x !== DATA).map((x) => caches.delete(x)))).then(() => self.clients.claim())));
 self.addEventListener('fetch', (e) => {

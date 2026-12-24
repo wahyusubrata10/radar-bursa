@@ -6,7 +6,7 @@
 <title>Fin Sabana</title>
 <meta name="description" content="Teman memilih saham Indonesia dan Amerika, dengan bahasa sehari-hari.">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
-<meta name="theme-color" content="#9FD3E8">
+<meta name="theme-color" content="#FFFFFF">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -25,22 +25,24 @@
     <section class="view" id="v-peta" aria-label="Peta pasar" inert></section>
     <section class="view" id="v-dompet" aria-label="Dompet mainan" inert></section>
   </main>
-  <nav id="tabs" aria-label="Menu utama"><svg id="tanduk" viewBox="0 0 100 25" aria-hidden="true"><path class="gunduk" d="M-22 9.500C2 9.500 14 0 50 0s48 9.500 72 9.500V12H-22z"/><path transform="translate(33.300 4.200) scale(.38)" d="M37 45C19 43 2 32 0 0c6 2 5 9 8 16 6 12 17 14 29 14zM51 45c18-2 35-13 37-45-6 2-5 9-8 16-6 12-17 14-29 14z"/></svg>
-    <button data-tab="home" aria-current="page"><svg viewBox="0 0 26 26" aria-hidden="true"><path d="M5.500 14.500a7.800 7.800 0 0 1 15.300-2.600c-3.300 2.700-5.800 3.500-8.600 2.700-2.500-.7-4.600-.9-6.700-.1z"/><path d="M0 24v-3c4-4.500 8-5 12-3.700 5 1.500 9-.8 14-5.300v12z"/></svg>Hari ini</button>
-    <button data-tab="cari"><svg viewBox="0 0 26 26" aria-hidden="true"><path fill-rule="evenodd" d="M11 2a9 9 0 1 0 5.200 16.300l5 5 2.600-2.600-5-5A9 9 0 0 0 11 2zm0 3.600a5.400 5.400 0 1 1 0 10.800 5.400 5.400 0 0 1 0-10.800z"/></svg>Cari</button>
-    <button data-tab="peta"><svg viewBox="0 0 26 26" aria-hidden="true"><path d="M2 5c3-2 7-2 10-1l-2 8-8 2zM14.500 4c4-1 7 0 9.500 2l-1 6-11 0zM2 16.500l8-2 1 9.500c-4 0-7-1-9-3zM12.500 14.500 23 14.300c0 4-1 7-3 9l-6.500.7z"/></svg>Peta</button>
-    <button data-tab="dompet"><svg viewBox="0 0 26 26" aria-hidden="true"><path d="M3 9.500c0-3 2-4.500 5-4.500h12v3H8c-1.500 0-1.500 2 0 2h15v14H6c-2 0-3-1-3-3z"/></svg>Dompet</button>
+  <nav id="tabs" aria-label="Menu utama"><i id="penanda" aria-hidden="true"></i>
+    <button data-tab="home" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11v9h16v-9M2.500 12.500 12 4l9.500 8.500M10 20v-6h4v6"/></svg>Hari ini</button>
+    <button data-tab="cari"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.500"/><path d="m16 16 5 5"/></svg>Cari</button>
+    <button data-tab="peta"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h18v16H3zM13 4v16M13 12h8M3 14h10"/></svg>Peta</button>
+    <button data-tab="dompet"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h16v3M3 6v13h18V9H3M17 14h.01"/></svg>Dompet</button>
   </nav>
 </div>
 <div id="tirai" hidden></div>
 <div id="lembar" role="dialog" aria-modal="true" hidden><div id="gagang-lembar" class="pegang"><i></i></div><div id="isi" tabindex="-1"></div></div>
 <div id="toast" role="status" aria-live="polite"></div>
 <script defer src="gerak.js"></script>
+<script defer src="teknikal.js"></script>
 <script defer src="grafik.js"></script>
 <script defer src="peta.js"></script>
 <script defer src="app.js"></script>
 <script defer src="alat.js"></script>
 <script defer src="ingat.js"></script>
 <script defer src="fitur.js"></script>
+<script defer src="pro.js"></script>
 </body>
 </html>

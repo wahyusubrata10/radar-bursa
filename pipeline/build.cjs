@@ -1,7 +1,7 @@
 // Membuat data siap tampil: node pipeline/build.cjs [--demo] [--out site/data]
 const fs = require('fs'), path = require('path');
 const { sinyal } = require('./sinyal.cjs');
-const RB = require('./load.cjs'), yahoo = require('./yahoo.cjs'), P = require('./plain.cjs'), F = require('./fund.cjs'), { N, US } = require('./names.cjs'), { zones } = require('./zona.cjs'), PT = require('./peta.cjs');
+const RB = require('./load.cjs'), yahoo = require('./yahoo.cjs'), P = require('./plain.cjs'), F = require('./fund.cjs'), { N, US } = require('./names.cjs'), { zones } = require('./zona.cjs'), PT = require('./peta.cjs'), TK = require('../site/teknikal.js');
 const { D, E, A, M, I } = RB;
 const arg = (k, d) => { const i = process.argv.indexOf(k); return i < 0 ? d : process.argv[i + 1]; };
 const DEMO = process.argv.includes('--demo'); const OUT = path.resolve(arg('--out', path.join(__dirname, '..', 'site/data')));
@@ -76,6 +76,8 @@ function pack(s, mk, rules, behind) {
   // Riwayat dividen dua tahun (tanggal bursa tanpa hak dividen, jumlah per lembar), terbaru di depan
   const dv = (DIV[mk === 'us' ? s.sym : s.sym + '.JK'] || []).filter((x) => x[1] > 0).sort((a, b) => b[0] - a[0]).slice(0, 8).map(([t, a]) => [dayOf(t, mk === 'us' ? 0 : 25200), +a.toPrecision(5)]); if (dv.length) o.dv = dv;
   o.x = { rs: Math.round(f.rsRating) || 0, at: r2(f.atrPct), m3: r2(f.perf3m), lt: at ? r2(Math.max(0, now / at.hi - 1) * 100) : null, ap: up ? r2((up.lo / now - 1) * 100) : null, rv: r2(f.rvol), ak: f.accumScore, ds: f.distScore }; o.sg = sinyal(f);
+  // Bacaan teknikal dari penutupan terakhir, dengan rumus yang sama seperti di layar: RSI, jarak ke rata-rata 50 dan 200 hari, dan jumlah [naik, netral, turun]
+  const td = { ...s.cd, vol: s.cd.v }, tr = TK.deret(td), e = td.c.length - 1, jarak = (m) => r2((td.c[e] / m[e] - 1) * 100); Object.assign(o.x, { ri: r2(tr.rsi[e]), d5: jarak(tr.m50), d2: jarak(tr.m200), tk: TK.jumlah(TK.baca(td, e, tr)) });
   return o;
 }
 // Berkas per saham: lilin harian dua tahun, lantai dan atap, serta batas naik-turun harian. Harga berupa bilangan bulat (harga asli = angka / q).
