@@ -42,16 +42,27 @@ const IOS = (() => {
   const adaCatatan = () => { const w = simpanan('dompet'); return !!((w && ((w.pos || []).length || (w.tx || []).length)) || (simpanan('pantau') || []).length || (simpanan('ingat') || []).length); };
   const caraPasang = () => `<h2>Pasang di iPhone</h2>${adaCatatan() ? '<p class="keterangan">Dompet dan pantauanmu tidak ikut pindah sendiri. Simpan cadangannya dulu, lalu pulihkan lewat Pengaturan di aplikasi yang sudah terpasang.</p><button class="pil lebar" data-act="export" style="margin:.7rem 0 .9rem">Simpan cadangan</button>' : ''}<ul class="butir"><li>Buka halaman ini di Safari.</li><li>Tekan tombol Bagikan, kotak dengan panah ke atas. Kalau tidak terlihat, tekan titik tiga dulu.</li><li>Pilih "Tambah ke Layar Utama", lalu "Tambah".</li></ul><p class="keterangan">Catatan di aplikasi yang terpasang lebih awet. Di Safari, iPhone bisa menghapusnya kalau halaman ini lama tidak dibuka.</p>`;
 
-  /* ---------- versi baru dipasang diam-diam saat aplikasi ditinggal ---------- */
+  /* ---------- versi baru dipasang sendiri ----------
+     Dicari saat dibuka, saat kembali dibuka, saat internet kembali, dan tiap 10 menit. Dipasang langsung kalau layarnya belum disentuh atau sedang ditinggal.
+     Kalau sedang dipakai, cukup ditawarkan: layar tidak boleh berganti di bawah jari, dan isian yang belum disimpan tidak boleh hilang. */
   function versi() {
-    const sw = nav.serviceWorker; if (!sw) return; let punya = !!sw.controller, baru = false, cek = Date.now(); sw.addEventListener('controllerchange', () => { if (punya) baru = true; punya = true; });
+    const sw = nav.serviceWorker; if (!sw) return; let punya = !!sw.controller, baru = false, sentuh = false, tawar = 0, cek = Date.now();
+    const sesi = (k, v) => { try { if (v === undefined) { const x = sessionStorage.getItem(k); return x; } if (v === null) sessionStorage.removeItem(k); else sessionStorage.setItem(k, v); } catch (e) {} return null; };
     const bebas = () => el('lembar')?.hidden !== false && !isian(document.activeElement);
-    document.addEventListener('visibilitychange', () => {
-      if (document.hidden) { lencana(); if (baru && bebas()) { try { sessionStorage.setItem('ios.tab', document.querySelector('#tabs [aria-current]')?.dataset.tab || ''); } catch (e) {} location.reload(); } return; }
-      ikuti(); ketik(); if (Date.now() - cek > 15 * 6e4) { cek = Date.now(); sw.getRegistration().then((r) => r && r.update()).catch(() => {}); } // aplikasi terpasang jarang dimuat ulang, jadi versi baru dicari saat kembali dibuka
-    });
-    let t = ''; try { t = sessionStorage.getItem('ios.tab'); sessionStorage.removeItem('ios.tab'); } catch (e) {} if (t && t !== 'home') document.querySelector(`#tabs [data-tab="${t}"]`)?.click();
+    const muat = () => { sesi('ios.tab', document.querySelector('#tabs [aria-current]')?.dataset.tab || ''); sesi('ios.ganti', Date.now()); location.reload(); };
+    const ganti = () => { if (!baru || !bebas() || Date.now() - (+sesi('ios.ganti') || 0) < 6e4) return false; muat(); return true; }; // paling sering semenit sekali, supaya tidak mungkin berputar-putar
+    const tawarkan = () => { clearTimeout(tawar); if (!baru || document.hidden) return; if (!bebas()) { tawar = setTimeout(tawarkan, 3000); return; } if (typeof toast === 'function') toast('Versi baru siap', 'Pasang', muat); };
+    const cari = (jeda) => { if (Date.now() - cek < jeda || nav.onLine === false) return; cek = Date.now(); sw.getRegistration().then((r) => r && r.update()).catch(() => {}); };
+    for (const k of ['pointerdown', 'keydown']) addEventListener(k, () => { sentuh = true; }, { capture: true, passive: true });
+    sw.addEventListener('controllerchange', () => { if (!punya) { punya = true; return; } baru = true; if (document.hidden || !sentuh) { if (!ganti()) tawarkan(); } else tawarkan(); });
+    document.addEventListener('visibilitychange', () => { if (document.hidden) { lencana(); ganti(); return; } sentuh = false; if (ganti()) return; ikuti(); ketik(); cari(6e4); });
+    addEventListener('online', () => cari(5000)); setInterval(() => { if (!document.hidden) cari(9 * 6e4); }, 10 * 6e4);
+    const t = sesi('ios.tab'); sesi('ios.tab', null); if (t && t !== 'home') document.querySelector(`#tabs [data-tab="${t}"]`)?.click();
+    // Sesudah berganti versi, sekali saja dikabari
+    const v = versiKini(); if (v) { const l = simpanan('versi'); try { localStorage.setItem('yh.versi', JSON.stringify(v)); } catch (e) {} if (l && l !== v) { let n = 0; const kabar = () => { if (typeof DATA !== 'undefined' && DATA) toast('Fin Sabana sudah diperbarui'); else if (n++ < 20) setTimeout(kabar, 500); }; setTimeout(kabar, 900); } }
   }
+  const versiKini = () => { const v = document.querySelector('meta[name=versi]')?.content || ''; return Number.isNaN(Date.parse(v)) ? '' : v; };
+  const versiKata = () => { const v = versiKini(); return v ? `Versi ${new Date(v).toLocaleString('id-ID', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })}. ` : ''; };
 
   document.addEventListener('DOMContentLoaded', () => {
     const pita = (id) => { const e = document.createElement('div'); e.id = id; e.setAttribute('aria-hidden', 'true'); document.body.append(e); return e; };
@@ -67,5 +78,5 @@ const IOS = (() => {
     if (typeof ACT !== 'undefined') ACT.lencana = async () => { try { await Notification.requestPermission(); } catch (e) {} lencana(); if (typeof segarLatar === 'function') segarLatar(); };
     versi(); lencana();
   });
-  return { hp, terpasang, warna, lencana, kotakLencana, caraPasang };
+  return { hp, terpasang, warna, lencana, kotakLencana, caraPasang, versiKata };
 })();

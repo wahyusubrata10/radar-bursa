@@ -2,7 +2,11 @@
 importScripts('ingat.js');
 const V = 'yh-__BUILD__', DATA = 'yh-data';
 const SHELL = ['./', 'index.html', 'app.css', 'ios.css', 'ios.js', 'gerak.js', 'teknikal.js', 'logika.js', 'grafik.js', 'peta.js', 'alat.js', 'ingat.js', 'fitur.js', 'pro.js', 'latihan.js', 'lapor.js', 'kenapa.js', 'jalur.css', 'jalur.js', 'jalur-pasang.js', 'peluang.js', 'jalan.json', 'kalimat.js', 'racik-kerja.js', 'racik.js', 'asli-hitung.js', 'asli.js', 'app.js', 'manifest.webmanifest', 'icons/icon-180.png', 'icons/icon-192.png', 'fonts/mona-sans.woff2'];
-self.addEventListener('install', (e) => e.waitUntil(caches.open(V).then((c) => c.addAll(SHELL.map((u) => new Request(u, { cache: 'no-cache' })))).then(() => caches.open(DATA)).then((c) => c.add('data/latest.json').catch(() => {})).then(() => self.skipWaiting())));
+// Alamatnya diberi tanda versi, supaya server perantara tidak mungkin memberi berkas versi lama. Satu saja gagal, versi ini batal dan yang lama tetap dipakai
+const isi = async () => { const r = await Promise.all(SHELL.map(async (u) => { const x = await fetch(`${u}?v=${V}`, { cache: 'no-cache' }); if (!x.ok) throw new Error(u); return [u, x]; })), c = await caches.open(V); await Promise.all(r.map(([u, x]) => c.put(u, x))); };
+// Kalau simpanannya terhapus (misalnya oleh aplikasi lain di alamat yang sama), diisi lagi begitu ada internet
+let pulih = null; const sembuh = () => (pulih ||= isi().catch(() => {}).then(() => { pulih = null; }));
+self.addEventListener('install', (e) => e.waitUntil(isi().then(() => caches.open(DATA)).then((c) => c.add('data/latest.json').catch(() => {})).then(() => self.skipWaiting())));
 self.addEventListener('activate', (e) => e.waitUntil(caches.keys().then((k) => Promise.all(k.filter((x) => x.startsWith('yh-') && x !== V && x !== DATA).map((x) => caches.delete(x)))).then(() => self.clients.claim())));
 self.addEventListener('fetch', (e) => {
   const u = new URL(e.request.url); if (e.request.method !== 'GET' || u.origin !== location.origin) return;
@@ -12,7 +16,7 @@ self.addEventListener('fetch', (e) => {
     e.waitUntil(net.catch(() => {})); if (!old) return net.catch(() => Response.error());
     const simpan = (n) => { const h = new Headers(old.headers); h.set('x-simpanan', n); return new Response(old.body, { status: 200, headers: h }); };
     return new Promise((ok) => { const t = setTimeout(() => ok(simpan('2')), 2500); net.then((r) => { clearTimeout(t); ok(r); }, () => { clearTimeout(t); ok(simpan('1')); }); }); })()); return; }
-  e.respondWith(caches.match(e.request.mode === 'navigate' ? 'index.html' : e.request, { ignoreSearch: true, cacheName: V }).then((r) => r || fetch(e.request)));
+  const buka = e.request.mode === 'navigate', ada = caches.match(buka ? 'index.html' : e.request, { ignoreSearch: true, cacheName: V }); e.respondWith(ada.then((r) => r || fetch(e.request))); if (buka) e.waitUntil(ada.then((r) => r || sembuh()));
 });
 
 // Pengingat di latar: Android membangunkan pekerja ini sesekali. Daftar pengingat dititipkan halaman di laci 'ingat' dan tidak pernah dikirim ke mana pun.

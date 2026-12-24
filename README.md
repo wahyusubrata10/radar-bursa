@@ -19,6 +19,10 @@ HP hanya menampilkan hasil jadi. Dompet mainan, catatan saham asli, racikan, dan
 
 Di repo ini buka Settings, Pages, lalu pada Source pilih "GitHub Actions". Setelah itu buka tab Actions dan jalankan "Perbarui data dan terbitkan".
 
+## Pembaruan sendiri
+
+Setiap perubahan di `main` membuat tanda versi baru. Aplikasi yang sudah terpasang mencarinya saat dibuka, saat kembali dibuka, dan tiap 10 menit, lalu memasangnya sendiri. Kalau sedang dipakai, muncul tawaran "Versi baru siap". Catatan di HP tidak tersentuh.
+
 ## Mencoba di komputer
 
     node pipeline/build.cjs --demo --seed 2 --tilt 0.25

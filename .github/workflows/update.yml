@@ -79,7 +79,8 @@ jobs:
         with:
           path: .cache
           key: laporan-${{ github.run_id }}
-      - run: sed -i "s/__BUILD__/${GITHUB_SHA::12}/" site/sw.js
+      # Tanda versi: HP memasang kerangka baru sendiri kalau baris ini berubah
+      - run: sed -i "s/__BUILD__/${GITHUB_SHA::12}/" site/sw.js && sed -i "s/__VERSI__/$(git log -1 --format=%cI)/" site/index.html
       # Selama Pages belum dinyalakan, jalan terjadwal melewati penerbitan dengan peringatan. Jalan manual dan push selalu mencoba terbit
       - id: siap
         env:
