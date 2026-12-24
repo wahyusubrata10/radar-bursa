@@ -1,4 +1,4 @@
-/* Kenapa bergerak (pipeline/gerak.cjs) dan "rasanya seperti berapa saham" (dihitung di HP dari riwayat saham yang dipegang) */
+/* Kenapa bergerak (pipeline/gerak.cjs) dan risiko portofolio (dihitung di HP dari riwayat saham yang dipegang) */
 'use strict';
 let GERAK = null; const gerakUtuh = (j) => Number.isInteger(j.hari) && j.d && typeof j.d === 'object' && Object.values(j.d).every((x) => x && Array.isArray(x.h) && x.h.length === 4 && x.h.every(Number.isFinite) && Array.isArray(x.k));
 const gerakDari = (s) => { const g = GERAK && s.mk === 'id' && !s.old && GERAK.d[s.s]; return g && new Date(GERAK.hari * 864e5).toISOString().slice(0, 10) === s.day ? g : null; };
@@ -28,23 +28,30 @@ function kenapa(s) {
   ${Math.abs(g.h[0]) >= 3 ? (kb ? `<p class="keterangan" style="margin-top:.5rem">Berita pada periode ini, belum tentu penyebab: <button class="tautan" data-loncat="berita">${esc(kb.t.length > 90 ? kb.t.slice(0, 88).trim() + '…' : kb.t)}</button></p>` : BERITA ? '<p class="keterangan" style="margin-top:.5rem">Tidak ada berita emiten pada periode ini.</p>' : '') : ''}`;
 }
 
-/* ---------- satu taruhan: saham yang seirama sebenarnya satu taruhan ---------- */
-// L: [{t,c,v}] v nilai rupiah sekarang. Jumlah saham "rasanya" = (jumlah bobot)^2 / jumlah semua keeratan; yang berlawanan dianggap nol
-// Hari terburuk untuk isi dompet seperti sekarang, dari riwayat dua tahun: [tanggal, rupiah]. Saham yang belum tercatat hari itu dilewati, dan harinya dipakai hanya bila mayoritas nilainya ada
-function hariTerburuk(L) {
-  const u = new Map(), b = new Map(), tot = L.reduce((a, x) => a + x.v, 0); for (const x of L) for (let i = 1; i < x.c.length; i++) if (x.c[i - 1] > 0) { const t = x.t[i]; u.set(t, (u.get(t) || 0) + x.v * (x.c[i] / x.c[i - 1] - 1)); b.set(t, (b.get(t) || 0) + x.v); }
-  let o = null; for (const [t, x] of u) if (b.get(t) >= tot * .8 && (!o || x < o[1])) o = [t, x]; return o && o[1] < 0 ? o : null;
+/* ---------- risiko portofolio ---------- */
+// Tidak memakai korelasi: diuji di 889 saham BEI 2004-2026, bobot x volatilitas menebak penyumbang risiko terbesar sama baiknya
+const HARI_R = 250, MIN_R = 120, imbal = (c) => { const r = []; for (let i = 1; i < c.length; i++) if (c[i - 1] > 0 && c[i] > 0) r.push(c[i] / c[i - 1] - 1); return r; }, rataR = (a) => a.reduce((x, y) => x + y, 0) / a.length;
+const volHarian = (c) => { const r = imbal(c.slice(-HARI_R - 1)); if (r.length < MIN_R) return null; const m = rataR(r); return Math.sqrt(r.reduce((a, x) => a + (x - m) ** 2, 0) / r.length); };
+// Beta terhadap IHSG di hari yang sama, disusutkan separuh ke 1 karena beta mentah berlebihan. x, ix: {t: [hari], c: [harga]}
+function betaSusut(x, ix) {
+  const p = new Map(ix.t.map((t, i) => [t, ix.c[i]])), H = []; x.t.forEach((t, i) => { const k = p.get(t); if (x.c[i] > 0 && k > 0) H.push([x.c[i], k]); }); const L = H.slice(-HARI_R - 1); if (L.length <= MIN_R) return null;
+  const a = imbal(L.map((z) => z[0])), b = imbal(L.map((z) => z[1])), ma = rataR(a), mb = rataR(b), v = b.reduce((s, y) => s + (y - mb) ** 2, 0); return v > 0 ? .5 + (.5 * b.reduce((s, y, i) => s + (y - mb) * (a[i] - ma), 0)) / v : null;
 }
-function taruhan(L) {
-  const M = L.map((x) => { const r = new Map(); for (let i = Math.max(1, x.c.length - 260); i < x.c.length; i++) if (x.c[i - 1] > 0) r.set(x.t[i], x.c[i] / x.c[i - 1] - 1); return r; }), hari = [...M[0].keys()].filter((t) => M.every((m) => m.has(t))); if (hari.length < 120) return null;
-  const R = M.map((m) => hari.map((t) => m.get(t))), rt = R.map((r) => r.reduce((a, b) => a + b, 0) / r.length), sd = R.map((r, i) => Math.sqrt(r.reduce((a, b) => a + (b - rt[i]) ** 2, 0) / r.length)), tot = L.reduce((a, x) => a + x.v, 0), w = L.map((x) => x.v / tot); let bawah = 0, erat = [0, 0, 0];
-  for (let i = 0; i < L.length; i++) for (let j = 0; j < L.length; j++) { const e = i === j ? 1 : sd[i] && sd[j] ? Math.max(0, R[i].reduce((a, x, k) => a + (x - rt[i]) * (R[j][k] - rt[j]), 0) / R[i].length / sd[i] / sd[j]) : 0; bawah += w[i] * w[j] * e; if (i < j && e > erat[0]) erat = [e, i, j]; }
-  const sama = 1 / w.reduce((a, x) => a + x * x, 0); return { n: 1 / bawah, polos: sama, erat, hari: hari.length };
+// L: [{s, v: nilai rupiah, beta}]. Yang betanya tidak ada dilewati. Hasil: perkiraan rugi rupiah (positif berarti rugi)
+const turunPasar = (L, x = .05) => { const l = L.filter((z) => z.beta != null); return l.length ? { rugi: l.reduce((a, z) => a + z.v * z.beta * x, 0), tanpa: L.filter((z) => z.beta == null).map((z) => z.s) } : null; };
+// L: [{s, v, vol}]. Porsi risiko = bobot x volatilitas, dinormalkan ke 100%. Lima terbesar, sisanya digabung
+function bagiRisiko(L, maks = 5) {
+  const tot = L.reduce((a, x) => a + x.v, 0), R = L.reduce((a, x) => a + x.v * (x.vol || 0), 0); if (L.length < 2 || !(tot > 0) || !(R > 0) || L.filter((x) => x.vol != null).length < 2) return null;
+  const b = L.map((x) => ({ s: x.s, w: (x.v / tot) * 100, r: x.vol == null ? null : ((x.v * x.vol) / R) * 100 })).sort((x, y) => (x.r == null) - (y.r == null) || y.r - x.r || y.w - x.w); if (b.length <= maks) return b;
+  const s = b.slice(maks), ada = s.filter((x) => x.r != null); return [...b.slice(0, maks), { s: 'Lainnya', w: s.reduce((a, x) => a + x.w, 0), r: ada.length ? ada.reduce((a, x) => a + x.r, 0) : null }];
 }
-let taruhanKe = 0;
-async function gambarTaruhan() {
-  const n = ++taruhanKe, x = W.pos.filter((p) => BY[p.s] && !BY[p.s].old).slice(0, 12); if (!$('#taruhan') || !x.length) return; const L = []; await Promise.all(x.map(async (p) => { try { const d = uraiLilin(await loadHist(p.s)); L.push({ s: p.s, t: d.t, c: d.c, v: val(p) }); } catch (e) {} })); const e = $('#taruhan'); if (n !== taruhanKe || !e || !L.length) return; const mk = new Set(L.map((q) => BY[q.s].mk)); if (mk.size > 1) return; // hari bursa Indonesia dan Amerika berbeda, jadi keeratannya tidak bisa dibandingkan
-  const r = L.length > 1 ? taruhan(L) : null, h = hariTerburuk(L); const mirip = r && r.erat[0] >= .4 ? ` Korelasi tertinggi: ${L[r.erat[1]].s} dan ${L[r.erat[2]].s}.` : '';
-  e.innerHTML = `${h ? `<p class="keterangan" style="margin-top:.7rem">Worst day 2 tahun terakhir (${new Date(h[0] * 864e5).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })}): potensi rugi <b>${rp(Math.abs(h[1]))}</b> dalam 1 hari untuk komposisi saat ini.</p>` : ''}${r ? `<p class="keterangan" style="margin-top:.7rem"><b>Diversifikasi efektif: ${F1.format(r.n)} dari ${L.length} saham.</b> ${r.n < r.polos * .75 ? `Korelasi antar posisi tinggi.${mirip}` : `Korelasi antar posisi rendah.${mirip}`}</p>` : ''}`;
+const RIS = { at: 0, m: new Map() }; let risikoKe = 0;
+const riwayatR = async (s) => { if (RIS.at !== DATA.at) { RIS.at = DATA.at; RIS.m.clear(); } if (!RIS.m.has(s)) { const at = DATA.at, d = uraiLilin(await loadHist(s)); if (at === DATA.at) RIS.m.set(s, { t: d.t, c: d.c, vol: volHarian(d.c) }); } };
+// L: [{s, v}] saham yang dipegang, tot: pembagi persennya. Bagian yang menunggu riwayat diisi menyusul
+async function gambarRisiko(L, tot) {
+  const ke = ++risikoKe; if (!$('#rsk') || !L.length) return; const siap = RIS.at === DATA.at && (RW || RWgagal) && L.every((x) => RIS.m.has(x.s)); if (!siap) await Promise.all([muatRiwayat(), ...L.map((x) => riwayatR(x.s).catch(() => {}))]);
+  const e = $('#rsk'); if (ke !== risikoKe || !e) return; const M = L.map((x) => { const h = BY[x.s] && !BY[x.s].old && RIS.m.get(x.s); return { ...x, id: BY[x.s]?.mk === 'id', h, vol: h ? h.vol : null }; });
+  const ix = RW && { t: RW.ihsg.map((x) => Date.parse(x[0]) / 864e5), c: RW.ihsg.map((x) => x[1]) }, bei = M.filter((x) => x.id), u = ix && turunPasar(bei.map((x) => ({ s: x.s, v: x.v, beta: x.h ? betaSusut(x.h, ix) : null }))), b = bagiRisiko(M), p0 = (x) => (x == null ? 'n/a' : F0.format(x) + '%');
+  e.innerHTML = !u && !b ? `<p class="keterangan">${!ix || M.some((x) => !x.h) ? 'Belum bisa dihitung, data historis belum dimuat.' : 'Data historis belum cukup.'}</p>` : `${u ? `<dl class="rinci"><dt>IHSG turun 5%<small>Estimasi kasar dari beta 250 hari. Kejadian nyata umumnya 0 sampai 2x angka ini.${bei.length < M.length ? ' Hanya saham BEI.' : ''}${u.tanpa.length ? ` Tanpa ${daftarKata(u.tanpa)}, data kurang.` : ''}</small></dt><dd>${rp(-u.rugi)} (${F1.format((Math.abs(u.rugi) / tot) * 100)}%)</dd></dl>` : ''}${b ? `<table class="rapor-p"><thead><tr><th>Saham</th><th>Bobot</th><th>Risiko</th></tr></thead><tbody>${b.map((x) => `<tr><th>${x.s}</th><td>${p0(x.w)}</td><td>${p0(x.r)}</td></tr>`).join('')}</tbody></table><p class="keterangan kecil" style="margin-top:.4rem">Risiko: bobot dikali volatilitas 250 hari.</p>` : ''}`;
 }
-if (typeof module === 'object') module.exports = { taruhan, hariTerburuk };
+if (typeof module === 'object') module.exports = { volHarian, betaSusut, turunPasar, bagiRisiko };

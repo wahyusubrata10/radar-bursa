@@ -7,14 +7,16 @@ const simpanAL = () => { const oke = store.set('ingat', AL); titipLatar(); retur
 const LACI = 'ingat'; // tempat titipan untuk sw.js, karena pekerja latar tidak bisa membaca localStorage
 const kotak = async (f, v) => { try { const c = await caches.open(LACI); if (v === undefined) { const r = await c.match(f); return r ? r.json() : null; } await c.put(f, new Response(JSON.stringify(v))); } catch (e) { return null; } };
 const latarBisa = () => 'Notification' in window && 'serviceWorker' in navigator && typeof ServiceWorkerRegistration !== 'undefined' && 'periodicSync' in ServiceWorkerRegistration.prototype;
-const titipan = () => ({ nyala: store.get('notif', false) === true, riil: pegangRiil().map((x) => x.s), alarm: AL, pantau: watch, milik: W.pos.filter((x) => x.plan).map((x) => ({ s: x.s, cut: x.plan.cut, t1: x.plan.t1, at: BY[x.s] ? Date.parse(BY[x.s].day) : Date.now() })) });
-let tTitip = 0; const titipLatar = () => { if (PRE || !(latarBisa() || DORONG.bisa())) return; clearTimeout(tTitip); tTitip = setTimeout(() => kotak('./daftar', titipan()), 200); };
+const titipan = () => ({ nyala: store.get('notif', false) === true, riil: pegangRiil().map((x) => x.s), alarm: AL, pantau: watch, milik: [...W.pos.filter((x) => x.plan).map((x) => ({ s: x.s, cut: x.plan.cut, t1: x.plan.t1, at: BY[x.s] ? Date.parse(BY[x.s].day) : Date.now() })), ...pegangRiil().filter((x) => x.sl).map((x) => ({ s: x.s, cut: x.sl.h / 100, at: Date.parse(x.sl.at > hariData() ? x.sl.at : hariData()), r: 1 }))] }); // stop loss riil sudah disesuaikan sampai hari data; hanya kode, harga, dan tanggal, tanpa lot dan rupiah
+// Selama riwayat belum termuat, posisi riil belum bisa dihitung: titipan yang lama dipertahankan supaya alert-nya tidak hilang
+const titip = async () => { const t = titipan(); if (kurangRiwayat()) { const l = await kotak('./daftar'); if (l) { t.riil = l.riil || []; t.milik.push(...(l.milik || []).filter((x) => x.r)); } } return t; };
+let tTitip = 0; const titipLatar = () => { if (PRE || !(latarBisa() || DORONG.bisa())) return; clearTimeout(tTitip); tTitip = setTimeout(async () => kotak('./daftar', await titip()), 200); };
 // Dipanggil tiap data baru: yang baru kena dicatat, dan yang sudah terlihat di layar tidak dikirim lagi sebagai notifikasi
 async function periksaAlarm() {
   AL = alarmUtuh(store.get('ingat', [])); const lat = (await kotak('./kena')) || {}; let ubah = 0; const kini = [];
   for (const a of AL) { if (a.kena) continue; const s = BY[a.s], l = lat['a:' + a.id]; if (l || INGAT.kena(a, s)) { a.kena = l ? l.t : Date.now(); a.p = l ? l.p : s.p; a.baca = false; ubah++; kini.push(a); } }
   if (ubah) simpanAL(); else titipLatar();
-  if (!PRE && (latarBisa() || DORONG.bisa())) { const c = INGAT.cek(titipan(), DATA.stocks); await kotak('./sudah', INGAT.baru(c, (await kotak('./sudah')) || {}).sudah); }
+  if (!PRE && (latarBisa() || DORONG.bisa())) { if (asliAda()) await muatRiwayat(); const c = INGAT.cek(await titip(), DATA.stocks); await kotak('./sudah', INGAT.baru(c, (await kotak('./sudah')) || {}).sudah); }
   if (ubah) { home(); dompet(); if (!isOpen) toast(kini.length > 1 ? `${kini.length} alert terpicu` : `${kini[0].s} ${kini[0].j} ke ${num(kini[0].p)}`); }
 }
 const kabarAlarm = () => AL.filter((a) => a.kena && !a.baca && BY[a.s]).map((a) => [a.s, `${a.j === 'turun' ? 'Turun' : 'Naik'} ke ${num(a.p)}. Alert di ${num(a.h)} terpicu.`, 'penting']);
@@ -32,7 +34,7 @@ async function nyalakanNotif() {
   let z; try { z = await Notification.requestPermission(); } catch (e) { z = 'denied'; } if (z === 'granted') store.set('notif', true); await segarLatar(); titipLatar();
   if (LATAR === 'nyala') { try { (await navigator.serviceWorker.ready).showNotification('Notifikasi aktif', { body: 'Alert harga akan dikirim ke perangkat ini.', icon: 'icons/icon-192.png', tag: 'coba' }); } catch (e) {} } else toast(z === 'granted' ? 'Pasang aplikasi di layar utama' : 'Notifikasi belum diizinkan');
 }
-async function matikanNotif() { store.set('notif', false); try { await (await navigator.serviceWorker.ready).periodicSync.unregister('cek-harga'); } catch (e) {} kotak('./daftar', titipan()); await segarLatar(); toast('Notifikasi nonaktif'); }
+async function matikanNotif() { store.set('notif', false); try { await (await navigator.serviceWorker.ready).periodicSync.unregister('cek-harga'); } catch (e) {} kotak('./daftar', await titip()); await segarLatar(); toast('Notifikasi nonaktif'); }
 
 const bacaHarga = (t, mk) => { const x = parseFloat(String(t).replace(/\./g, '').replace(',', '.')); return Number.isFinite(x) && x > 0 ? (mk === 'us' ? Math.round(x * 100) / 100 : Math.round(x)) : 0; };
 const tulisHarga = (x, mk) => (mk === 'us' ? F2 : F0).format(x);
