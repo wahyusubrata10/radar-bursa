@@ -15,6 +15,12 @@ test('posisi: batas rugi dan target; saham pantauan hanya bila sesuai syarat dan
   eq.equal(id({ milik: m }, S()), ''); eq.equal(id({ milik: m }, S({ p: 945 })), 'r'); eq.equal(id({ milik: m }, S({ p: 1100 })), 't');
   eq.equal(id({ pantau: ['AAAA'] }, S({ v: 'menarik' })), 'p'); eq.equal(id({ pantau: ['AAAA'], milik: m }, S({ v: 'menarik' })), ''); eq.equal(id({ pantau: ['AAAA'] }, S()), '');
 });
+test('posisi riil: kena stop loss dikabari tanpa rupiah dan lot, tanpa target, dan ikut split serta ex-date', () => {
+  const m = { s: 'AAAA', cut: 950, at: T, r: 1 }, cek = (x, s) => G.cek({ milik: [{ ...m, ...x }] }, [s]); eq.deepEqual(cek({}, S({ p: 950 })), []); eq.deepEqual(cek({}, S({ p: 99999 })), [], 'tidak punya target'); eq.deepEqual(cek({}, S({ p: 900, old: true })), []);
+  const [k] = cek({}, S({ p: 945 })); eq.equal(k.id, 'R:AAAA:950'); eq.equal(k.judul, 'AAAA 945, di bawah stop loss 950'); eq.ok(!/Rp|lot|lembar/i.test(k.judul + k.isi));
+  eq.deepEqual(cek({}, S({ p: 200, pecah: [['2026-12-10', 5]] })), []); eq.equal(cek({}, S({ p: 185, pecah: [['2026-12-10', 5]] })).length, 1); eq.deepEqual(cek({}, S({ p: 910, dv: [['2026-12-10', 50]] })), []); eq.equal(cek({ at: Date.parse('2026-12-10') }, S({ p: 910, dv: [['2026-12-10', 50]] })).length, 1);
+  const d = { milik: [m, { s: 'AAAA', cut: 950, t1: 1100, at: T }], pantau: ['AAAA'] }; eq.deepEqual(G.cek(d, [S({ p: 945 })]).map((x) => x.id[0]), ['R', 'r'], 'riil dan simulasi terpisah'); eq.equal(G.cek({ milik: [m], pantau: ['AAAA'] }, [S({ v: 'menarik' })]).length, 1);
+});
 test('satu kejadian dikabari sekali, dan bisa lagi setelah sempat pulih', () => {
   const x = [{ id: 'p:A' }]; let r = G.baru(x, null); eq.equal(r.baru.length, 1); r = G.baru(x, r.sudah); eq.equal(r.baru.length, 0); r = G.baru([], r.sudah); r = G.baru(x, r.sudah); eq.equal(r.baru.length, 1);
 });

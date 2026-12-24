@@ -78,3 +78,37 @@ test('hari yang sama: jual habis lalu beli lagi mengikuti urutan mencatat, dan t
   const a = beli('BBCA', '2025-06-02', 10, 9400), k = jual('BBCA', '2025-09-01', 10, 8000), b = beli('BBCA', '2025-09-01', 10, 7900), r = A.hitung(j([a, k, b]), B()), x = r.l[0]; imbang(r); assert.equal(x.modal, 7911850); assert.equal(x.terjual, -1434100); assert.equal(x.untung, A.hitung(j([a, b, k]), B()).l[0].untung);
   const z = A.hitung(j([jual('BBCA', '2025-09-01', 10, 8000), beli('BBCA', '2025-09-01', 10, 7900)]), B()).l[0]; assert.equal(z.salah, null); assert.equal(z.q, 0);
 });
+/* ---------- stop loss ---------- */
+const sl = (s, h, at) => ({ [s]: { h: Math.round(h * 100), at } }), sL = (x, b) => A.hitung(x, b).l[0].sl;
+test('stop loss: tersimpan utuh, data lama tetap sah, dan yang rusak dibuang tanpa membuang transaksi', () => {
+  const l = [beli('BBCA', '2026-06-03', 10, 6000), beli('BBRI', '2026-06-03', 10, 3000)], lama = j(l), baru = { ...lama, sl: sl('BBCA', 5500, '2026-12-01') };
+  assert.equal('sl' in A.bersih(lama), false); assert.deepEqual(A.bersih(JSON.parse(JSON.stringify(baru))), baru, 'cadangan lalu dipulihkan'); assert.deepEqual(A.bersih(A.bersih(baru)), baru);
+  for (const x of [{ h: 0, at: '2026-12-01' }, { h: -5, at: '2026-12-01' }, { h: 1.5, at: '2026-12-01' }, { h: '550000', at: '2026-12-01' }, { h: 550000, at: '2026-02-31' }, { h: 550000 }, null, 7]) { const r = A.bersih({ ...lama, sl: { BBCA: x, ...sl('BBRI', 2800, '2026-12-01') } }); assert.deepEqual(r.tx, l); assert.deepEqual(r.sl, sl('BBRI', 2800, '2026-12-01')); }
+  for (const x of [[], 'x', 5, null, sl('TLKM', 1, '2026-12-01')]) { const r = A.bersih({ ...lama, sl: x }); assert.equal(r.tx.length, 2); assert.equal('sl' in r, false); }
+});
+test('stop loss: catat, ubah, dan hapus transaksi tidak menghilangkannya; pasang dan hapus tidak menyentuh yang lain', () => {
+  const a = beli('BBCA', '2026-06-03', 10, 6000), x = A.pasangStop(j([a], 'ihsg'), 'BBCA', { h: 550000, at: '2026-12-01' }); assert.deepEqual(A.pasang(x, beli('BBCA', '2026-06-04', 1, 6000)).sl, x.sl); assert.deepEqual(A.buang(x, 'zz').sl, x.sl);
+  const y = A.pasangStop(x, 'BBRI', { h: 280000, at: '2026-12-02' }); assert.deepEqual(Object.keys(y.sl), ['BBCA', 'BBRI']); assert.deepEqual(A.pasangStop(y, 'BBRI', null), x); const z = A.pasangStop(x, 'BBCA', null); assert.equal('sl' in z, false); assert.equal(z.banding, 'ihsg'); assert.equal(x.sl.BBCA.h, 550000, 'yang lama tidak ikut berubah');
+});
+test('stop loss saat stock split dan ex-date: disesuaikan waktu dibaca, hanya yang sesudah dipasang', () => {
+  const d = { BBCA: { p: [['2026-03-10', 2, 1], ['2026-09-10', 5, 1]], v: [['2026-03-01', 100], ['2026-08-01', 50], ['2026-10-01', 7.5]] } }, x = { ...j([beli('BBCA', '2026-01-05', 10, 9000)]), sl: sl('BBCA', 4050, '2026-06-01') }, b = B({ d });
+  assert.deepEqual(sL(x, b), { h: 79250, at: '2026-06-01', ubah: true }, '(4.050 - 50) / 5 - 7,5'); assert.equal(x.sl.BBCA.h, 405000, 'simpanan tidak berubah'); assert.deepEqual(sL(x, b), sL(x, b));
+  assert.equal(sL({ ...x, sl: sl('BBCA', 4050, '2026-10-01') }, b).h, 405000, 'dipasang di hari ex-date: harganya sudah turun'); assert.equal(sL({ ...x, sl: sl('BBCA', 4050, '2026-10-01') }, b).ubah, false);
+  const c = { BBCA: { p: [['2026-09-10', 5, 1]], v: [['2026-09-10', 10]] } }; assert.equal(sL({ ...x, sl: sl('BBCA', 4000, '2026-06-01') }, B({ d: c })).h, 79000, 'hari yang sama: dipecah dulu, lalu dividen');
+  assert.equal(sL({ ...x, sl: sl('BBCA', 5, '2026-09-30') }, b), null, 'habis dimakan dividen: dianggap tidak ada'); assert.equal(sL(x, { ...b, hari: '2026-08-15' }).h, 400000, 'yang belum terjadi tidak dihitung');
+});
+test('stop loss: posisi habis lalu dibuka lagi tidak memakai yang lama', () => {
+  const a = beli('BBCA', '2026-06-03', 10, 6000), k = jual('BBCA', '2026-09-01', 10, 6500), c = beli('BBCA', '2026-10-01', 5, 6200), x = { ...j([a]), sl: sl('BBCA', 5500, '2026-07-01') }; assert.equal(sL(x, B()).h, 550000);
+  assert.equal(sL({ ...x, tx: [a, k] }, B()), null, 'posisi habis'); assert.equal(sL({ ...x, tx: [a, k, c] }, B()), null, 'dibuka lagi'); assert.equal(sL({ ...x, tx: [a, k, c], sl: sl('BBCA', 5800, '2026-10-01') }, B()).h, 580000);
+  assert.equal(sL({ ...x, tx: [a, jual('BBCA', '2026-09-01', 4, 6500), c] }, B()).h, 550000, 'dijual sebagian: tetap berlaku'); assert.equal(sL({ ...x, tx: [a, beli('BBCA', '2026-08-01', 5, 6100)] }, B()).h, 550000, 'tambah posisi: tetap berlaku'); assert.equal(A.hitung({ ...x, tx: [a, k, c] }, B()).l[0].buka, '2026-10-01');
+});
+test('hasil bila kena stop loss: sama dengan P/L sekarang bila harganya sama', () => {
+  const o = A.hitung(j([beli('BBCA', '2026-06-03', 10, 6000)]), B()).l[0]; assert.equal(A.hasilDi(o, 595000), o.untung); assert.equal(A.hasilDi(o, 550000), 5500000 - 13750 - 6009000);
+});
+test('usulan stop loss: -10% dan -15% ke bawah sesuai fraksi, -15% yang terpilih, dan semuanya di bawah harga', () => {
+  assert.deepEqual(A.usulStop(2990, { lantai: 2890, plan: 2870 }), [{ n: '−10%', h: 2690 }, { n: '−15%', h: 2540, awal: true }, { n: 'Support', h: 2890 }, { n: 'Trading plan', h: 2870 }]);
+  assert.deepEqual(A.usulStop(1000).map((x) => x.h), [900, 850], 'tidak meleset karena pecahan biner'); assert.deepEqual(A.usulStop(5800).map((x) => x.h), [5200, 4930], 'fraksi mengikuti harga hasilnya'); assert.deepEqual(A.usulStop(100, { lantai: 101, plan: 100 }).map((x) => x.n), ['−10%', '−15%'], 'tidak di atas harga'); assert.deepEqual(A.usulStop(1000, { lantai: 852 }).map((x) => x.n), ['−10%', '−15%'], 'harga yang sama tidak diulang'); assert.deepEqual(A.usulStop(1), []);
+});
+test('harga stop loss yang diketik diperiksa', () => {
+  assert.equal(A.cekStop(0, 2990).salah, 'kosong'); assert.equal(A.cekStop(299000, 2990).salah, 'atas'); assert.deepEqual(A.cekStop(287300, 2990), { salah: 'fraksi', dekat: 2870 }); assert.deepEqual(A.cekStop(298900, 2990), { salah: 'fraksi', dekat: 2980 }, 'saran tidak boleh sama dengan harga sekarang'); const r = A.cekStop(254000, 2990); assert.equal(r.salah, null); assert.ok(Math.abs(r.jarak - 15.05) < .01);
+});
