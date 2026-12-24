@@ -33,7 +33,7 @@ const IOS = (() => {
 
   /* ---------- lencana: jumlah pengingat yang kena dan belum dibuka ---------- */
   const izin = () => ('Notification' in window ? Notification.permission : 'tidak'), bisaLencana = () => 'setAppBadge' in nav;
-  const lencana = () => { if (!bisaLencana() || (hp && izin() !== 'granted')) return; const n = (simpanan('ingat') || []).filter?.((a) => a && a.kena && !a.baca).length || 0; try { (n ? nav.setAppBadge(n) : nav.clearAppBadge()).catch(() => {}); } catch (e) {} };
+  const lencana = () => { if (!bisaLencana() || (hp && izin() !== 'granted')) return; const n = ((simpanan('ingat') || []).filter?.((a) => a && a.kena && !a.baca).length || 0) + ((simpanan('alertteknikal') || []).filter?.((a) => a && a.baca === false).length || 0); try { (n ? nav.setAppBadge(n) : nav.clearAppBadge()).catch(() => {}); } catch (e) {} };
   function kotakLencana() { // disisipkan di bawah keterangan pengingat, hanya di iPhone
     if (!hp) return ''; const p = (t) => `<p class="keterangan" style="margin-top:.6rem">${t}</p>`;
     if (!terpasang()) return p('Jika dipasang di Layar Utama, ikon dapat menampilkan jumlah alert yang belum dibuka.');
@@ -42,7 +42,7 @@ const IOS = (() => {
   }
 
   /* ---------- cara pasang ---------- */
-  const adaCatatan = () => { const w = simpanan('dompet'); return !!((w && ((w.pos || []).length || (w.tx || []).length)) || (simpanan('pantau') || []).length || (simpanan('ingat') || []).length); };
+  const adaCatatan = () => { const w = simpanan('dompet'); return !!((w && ((w.pos || []).length || (w.tx || []).length)) || (simpanan('pantau') || []).length || (simpanan('ingat') || []).length || (simpanan('alertteknikal') || []).length); };
   const caraPasang = () => `<h2>Pasang di iPhone</h2>${adaCatatan() ? '<p class="keterangan">Portofolio dan watchlist tidak pindah otomatis. Simpan cadangan, lalu pulihkan lewat Pengaturan di aplikasi terpasang.</p><button class="pil lebar" data-act="export" style="margin:.7rem 0 .9rem">Simpan cadangan</button>' : ''}<ul class="butir"><li>Buka halaman ini di Safari.</li><li>Tekan tombol Bagikan, kotak dengan panah ke atas. Jika tidak terlihat, tekan titik tiga dulu.</li><li>Pilih "Tambah ke Layar Utama", lalu "Tambah".</li></ul><p class="keterangan">Catatan di aplikasi yang terpasang lebih awet. Di Safari, iPhone bisa menghapusnya jika halaman ini lama tidak dibuka.</p>`;
 
   /* ---------- versi baru dipasang sendiri ----------

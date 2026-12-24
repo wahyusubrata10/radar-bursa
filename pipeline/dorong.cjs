@@ -24,8 +24,9 @@ exports.tanda = (j, kini = Date.now()) => {
   const k = crypto.createPrivateKey({ key: { kty: 'EC', crv: 'P-256', x: j.x, y: j.y, d: j.d }, format: 'jwk' }); return `vapid t=${p}.${b64(crypto.sign('sha256', Buffer.from(p), { key: k, dsaEncoding: 'ieee-p1363' }))}, k=${b64(Buffer.concat([Buffer.from([4]), buf(j.x), buf(j.y)]))}`;
 };
 
-// Dua kali sehari di hari bursa: sesudah sesi I dan sesudah penutupan. Dilewati bila datanya bukan dari hari ini
-exports.giliran = (l, kini = Date.now()) => { const w = new Date(kini + 7 * 36e5), d = w.toISOString().slice(0, 10), m = w.getUTCHours() * 60 + w.getUTCMinutes(); if (l.id.day !== d || l.demo) return ''; const at = new Date(l.at + 7 * 36e5), a = at.getUTCHours() * 60 + at.getUTCMinutes(); return a >= 975 && m >= 975 ? d + ' tutup' : a >= 720 && m >= 720 && m < 815 ? d + ' sesi1' : ''; };
+// Dua kali sehari di hari bursa: sesudah sesi I dan sesudah penutupan. Dilewati bila datanya bukan dari hari ini.
+// Push penutupan menunggu sampai closing hari ini masuk status alert (l.id.th), supaya alert teknikal tidak tertinggal sehari
+exports.giliran = (l, kini = Date.now()) => { const w = new Date(kini + 7 * 36e5), d = w.toISOString().slice(0, 10), m = w.getUTCHours() * 60 + w.getUTCMinutes(); if (l.id.day !== d || l.demo) return ''; const at = new Date(l.at + 7 * 36e5), a = at.getUTCHours() * 60 + at.getUTCMinutes(); return a >= 975 && m >= 975 ? (l.id.th && l.id.th.at(-1) !== d ? '' : d + ' tutup') : a >= 720 && m >= 720 && m < 815 ? d + ' sesi1' : ''; };
 exports.pesan = (l, j) => ({ j, p: l.id.ix.p, d: l.id.ix.d, naik: l.id.adv, turun: l.id.dec, day: l.id.day });
 
 exports.kirim = async (j, isi, f = fetch) => { const r = await f(j.e, { method: 'POST', redirect: 'error', headers: { TTL: '14400', Urgency: 'high', 'Content-Encoding': 'aes128gcm', 'Content-Type': 'application/octet-stream', Authorization: exports.tanda(j) }, body: exports.bungkus(JSON.stringify(isi), j.k, j.a), signal: AbortSignal.timeout(15000) }); return r.status; };

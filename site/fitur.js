@@ -7,7 +7,7 @@ const simpanAL = () => { const oke = store.set('ingat', AL); titipLatar(); retur
 const LACI = 'ingat'; // tempat titipan untuk sw.js, karena pekerja latar tidak bisa membaca localStorage
 const kotak = async (f, v) => { try { const c = await caches.open(LACI); if (v === undefined) { const r = await c.match(f); return r ? r.json() : null; } await c.put(f, new Response(JSON.stringify(v))); } catch (e) { return null; } };
 const latarBisa = () => 'Notification' in window && 'serviceWorker' in navigator && typeof ServiceWorkerRegistration !== 'undefined' && 'periodicSync' in ServiceWorkerRegistration.prototype;
-const titipan = () => ({ nyala: store.get('notif', false) === true, riil: pegangRiil().map((x) => x.s), alarm: AL, pantau: watch, milik: [...W.pos.filter((x) => x.plan).map((x) => ({ s: x.s, cut: x.plan.cut, t1: x.plan.t1, at: BY[x.s] ? Date.parse(BY[x.s].day) : Date.now() })), ...pegangRiil().filter((x) => x.sl).map((x) => ({ s: x.s, cut: x.sl.h / 100, at: Date.parse(x.sl.at > hariData() ? x.sl.at : hariData()), r: 1 }))] }); // stop loss riil sudah disesuaikan sampai hari data; hanya kode, harga, dan tanggal, tanpa lot dan rupiah
+const titipan = () => ({ nyala: store.get('notif', false) === true, riil: pegangRiil().map((x) => x.s), alarm: AL, teknikal: ALT, pantau: watch, milik: [...W.pos.filter((x) => x.plan).map((x) => ({ s: x.s, cut: x.plan.cut, t1: x.plan.t1, at: BY[x.s] ? Date.parse(BY[x.s].day) : Date.now() })), ...pegangRiil().filter((x) => x.sl).map((x) => ({ s: x.s, cut: x.sl.h / 100, at: Date.parse(x.sl.at > hariData() ? x.sl.at : hariData()), r: 1 }))] }); // stop loss riil sudah disesuaikan sampai hari data; hanya kode, harga, dan tanggal, tanpa lot dan rupiah
 // Selama riwayat belum termuat, posisi riil belum bisa dihitung: titipan yang lama dipertahankan supaya alert-nya tidak hilang
 const titip = async () => { const t = titipan(); if (kurangRiwayat()) { const l = await kotak('./daftar'); if (l) { t.riil = l.riil || []; t.milik.push(...(l.milik || []).filter((x) => x.r)); } } return t; };
 let tTitip = 0; const titipLatar = () => { if (PRE || !(latarBisa() || DORONG.bisa())) return; clearTimeout(tTitip); tTitip = setTimeout(async () => kotak('./daftar', await titip()), 200); };
@@ -15,8 +15,8 @@ let tTitip = 0; const titipLatar = () => { if (PRE || !(latarBisa() || DORONG.bi
 async function periksaAlarm() {
   AL = alarmUtuh(store.get('ingat', [])); const lat = (await kotak('./kena')) || {}; let ubah = 0; const kini = [];
   for (const a of AL) { if (a.kena) continue; const s = BY[a.s], l = lat['a:' + a.id]; if (l || INGAT.kena(a, s)) { a.kena = l ? l.t : Date.now(); a.p = l ? l.p : s.p; a.baca = false; ubah++; kini.push(a); } }
-  if (ubah) simpanAL(); else titipLatar();
-  if (!PRE && (latarBisa() || DORONG.bisa())) { if (asliAda()) await muatRiwayat(); const c = INGAT.cek(await titip(), DATA.stocks); await kotak('./sudah', INGAT.baru(c, (await kotak('./sudah')) || {}).sudah); }
+  periksaTeknikal(lat); if (ubah) simpanAL(); else titipLatar();
+  if (!PRE && (latarBisa() || DORONG.bisa())) { if (asliAda()) await muatRiwayat(); const t = await titip(), c = [...INGAT.cek(t, DATA.stocks), ...AH.cek(t.teknikal, DATA)]; await kotak('./sudah', INGAT.baru(c, (await kotak('./sudah')) || {}).sudah); }
   if (ubah) { home(); dompet(); if (!isOpen) toast(kini.length > 1 ? `${kini.length} alert terpicu` : `${kini[0].s} ${kini[0].j} ke ${num(kini[0].p)}`); }
 }
 const kabarAlarm = () => AL.filter((a) => a.kena && !a.baca && BY[a.s]).map((a) => [a.s, `${a.j === 'turun' ? 'Turun' : 'Naik'} ke ${num(a.p)}. Alert di ${num(a.h)} terpicu.`, 'penting']);
@@ -40,22 +40,20 @@ const bacaHarga = (t, mk) => { const x = parseFloat(String(t).replace(/\./g, '')
 const tulisHarga = (x, mk) => (mk === 'us' ? F2 : F0).format(x);
 let IS = null; // saham yang sedang dipasangi pengingat
 function usulHarga(s) { const p = rencana(s), o = []; if (p && s.v !== 'hindari') { if (s.p > p.hi) o.push([p.hi, 'Entry']); else if (s.p < p.lo) o.push([p.lo, 'Entry']); if (s.p < p.t1) o.push([p.t1, 'Target']); if (s.p > p.cut) o.push([p.cut, 'Stop loss']); } for (const [k, t] of [[.95, '−5%'], [1.05, '+5%'], [.9, '−10%']]) if (o.length < 4) o.push([fraksi(s, s.p * k), t]); return o; }
-const barisAlarm = (a) => { const s = BY[a.s], jauh = s && !a.kena ? (INGAT.harga(a, s) / s.p - 1) * 100 : 0; return `<div class="baris alarm"><button data-open="${a.s}" ${s ? '' : 'disabled'}><b>${a.s}</b><span>${a.kena ? `Terpicu di ${num(a.p)}, ${new Date(a.kena).toLocaleDateString('id-ID', { day: 'numeric', month: 'short' })}` : `${a.j === 'turun' ? '≤' : '≥'} ${num(s ? INGAT.harga(a, s) : a.h)}${s ? `, jarak ${F1.format(Math.abs(jauh))}%` : ''}`}</span></button><button class="ikon" data-hapusingat="${esc(a.id)}" aria-label="Hapus alert ${a.s}">${ICON.x}</button></div>`; };
-const urutAL = (l) => l.slice().sort((a, b) => !!b.kena - !!a.kena || b.at - a.at);
-const daftarAlarm = () => (AL.length ? `<div class="penuh">${urutAL(AL).map(barisAlarm).join('')}</div>` : '<p class="keterangan">Belum ada alert. Pasang dari halaman saham.</p>');
+const barisAlarm = (a) => { const s = BY[a.s], jauh = s && !a.kena ? (INGAT.harga(a, s) / s.p - 1) * 100 : 0; return `<div class="baris alarm"><button data-open="${a.s}" ${s ? '' : 'disabled'}><b>${a.s}</b>${capAlert(a.kena)}<span>${a.kena ? `Terpicu di ${num(a.p)}, ${new Date(a.kena).toLocaleDateString('id-ID', { day: 'numeric', month: 'short' })}` : `${a.j === 'turun' ? '≤' : '≥'} ${num(s ? INGAT.harga(a, s) : a.h)}${s ? `, jarak ${F1.format(Math.abs(jauh))}%` : ''}`}</span></button><button class="ikon" data-hapusingat="${esc(a.id)}" aria-label="Hapus alert ${a.s}">${ICON.x}</button></div>`; };
+// Satu lembar dengan dua jenis: harga di sini, teknikal di alert.js
 function ingatSheet(code) {
-  const s = BY[code]; if (!s) return; IS = code; const u = usulHarga(s), l = AL.filter((a) => a.s === code);
-  openSheet(`<h2>Alert harga ${esc(code)}</h2><p class="keterangan">Last price ${money(s.p, s.mk)}.</p>
-  <div class="pilihan">${u.map(([h, t]) => `<button class="keping" data-hargaingat="${h}">${t} ${num(h)}</button>`).join('')}</div>
-  <label class="uang" style="margin-top:.8rem">${s.mk === 'us' ? 'US$' : 'Rp'}<input id="ih" inputmode="decimal" autocomplete="off" aria-label="Harga alert" value="${tulisHarga((u.find(([h]) => !l.some((x) => !x.kena && x.h === h)) || u[0])[0], s.mk)}"></label><p class="keterangan" id="ihk" style="margin-top:.6rem" aria-live="polite"></p><button class="pil emas lebar" id="ihb" data-act="pasangingat" style="margin-top:.8rem">Pasang alert</button>
-  ${l.length ? `<h2>Alert aktif</h2><div class="penuh">${urutAL(l).map(barisAlarm).join('')}</div>` : ''}<h2>Notifikasi</h2><div id="latar">${latarKotak()}</div>`, { label: 'Alert ' + code, ulang: () => ingatSheet(code) }); kataIngat(); segarLatar();
+  const s = BY[code]; if (!s) return; IS = code;
+  openSheet(`<h2>Alert ${esc(code)}</h2><p class="keterangan">Last price ${money(s.p, s.mk)}.</p><div class="al-jenis">${seg('jenisalert', [['harga', 'Harga'], ['teknikal', 'Teknikal']], jenisAL)}</div><div id="al-isi"></div><div id="al-daftar"></div><h2>Notifikasi</h2><div id="latar">${latarKotak()}</div>`, { label: 'Alert ' + code, ulang: () => ingatSheet(code) }); isiJenis(); segarLatar();
 }
+const formHarga = (s) => { const u = usulHarga(s), l = AL.filter((a) => a.s === s.s); return `<div class="pilihan">${u.map(([h, t]) => `<button class="keping" data-hargaingat="${h}">${t} ${num(h)}</button>`).join('')}</div>
+  <label class="uang" style="margin-top:.8rem">${s.mk === 'us' ? 'US$' : 'Rp'}<input id="ih" inputmode="decimal" autocomplete="off" aria-label="Harga alert" value="${tulisHarga((u.find(([h]) => !l.some((x) => !x.kena && x.h === h)) || u[0])[0], s.mk)}"></label><p class="keterangan" id="ihk" style="margin-top:.6rem" aria-live="polite"></p><button class="pil emas lebar" id="ihb" data-act="pasangingat" style="margin-top:.8rem">Pasang alert</button>`; };
 function kataIngat() {
   const s = BY[IS], e = $('#ihk'), b = $('#ihb'); if (!s || !e) return null; const h = bacaHarga($('#ih').value, s.mk), j = h < s.p ? 'turun' : 'naik', g = Math.abs(h / s.p - 1) * 100, sama = AL.some((a) => a.s === IS && !a.kena && a.h === h), salah = !h ? 'Isi harga alert.' : h === s.p ? 'Sama dengan last price. Pilih level lain.' : g > 90 && h > s.p * 3 || h < s.p * .1 ? 'Terlalu jauh dari last price.' : sama ? 'Alert di harga ini sudah ada.' : '';
   e.textContent = salah || `Terpicu jika harga ${j === 'turun' ? '≤' : '≥'} ${num(h)}, ${j} ${F1.format(g)}% dari last price.`; b.disabled = !!salah; $$('[data-hargaingat]').forEach((k) => k.setAttribute('aria-pressed', +k.dataset.hargaingat === h)); return salah ? null : { h, j };
 }
 function pasangIngat() { const x = kataIngat(); if (!x) return; AL = alarmUtuh(store.get('ingat', [])); if (AL.length >= 60) return toast('Maksimum 60 alert. Hapus sebagian dulu.'); const t = Date.now(); AL.unshift({ id: t.toString(36), s: IS, j: x.j, h: x.h, at: t }); const oke = simpanAL(); buzz(10); dompet(); ingatSheet(IS); toast(oke ? `Alert ${IS} di ${num(x.h)} aktif` : PENUH); }
-function hapusIngat(id) { const dulu = AL.slice(); AL = AL.filter((a) => a.id !== id); simpanAL(); dompet(); home(); if (isOpen && IS && kini.label === 'Alert ' + IS) ingatSheet(IS); toast('Alert dihapus', 'Batalkan', () => { AL = dulu; simpanAL(); dompet(); home(); if (isOpen && IS && kini.label === 'Alert ' + IS) ingatSheet(IS); }); }
+function hapusIngat(id) { const dulu = AL.slice(); AL = AL.filter((a) => a.id !== id); simpanAL(); dompet(); home(); segarDaftar(); toast('Alert dihapus', 'Batalkan', () => { AL = dulu; simpanAL(); dompet(); home(); segarDaftar(); }); }
 
 /* ---------- Bandingkan ---------- */
 let BD = null;

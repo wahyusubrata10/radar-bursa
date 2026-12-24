@@ -19,7 +19,7 @@ const INGAT = (() => {
     return o;
   };
   // sudah: {id: waktu}. Yang tidak berlaku lagi dilupakan, supaya bisa mengingatkan lagi lain kali.
-  const baru = (kini, sudah) => { const s = {}; for (const x of kini) s[x.id] = (sudah || {})[x.id] || Date.now(); return { baru: kini.filter((x) => !(sudah || {})[x.id]), sudah: s }; };
+  const baru = (kini, sudah) => { const s = {}; for (const x of kini) s[x.id] = (sudah || {})[x.id] || Date.now(); for (const id in sudah || {}) if (id.startsWith('k:') && Date.now() - sudah[id] < 30 * 864e5) s[id] ??= sudah[id]; /* alert teknikal terikat pada satu tanggal closing, jadi tidak pernah diulang */ return { baru: kini.filter((x) => !(sudah || {})[x.id]), sudah: s }; };
   return { cek, kena, harga, baru, kali };
 })();
 if (typeof module !== 'undefined') module.exports = INGAT;
