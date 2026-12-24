@@ -10,6 +10,8 @@ Aplikasi HP untuk membantu memilih saham Indonesia dan Amerika dengan bahasa seh
 
 HP hanya menampilkan hasil jadi. Portofolio simulasi, portofolio riil, strategi, dan watchlist disimpan di HP, tidak dikirim ke mana pun.
 
+Menu Pasar bisa diputar ke minggu mana pun dalam tiga tahun terakhir: heatmap, market breadth, dan RRG memakai satu penggeser waktu. Bahannya `data/putar.json` dari `pipeline/putar.cjs`.
+
 ## Memasang di HP
 
 - iPhone: buka alamatnya di Safari, tekan Bagikan, pilih "Tambah ke Layar Utama".
