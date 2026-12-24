@@ -16,10 +16,10 @@ const IOS = (() => {
   let atas = null, bawah = null, tirai = null, raf = 0, diam = 0, akhir = '', warnaTirai = [4, 16, 14];
   const rgb = (s) => { s = s.trim(); if (s[0] === '#') { const n = parseInt(s.slice(1), 16); return [n >> 16, (n >> 8) & 255, n & 255]; } return (s.match(/[\d.]+/g) || [255, 255, 255]).slice(0, 3).map(Number); };
   const hex = (c) => '#' + c.map((v) => Math.round(v).toString(16).padStart(2, '0')).join('').toUpperCase();
-  let dK = '', dR = null; const dasar = () => { const k = akar.hasAttribute('data-gelap') ? 'g' : 't'; if (k !== dK || !dR) { const s = getComputedStyle(akar).getPropertyValue('--dasar').trim(); if (!s) return rgb('#FFFFFF'); dK = k; dR = rgb(s); } return dR; }; // dibaca sekali per tema: getComputedStyle tiap bingkai menahan animasi lembar
+  let dK = '', dR = null, dL = null; const dasar = () => { const k = akar.hasAttribute('data-gelap') ? 'g' : 't'; if (k !== dK || !dR) { const s = getComputedStyle(akar).getPropertyValue('--dasar').trim(); if (!s) return rgb('#FFFFFF'); dK = k; dR = rgb(s); if (tirai) warnaTirai = rgb(getComputedStyle(tirai).backgroundColor); const l = el('lembar'); dL = l ? rgb(getComputedStyle(l).backgroundColor) : dR; } return dR; }; // dibaca sekali per tema: getComputedStyle tiap bingkai menahan animasi lembar
   function warna() { // warna yang benar-benar tampak di baris paling atas, termasuk gelapnya latar saat lembar terbuka atau ditarik
     const d = dasar(), a = !tirai || tirai.hidden ? 0 : Math.max(0, Math.min(1, +getComputedStyle(tirai).opacity || 0)), x = hex(d.map((v, i) => v + (warnaTirai[i] - v) * a));
-    if (meta && meta.content !== x) meta.content = x; if (atas && atas.dataset.w !== x) { atas.dataset.w = x; atas.style.backgroundColor = x; } const b = hex(d); if (bawah && bawah.dataset.w !== b) { bawah.dataset.w = b; bawah.style.backgroundColor = b; }
+    if (meta && meta.content !== x) meta.content = x; if (atas && atas.dataset.w !== x) { atas.dataset.w = x; atas.style.backgroundColor = x; } const b = hex(tirai && !tirai.hidden && dL ? dL : d); /* lembar menempel di tepi bawah dan di mode gelap warnanya setingkat lebih terang */ if (bawah && bawah.dataset.w !== b) { bawah.dataset.w = b; bawah.style.backgroundColor = b; }
     return x;
   }
   const ikuti = () => { diam = 0; if (raf) return; const f = () => { const x = warna(); diam = x === akhir ? diam + 1 : 0; akhir = x; raf = diam < 24 ? requestAnimationFrame(f) : 0; }; raf = requestAnimationFrame(f); }; // berhenti sendiri setelah warnanya tetap
@@ -69,7 +69,7 @@ const IOS = (() => {
 
   document.addEventListener('DOMContentLoaded', () => {
     const pita = (id) => { const e = document.createElement('div'); e.id = id; e.setAttribute('aria-hidden', 'true'); document.body.append(e); return e; };
-    tirai = el('tirai'); if (tirai) warnaTirai = rgb(getComputedStyle(tirai).backgroundColor); atas = pita('pita-atas'); bawah = pita('pita-bawah'); warna();
+    tirai = el('tirai'); if (tirai) warnaTirai = rgb(getComputedStyle(tirai).backgroundColor); atas = pita('pita-atas'); bawah = pita('pita-bawah'); dR = null; warna();
     if (tirai) new MutationObserver(ikuti).observe(tirai, { attributes: true, attributeFilter: ['style', 'hidden'] });
     new MutationObserver(warna).observe(akar, { attributes: true, attributeFilter: ['data-gelap'] }); if (meta) new MutationObserver(warna).observe(meta, { attributes: true, attributeFilter: ['content'] });
     window.visualViewport?.addEventListener('resize', ketik); visualViewport?.addEventListener('scroll', ketik);

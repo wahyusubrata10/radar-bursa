@@ -12,10 +12,20 @@
   --tepi:1.25rem;--r:12px;--r2:9px;--lepas:cubic-bezier(.2,.8,.2,1);--sat:env(safe-area-inset-top,0px);--sab:env(safe-area-inset-bottom,0px);--navh:calc(3.6rem + var(--sab)*.7);
   color-scheme:light}
 :root[data-gelap]{
-  --dasar:#0D1B19;--naung:#182A27;--ink:#EDF4F2;--redup:#9BB1AC;--garis:#263B37;--bidang:#122320;
-  --naik:#6FD6A3;--turun:#F28C6A;--matahari:#F5B82E;--air:#5FB0D6;--ungu:#B79CEB;
-  --h1:#1B7A51;--h2:#1B7A51;--m1:#A84425;--m3:#A84425;--naik-muda:#173D2E;--turun-muda:#472319;--emas-muda:#4A3A12;--batu1:#9BB1AC;--batu2:#9BB1AC;
-  --p-2:#D9704A;--p-1:#5C3024;--p0:#2A3C39;--p1:#1F5540;--p2:#6FD6A3;--pt-2:#0F2A26;--pt-1:#fff;--pt0:#fff;--pt1:#fff;--pt2:#0F2A26;color-scheme:dark}
+  /* gelap: grafit netral bertingkat. Halaman < bidang bagian < tombol < lembar < terpilih; warna hanya untuk arti (naik, turun, emas) */
+  --dasar:#0D0F11;--kartu:#181B1F;--naung:#262A30;--ink:#E3E7EA;--redup:#A0A8B1;--garis:#2A2E34;--bidang:#181B1F;--pilih:#414852;
+  --naik:#46E0AE;--turun:#FF6E6A;--matahari:#F5B82E;--di-matahari:#17130A;--air:#6CB6E8;--ungu:#B9A2F2;
+  --h1:#0F8660;--h2:#0F8660;--m1:#D34347;--m3:#D34347;--naik-muda:#0B3328;--turun-muda:#4B1C23;--emas-muda:#4A3A0E;--batu1:#A0A8B1;--batu2:#A0A8B1;
+  --p-2:#D63E45;--p-1:#651A25;--p0:#343A42;--p1:#146B53;--p2:#46E0AE;--pt-2:#FFFFFF;--pt-1:#F3F4F6;--pt0:#E3E7EA;--pt1:#F3F4F6;--pt2:#04150E;color-scheme:dark}
+/* tiap bagian halaman menjadi bidang lurus selebar layar, dipisah celah halaman, bukan garis */
+:root[data-gelap] :is(.isi>.bagian,#lst,#sektor>.isi){--dasar:var(--kartu);--bidang:var(--naung);background:var(--kartu)}
+:root[data-gelap] .isi>.bagian{border-top:.5rem solid #0D0F11}:root[data-gelap] :is(.isi>.jawab,#sektor>.isi>.bagian:first-child,#dunia>.isi>.bagian:first-child){--dasar:#0D0F11;--bidang:var(--kartu);background:#0D0F11;border-top:0}
+/* lembar satu tingkat di atas halaman, jadi isinya ikut naik satu tingkat */
+:root[data-gelap] #lembar{--dasar:#1B1F23;--bidang:#23272C;--naung:#282C32;--garis:#30353C;--pilih:#4A525D}:root[data-gelap] #tirai{background:#050607}
+:root[data-gelap] :is(.keping[aria-pressed=true],.keping[aria-expanded=true],.alatgr .ikon[aria-pressed=true]){background:var(--pilih);color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--redup)}
+:root[data-gelap] .tugas[style*=redup]{color:#0D0F11}
+/* grafik: kisi mundur, garis harga maju dengan arsir tipis di bawahnya */
+:root[data-gelap] .gr canvas{--garis:#272B30;--garis-harga:#F4F6F8;--arsir:#8FB4D6}
 *{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
 html{font-size:16px}html[data-ukuran=lega]{font-size:17.5px}html[data-ukuran=rapat]{font-size:15px}
 html,body{height:100%;overflow:hidden;overscroll-behavior:none;background:var(--dasar)}
@@ -103,7 +113,7 @@ h1{font-size:var(--f-judul);line-height:1.15}h2{font-size:var(--f-h2);line-heigh
 .seg{position:relative;display:grid;grid-auto-flow:column;grid-auto-columns:1fr;border-radius:var(--r);padding:3px;isolation:isolate;background:var(--naung)}
 .seg button{min-height:36px;text-align:center;font-weight:600;font-size:var(--f-ket);border-radius:var(--r2);transition:color .2s;color:var(--redup);white-space:nowrap}
 .seg::before{content:"";position:absolute;z-index:-1;inset:3px auto 3px 3px;width:calc((100% - 6px)/var(--n));background:var(--dasar);box-shadow:0 0 0 1px var(--garis),0 1px 2px #0002;border-radius:var(--r2);transform:translate3d(calc(100%*var(--i,0)),0,0);transition:transform .3s var(--lepas)}.seg [aria-pressed=true]{color:var(--ink);font-weight:700}
-:root[data-gelap] .seg::before{background:#2B433E;box-shadow:none}.seg.bebas::before{opacity:0}
+:root[data-gelap] .seg::before{background:var(--pilih);box-shadow:none}.seg.bebas::before{opacity:0}
 
 /* Cari */
 #kc{position:sticky;top:0;z-index:5;background:var(--dasar);padding:calc(var(--sat) + .6rem) var(--tepi) .5rem;border-bottom:1px solid transparent}
