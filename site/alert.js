@@ -37,7 +37,7 @@ const pakaiTek = (k) => { uTek.hi.on = !!k.hi; for (const m of ['m50', 'm200']) 
 const barisSyarat = (k, n, atur) => `<div class="al-syarat" data-sya="${k}"><button role="switch" aria-checked="false" data-nyala="${k}"><span><b>${n}</b><small id="al-k-${k}">&nbsp;</small></span><i aria-hidden="true"></i></button>${atur ? `<div class="al-atur"><div>${atur}</div></div>` : ''}</div>`;
 const geserTek = (k, n, min, max, step) => `<div class="al-geser"><label for="al-${k}">${n}</label><b id="al-v-${k}"></b><input type="range" id="al-${k}" data-ambang="${k}" min="${min}" max="${max}" step="${step}"></div>`;
 const isiTeknikal = () => `<div class="geser al-templat" role="group" aria-label="Templat">${Object.entries(TEMPLAT_AL).map(([k, x]) => `<button class="keping" data-templat="${k}" aria-pressed="false">${x[0]}</button>`).join('')}</div>
-  <div class="al-tetap"><p class="al-jml"><b id="al-n">Memuat riwayat</b> <span id="al-lama"></span></p><p class="kecil diam" id="al-ket">&nbsp;</p><canvas id="al-cv" class="kunci" role="img" aria-label="Riwayat pemicu"></canvas></div>
+  <div class="al-tetap"><p class="al-jml"><b id="al-n">Memuat riwayat</b> <span id="al-lama"></span></p><p class="kecil diam" id="al-ket">&nbsp;</p><canvas id="al-cv" class="kunci" role="img" aria-label="Riwayat pemicu"></canvas><button class="tautan" id="al-ulang" data-act="ulangtek" hidden>Coba lagi</button></div>
   <h2>Syarat</h2><p class="kecil diam">Semua harus terpenuhi di closing yang sama.</p>
   ${barisSyarat('hi', `Breakout ${AH.HIGH} hari`)}${barisSyarat('rv', 'RVOL', geserTek('rv', 'Di atas', 1, 5, .1))}${barisSyarat('rsi', 'RSI 14', `${seg('al-rsi', [['-1', 'Di bawah'], ['1', 'Di atas']], uTek.rsi.v)}${geserTek('rsi', 'Ambang', 10, 90, 1)}`)}${barisSyarat('m50', 'Close menembus MA50', seg('al-m50', [['1', 'Ke atas'], ['-1', 'Ke bawah']], uTek.m50.v))}${barisSyarat('m200', 'Close menembus MA200', seg('al-m200', [['1', 'Ke atas'], ['-1', 'Ke bawah']], uTek.m200.v))}
   <div class="al-hasil"><h2>Return median 20 hari</h2><dl class="rinci al-med"><dt>Sesudah pemicu<small id="al-smp">&nbsp;</small></dt><dd id="al-med">–</dd><dt>Semua hari<small>Saham dan periode yang sama</small></dt><dd id="al-sem">–</dd></dl></div>
@@ -50,10 +50,10 @@ function isiJenis() {
 }
 // Riwayat dua tahun sudah diminta halaman saham. Riwayat lima tahun hanya untuk mengisi MA200 sejak awal; kalau tidak datang dalam 1,5 detik, yang ada ditampilkan dulu
 async function muatTek(s) {
-  if (dTek && dTek.s === s.s && dTek.at === DATA.at) return hitungTek(true); const kode = s.s, masih = () => IS === kode && jenisAL === 'teknikal' && !!$('#al-cv', SB), pakai = (h) => { if (!masih()) return; dTek = { s: kode, at: DATA.at, D: AH.deret(h, [...(s.dv || []), ...(s.pecah || [])].map((x) => x[0])) }; hitungTek(true); };
+  if (dTek && dTek.s === s.s && dTek.at === DATA.at) return hitungTek(true); const kode = s.s, masih = () => IS === kode && jenisAL === 'teknikal' && !!$('#al-cv', SB), pakai = (h) => { if (!masih()) return; $('#al-cv').hidden = false; $('#al-ulang').hidden = true; dTek = { s: kode, at: DATA.at, q: h.q, D: AH.deret(h, [...(s.dv || []), ...(s.pecah || [])].map((x) => x[0])) }; hitungTek(true); };
   try {
     const lama = fetch(`data/l/${encodeURIComponent(kode)}.json`).then((r) => (r.ok ? r.json() : null)).then((j) => j && uraiLilin(j)).catch(() => null), h = hist && hist.s === kode ? hist : uraiLilin(await loadHist(kode)), l = await Promise.race([lama, new Promise((r) => setTimeout(r, 1500, 0))]); pakai(AH.sambung(h, l)); if (l === 0) lama.then((x) => x && pakai(AH.sambung(h, x)));
-  } catch (e) { if (!masih()) return; $('#al-n').textContent = 'Riwayat belum bisa dimuat'; $('#al-ket').textContent = 'Periksa koneksi. Alert tetap bisa dipasang.'; }
+  } catch (e) { if (!masih()) return; $('#al-n').textContent = 'Riwayat belum bisa dimuat'; $('#al-ket').textContent = 'Periksa koneksi. Alert tetap bisa dipasang.'; $('#al-cv').hidden = true; $('#al-ulang').hidden = false; for (const x of ['hi', 'm50', 'm200']) $('#al-k-' + x).textContent = ''; }
 }
 const tahunTek = (b) => (b >= 23 ? '2 tahun' : `${b} bulan`), seringTek = (n, b) => (n / b >= .95 ? `±${F0.format(n / b)}x per bulan` : `±1x per ${F0.format(b / n)} bulan`), tulisTek = (x, y) => { if (x && x.textContent !== y) x.textContent = y; };
 // Satu jalur untuk semua perubahan: syarat dinyalakan, ambang digeser, templat dipilih
@@ -61,6 +61,7 @@ function hitungTek(langsung) {
   if (!$('#at-b', SB)) return; const k = kTek(), sah = AH.syarat(k), D = dTek && dTek.s === IS ? dTek.D : null, s = BY[IS];
   for (const x of ['hi', 'rv', 'rsi', 'm50', 'm200']) { const e = $(`[data-sya="${x}"]`, SB); $('[role=switch]', e).setAttribute('aria-checked', uTek[x].on); e.classList.toggle('on', uTek[x].on); const a = $('.al-atur', e); if (a) a.inert = !uTek[x].on; }
   for (const b of $$('[data-templat]', SB)) b.setAttribute('aria-pressed', !!sah && AH.sama(k, TEMPLAT_AL[b.dataset.templat][1])); setSeg($('[data-seg="al-rsi"]', SB), uTek.rsi.v); setSeg($('[data-seg="al-m50"]', SB), uTek.m50.v); setSeg($('[data-seg="al-m200"]', SB), uTek.m200.v);
+  if (!D) { const x = AH.status(s, DATA), i = x ? x.hari.length - 1 : 0; tulisTek($('#al-k-rsi'), x && Number.isFinite(x.r[i]) ? `Closing terakhir ${F1.format(x.r[i])}` : ''); tulisTek($('#al-k-rv'), x && Number.isFinite(x.v[i]) ? `Closing terakhir ${F1.format(x.v[i])}x rata-rata` : ''); }
   const r = $('#al-rsi'), v = $('#al-rv'), th = uTek.rsi.a[uTek.rsi.v]; if (+r.value !== th) r.value = th; if (+v.value !== uTek.rv.x) v.value = uTek.rv.x; r.style.setProperty('--n', `${(th - 10) / .8}%`); v.style.setProperty('--n', `${(uTek.rv.x - 1) * 25}%`); tulisTek($('#al-v-rsi'), F0.format(th)); tulisTek($('#al-v-rv'), `${F1.format(uTek.rv.x)}x`);
   const h = (hTek = sah && D && D.c.length ? AH.riwayat(k, D) : null), n = h ? h.n : 0;
   if (D) {
@@ -78,7 +79,7 @@ function hitungTek(langsung) {
 }
 const ketTek = () => { const h = hTek; if (h) tulisTek($('#al-ket'), h.n ? `${seringTek(h.n, h.bulan)}. Terakhir ${tglT(dTek.D.t[h.i.at(-1)])}.` : 'Longgarkan ambang atau kurangi syarat.'); };
 // Jari di grafik: baca satu hari
-const bacaHariTek = (i) => { if (i < 0 || !dTek) return ketTek(); const D = dTek.D, x = hTek && hTek.i.includes(i), m = x && D.c[i + AH.MAJU] ? `, 20 hari kemudian ${pct((D.c[i + AH.MAJU] / D.c[i] - 1) * 100)}` : ''; tulisTek($('#al-ket'), `${tglT(D.t[i])}${x ? ' terpicu' : ''}: RSI ${Number.isFinite(D.r[i]) ? F0.format(D.r[i]) : '–'}, RVOL ${Number.isFinite(D.v[i]) ? F1.format(D.v[i]) : '–'}x${m}`); };
+const bacaHariTek = (i) => { if (i < 0 || !dTek) return ketTek(); const { D, q } = dTek; tulisTek($('#al-ket'), `${tglT(D.t[i])}: closing ${num(D.c[i] / q)}, RSI ${Number.isFinite(D.r[i]) ? F0.format(D.r[i]) : '–'}, RVOL ${Number.isFinite(D.v[i]) ? F1.format(D.v[i]) : '–'}x`); };
 function pasangTeknikal() {
   const k = AH.syarat(kTek()), s = BY[IS]; if (!k || !s) return; bacaALT(); if (ALT.some((x) => x.s === IS && AH.sama(x.k, k))) return hitungTek(); if (ALT.length >= 40) return toast('Maksimum 40 alert teknikal. Hapus sebagian dulu.');
   const t = Date.now(), x = AH.status(s, DATA), D = dTek && dTek.s === IS && dTek.D; ALT.unshift({ id: t.toString(36), s: IS, k, dari: x ? x.hari.at(-1) : D ? AH.tgl(D.t.at(-1)) : s.day, at: t, picu: [], baca: true }); const oke = simpanALT(); buzz(10); dompet(); segarDaftar(); toast(oke ? `Alert ${IS} aktif: ${AH.nama(k)}` : PENUH);
@@ -94,7 +95,7 @@ function GrafikAlert(cv, baca) {
     raf = 0; if (mati || !D) return; if (!C) warna(); const dt = Math.min(48, t - t0) || 16, q = hemat.matches ? 1 : 1 - Math.exp(-dt / 70); t0 = t; let lagi = false;
     const dekat = (k, ke) => { const x = w[k] ?? 0; if (x === ke) return x; let y = x + (ke - x) * q; if (Math.abs(ke - y) < .004 * Math.max(1, Math.abs(ke))) y = ke; else lagi = true; return (w[k] = y); };
     const r = Math.min(3, devicePixelRatio || 1); W = cv.clientWidth; H = cv.clientHeight; if (!W) return; if (cv.width !== Math.round(W * r) || cv.height !== Math.round(H * r)) { cv.width = Math.round(W * r); cv.height = Math.round(H * r); } g.setTransform(r, 0, 0, r, 0, 0); g.clearRect(0, 0, W, H);
-    const pR = dekat('pr', K.rb != null || K.ra != null ? 1 : 0), pV = dekat('pv', K.rv != null ? 1 : 0), kanan = 34, L = W - kanan, N = D.c.length - 1, X = (i) => TP + ((i - a0) / (N - a0 || 1)) * (L - 2 * TP), dasar = H - 18, hR = HL.rsi * pR, hV = HL.rv * pV, bawah = dasar - (hR + 8 * pR) - (hV + 8 * pV), atas = 8, y1 = bawah - 8;
+    const pR = dekat('pr', K.rb != null || K.ra != null ? 1 : 0), pV = dekat('pv', K.rv != null ? 1 : 0), kanan = 34, L = W - kanan, N = D.c.length - 1, X = (i) => TP + ((i - a0) / (N - a0 || 1)) * (L - 2 * TP), dasar = H - 18, hR = Math.min(HL.rsi, H * .3) * pR, hV = Math.min(HL.rv, H * .2) * pV, bawah = dasar - (hR + 8 * pR) - (hV + 8 * pV), atas = 8, y1 = bawah - 8;
     let lo = Infinity, hi = -Infinity; for (let i = a0; i <= N; i++) { if (D.c[i] < lo) lo = D.c[i]; if (D.c[i] > hi) hi = D.c[i]; } const Y = (v) => atas + (1 - (v - lo) / (hi - lo || 1)) * (y1 - atas), px = 1 / r;
     g.font = C.f; g.textBaseline = 'alphabetic'; g.lineJoin = 'round';
     // kisi: awal tiap kuartal
@@ -119,7 +120,7 @@ function GrafikAlert(cv, baca) {
 }
 
 /* ---------- sambungan ---------- */
-Object.assign(ACT, { semuaalert: semuaAlert, altbaca: () => { bacaTeknikal(); buzz(4); }, pasangteknikal: pasangTeknikal });
+Object.assign(ACT, { semuaalert: semuaAlert, altbaca: () => { bacaTeknikal(); buzz(4); }, pasangteknikal: pasangTeknikal, ulangtek: () => { $('#al-n').textContent = 'Memuat riwayat'; muatTek(BY[IS]); } });
 document.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; const d = b.dataset, sg = d.v && b.parentNode.dataset.seg;
   if (d.hapusteknikal) hapusTeknikal(d.hapusteknikal); else if (d.nyala) { uTek[d.nyala].on = !uTek[d.nyala].on; buzz(8); hitungTek(); } else if (d.templat) { pakaiTek(TEMPLAT_AL[d.templat][1]); buzz(6); hitungTek(); }
   else if (sg === 'jenisalert') { if (jenisAL !== d.v) { jenisAL = d.v; isiJenis(); } } else if (sg === 'al-rsi') { uTek.rsi.v = +d.v; hitungTek(); } else if (sg === 'al-m50' || sg === 'al-m200') { uTek[sg.slice(3)].v = +d.v; hitungTek(); } });
