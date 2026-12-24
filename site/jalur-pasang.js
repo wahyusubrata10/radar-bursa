@@ -2,7 +2,7 @@
 'use strict';
 let JL = null;
 const saatJalur = (k) => { const s = BY[k], p0 = s.v === 'hindari' ? null : rencana(s), b = p0 && Math.min(s.p, p0.hi), t = p0 && b > p0.cut && tiapJuta(s, b), p = t && t.untung > -t.rugi / 2 ? p0 : null, [j, judul, sebab] = JUDUL(s, bertugas(k)), sah = !belumSah(s);
-  return { kode: k, nama: s.n, harga: money(s.p, s.mk), ubah: `${arah(s.d)} ${hari(s.day)}`, kelas: { menarik: 'beli', hindari: 'jangan' }[j] || (s.wait ? 'tunggu' : ''), warna: s.v === 'menarik' ? 'hijau' : s.v === 'hindari' ? 'merah' : s.wait ? 'emas' : '', kata: teksPolos(judul), sebab: teksPolos(s.wait ? sebab : pokok(sebab)), kini: s.p, plan: p, belum: !sah, tulis: num, rugi: t ? ribu(t.rugi) : '', untung: t ? (t.untung > 0 ? ribu(t.untung) : 'Tidak profit') : '' }; };
+  return { kode: k, nama: s.n, harga: money(s.p, s.mk), ubah: `${arah(s.d)} ${hari(s.day)}`, kelas: { menarik: 'beli', hindari: 'jangan' }[j] || (s.wait ? 'tunggu' : ''), warna: s.v === 'menarik' ? 'hijau' : s.v === 'hindari' ? 'merah' : s.wait ? 'emas' : '', kata: teksPolos(judul), sebab: teksPolos(sebab), kini: s.p, plan: p, belum: !sah, tulis: num, rugi: t ? ribu(t.rugi) : '', untung: t ? (t.untung > 0 ? ribu(t.untung) : 'Tidak profit') : '' }; };
 const teksPolos = (h) => new DOMParser().parseFromString(h, 'text/html').body.textContent;
 const bawahJalur = async (k, el) => { el.innerHTML = '<p class="jl-tiap">Harga 3 bulan</p><div class="jl-gr"></div>'; const s = BY[k]; try { const h = saatJalur.h[k] ||= await loadHist(k); if (el.isConnected) el.lastChild.innerHTML = garisHarga(h.c.slice(-66).map((x) => x / h.q), 150); } catch (e) { if (el.isConnected) el.lastChild.innerHTML = garisHarga(s.sp, 150); } }; // riwayat gagal dimuat: pakai harga sebulan yang sudah ada
 saatJalur.h = {};

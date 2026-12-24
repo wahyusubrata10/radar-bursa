@@ -57,10 +57,11 @@ function posAsli(s) {
 }
 
 /* ---------- isian ---------- */
+const bursaTerakhir = () => { let t = Date.parse(wib()) - (new Date(Date.now() + 7 * 36e5).getUTCHours() < 9 ? 864e5 : 0); while (!hariBursa(t)) t -= 864e5; return new Date(t).toISOString().slice(0, 10); }; // sebelum jam 9 WIB hari ini belum ada transaksi
 const riwayatHarga = {}, idBaru = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8).padEnd(6, '0');
 async function ambilHarga(s) { if (riwayatHarga[s]?.at === DATA.at) return riwayatHarga[s].h; let h = null; try { const r = await fetch(`data/l/${encodeURIComponent(s)}.json`); if (r.ok) h = await r.json(); } catch (e) {} if (!h || !Array.isArray(h.c)) try { h = await loadHist(s); } catch (e) { h = null; } if (h) riwayatHarga[s] = { at: DATA.at, h }; return h; }
 const awalCatat = () => (RW ? RW.ihsg[0][0] : new Date(Date.parse(hariData()) - 350 * 864e5).toISOString().slice(0, 10));
-function mulaiIsi(a, s, x) { bacaAsli(); muatRiwayat(); FA = x ? { id: x.id, lama: true, a: x.a, s: x.s, lot: hargaKata(x.q), t: x.t, h: hargaKata(x.h), tangan: true } : { id: idBaru(), a, s: s || '', lot: '', t: wib(), h: '', tangan: false }; isiAsli(); if (FA.s) isiHarga(); }
+function mulaiIsi(a, s, x) { bacaAsli(); muatRiwayat(); FA = x ? { id: x.id, lama: true, a: x.a, s: x.s, lot: hargaKata(x.q), t: x.t, h: hargaKata(x.h), tangan: true } : { id: idBaru(), a, s: s || '', lot: '', t: bursaTerakhir(), h: '', tangan: false }; isiAsli(); if (FA.s) isiHarga(); }
 function isiAsli() {
   const f = FA; if (!f) return closeSheet(); $('#toast').classList.remove('on'); const beli = f.a === 'beli', b = BY[f.s], label = `${f.lama ? 'Ubah' : 'Catat'} ${beli ? 'pembelian' : 'penjualan'} asli`;
   const pegang = beli ? [] : ASLI.hitung(AS, bahan()).l.filter((x) => x.q);

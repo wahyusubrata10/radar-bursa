@@ -69,8 +69,8 @@ function pack(s, mk, rules, behind) {
   const old = behind > 3 || beku > 3; let { v, wait } = P.verdict(s, sc, rr, rules, now, BEFORE.has(s.sym)); if (old) { if (v === 'menarik') v = 'pantau'; wait = undefined; } const nm = N[s.sym] || { n: s.meta.name, k: '' };
   const p = s.plan; const q = mk === 'us' ? (x) => sig(x / 100) : (x) => x; // harga AS dihitung dalam sen
   const sp = []; for (let i = Math.max(0, n - 22); i < n; i++) sp.push(sig(q(c[i])));
-  const no = P.whyNot(s, sc, rr, rules, rep, { old, wait, v }, now);
-  const o = { s: s.sym, n: nm.n, k: nm.k || undefined, mk, sec: s.sector, p: sig(q(now)), d: r2((now / c[n - 2] - 1) * 100), w: r2((now / c[n - 6] - 1) * 100), m: r2((now / c[n - 22] - 1) * 100), y: r2(n > 250 ? (c[n - 1] / c[n - 251] - 1) * 100 : NaN), sc, v, rep, why: P.why(s, rep), warn: P.warn(s, rep), wait, old: old || undefined, pecah: pecahan(s.sym, mk, day), no: no || undefined, sp, val: Math.round(f.medValue20 ?? f.avgValue20), day };
+  const [kd, no] = P.sebab(s, sc, rr, rules, rep, { old, wait, v }, now) || []; // kd: kode alasan. Medan k sudah dipakai untuk keterangan emiten
+  const o = { s: s.sym, n: nm.n, k: nm.k || undefined, mk, sec: s.sector, p: sig(q(now)), d: r2((now / c[n - 2] - 1) * 100), w: r2((now / c[n - 6] - 1) * 100), m: r2((now / c[n - 22] - 1) * 100), y: r2(n > 250 ? (c[n - 1] / c[n - 251] - 1) * 100 : NaN), sc, v, rep, why: P.why(s, rep), warn: P.warn(s, rep), wait, old: old || undefined, pecah: pecahan(s.sym, mk, day), no: no || undefined, kd, sp, val: Math.round(f.medValue20 ?? f.avgValue20), day };
   if (old) o.warn = [P.stale(day), ...o.warn].slice(0, 3);
   if (!old && p.bias > 0 && p.targets.length) o.plan = { lo: sig(q(p.entry[0])), hi: sig(q(p.entry[1])), cut: sig(q(p.invalid)), t1: sig(q(p.targets[0])), t2: p.targets[1] ? sig(q(p.targets[1])) : null, rr: r2(P.sepadan(p, now).rr) };
   if (o.plan && P.sesiArb(s, now) > 1) o.plan.sa = P.sesiArb(s, now);
