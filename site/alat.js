@@ -8,7 +8,7 @@ const SYARAT = {
   wajar: { n: 'Valuasi', k: (s) => s.rep.wajar, a: [45, 60, 75], t: D100, q: 'Skor PER dan PBV relatif terhadap sektornya. Tinggi berarti murah.' },
   modal: { n: 'Harga per lot', k: (s) => idr(s) * unit(s), a: [2e6, 1e6, 5e5], kecil: 1, t: (v) => `maks. ${juta(v)}`, q: '1 lot = 100 saham. Saham AS dihitung per saham.' },
   arah: { n: 'Tren', k: (s) => s.rep.arah, a: [45, 60, 75], t: D100, q: 'Skor MA, momentum, dan struktur harga, 0–100.' },
-  cair: { n: 'Likuiditas', k: (s) => s.val, a: [1e9, 1e10, 5e10], t: (v) => `min. ${big(v)}/hari`.replace(',0', ''), q: 'Rata-rata nilai transaksi harian.' },
+  cair: { n: 'Likuiditas', k: (s) => s.val, a: [1e9, 1e10, 5e10], t: (v) => `min. ${big(v)}/hari`.replace(',0', ''), q: 'Median nilai transaksi 20 hari.' },
   dividen: { n: 'Dividend yield', k: (s) => (s.f.div < 25 ? s.f.div : null), a: [2, 4, 6], t: (v) => `min. ${v}%`, q: 'Dividen 12 bulan terakhir dibagi harga.' },
   utang: { n: 'DER', k: (s) => (s.sec === 'Keuangan' ? 0 : s.f.der), a: [150, 100, 50], kecil: 1, t: (v) => `maks. ${v}%`, q: 'Debt to equity ratio. Sektor keuangan dikecualikan.' },
   laba: { n: 'EPS growth', k: (s) => s.f.eps, a: [0, 10, 25], t: (v) => `min. ${v}% YoY`, q: 'Pertumbuhan laba terhadap tahun sebelumnya.' },
@@ -29,7 +29,7 @@ let SR = Object.assign({ usaha: 1, kuat: 1, wajar: 0, modal: 0 }, store.get('sar
 const kali = (s) => (s.x.rv ? `RVOL ${F1.format(s.x.rv)}x` : '');
 const SINYAL = {
   tembus: { n: 'Breakout', q: 'Close di atas resistance, RVOL min. 1,5x.', r: kali },
-  siap: { n: 'Konsolidasi', q: 'Range menyempit, maks. 4% di bawah resistance.', r: (s) => (s.x.ap == null ? '' : `${F1.format(s.x.ap)}% ke resistance`) },
+  siap: { n: 'Konsolidasi', q: 'Range menyempit, maks. 4% di bawah resistance.', r: (s) => { const r = s.x.dr ?? s.x.ap; return r == null ? '' : `${F1.format(r)}% ke resistance`; } },
   bertahan: { n: 'Breakout retest', q: 'Pullback ke level breakout dan bertahan di atasnya.', r: (s) => (s.x.lt == null ? '' : `${F1.format(s.x.lt)}% di atas support`) },
   kumpul: { n: 'Akumulasi', q: 'Estimasi dari harga dan volume, bukan broker summary.', r: (s) => `Skor akumulasi ${s.x.ak}` },
   puncak: { n: '52-week high', q: 'New high setahun, RVOL min. 1,3x.', r: kali },

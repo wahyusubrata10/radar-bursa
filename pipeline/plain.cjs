@@ -33,6 +33,12 @@ exports.report = (s) => {
 };
 exports.total = (rep) => { let a = 0, w = 0; for (const k in exports.WEIGHT) if (rep[k] != null) { a += rep[k] * exports.WEIGHT[k]; w += exports.WEIGHT[k]; } return w ? Math.round(a / w) : 0; };
 
+// Ambang likuiditas memakai median 20 hari
+const likuid = (f) => f.medValue20 ?? f.avgValue20;
+// Berapa sesi ARB beruntun yang memisahkan harga sekarang dari stop loss. Di atas 1, order jual bisa tidak terisi pada hari stop loss kena
+exports.sesiArb = (s, now = s.f.close) => { const p = s.plan; if (!s.idx || !(p && p.bias > 0 && p.invalid > 0 && p.invalid < now)) return 0; return Math.ceil(Math.log(p.invalid / now) / Math.log(1 - (s.f.ppk ? .1 : s.arb || .07)) - 1e-9); };
+// Laporan yang seharusnya sudah terbit menurut tenggat BEI, dengan kelonggaran 21 hari untuk sumber data
+exports.laporanTelat = (asOf, hari) => { if (!asOf) return ''; const d = new Date(Date.parse(hari) - 21 * 864e5), y = d.getUTCFullYear(), k = [[`${y}-10-31`, `${y}-09-30`, `Laporan Q3 ${y}`], [`${y}-07-31`, `${y}-06-30`, `Laporan Q2 ${y}`], [`${y}-04-30`, `${y}-03-31`, `Laporan Q1 ${y}`], [`${y}-03-31`, `${y - 1}-12-31`, `Laporan tahunan ${y - 1}`]].find((x) => x[0] <= d.toISOString().slice(0, 10)); return k && asOf < k[1] ? k[2] : ''; };
 exports.why = (s, rep) => {
   const f = s.f, o = [], rugi = f.netMargin < 0 || f.roe < 0; const add = (w, t) => o.push([w, t]);
   if (s.plan.bias > 0 && WHY[s.plan.type]) add(10, WHY[s.plan.type](s));
@@ -40,8 +46,8 @@ exports.why = (s, rep) => {
   if (f.rsRating >= 80 && s.plan.type !== 'Momentum Leader') add(6, `Relative strength ${Math.round(f.rsRating)}, outperform pasar.`);
   if (f.rvol >= 1.8 && f.bullCandle && s.plan.type !== 'Breakout + Volume') add(5, `Volume spike bullish, RVOL ${n1(f.rvol)}x.`);
   const luar = s.fund && s.fund.luar && s.sector !== 'Keuangan'; // laba banyak dari luar usaha utama: jangan dipuji
-  if (rep.usaha >= 70 && !rugi && !luar && !(s.fund && s.fund.minus)) add(7, `Fundamental kuat${f.roe > 0 && f.roe <= 60 ? `, ROE ${Math.round(f.roe)}%` : ''}.`);
-  if (f.epsGrowth >= 15 && !luar && !(f.netMargin < 0 || f.roe < 0)) add(5, f.epsGrowth > 300 ? 'EPS melonjak lebih dari 300% YoY.' : `EPS tumbuh ${Math.round(f.epsGrowth)}% YoY.`);
+  if (!s.telat && rep.usaha >= 70 && !rugi && !luar && !(s.fund && s.fund.minus)) add(7, `Fundamental kuat${f.roe > 0 && f.roe <= 60 ? `, ROE ${Math.round(f.roe)}%` : ''}.`);
+  if (!s.telat && f.epsGrowth >= 15 && !luar && !(f.netMargin < 0 || f.roe < 0)) add(5, f.epsGrowth > 300 ? 'EPS melonjak lebih dari 300% YoY.' : `EPS tumbuh ${Math.round(f.epsGrowth)}% YoY.`);
   if (f.peVsSector > 0 && f.peVsSector < 0.8 && !luar) add(5, 'PER di bawah rata-rata sektor.');
   if (f.divYield >= 4 && f.divYield < 25) add(4, rugi ? `Dividend yield ${n1(f.divYield)}%, dibayar saat perusahaan rugi.` : s.fund && s.fund.rutin === false ? `Dividend yield ${n1(f.divYield)}%, tahun sebelumnya tidak ada dividen.` : `Dividend yield ${n1(f.divYield)}%, dibagikan rutin.`);
   if ((f.accumScore || 0) >= 60 && s.plan.type !== 'Akumulasi') add(4, 'Pola volume menunjukkan akumulasi.');
@@ -59,7 +65,10 @@ exports.warn = (s, rep) => {
   if (f.der > 200 && s.sector !== 'Keuangan') add(8, `Leverage tinggi, DER ${n1(f.der / 100)}x.`);
   if (s.plan.bias < 0) add(10, 'Downtrend.');
   if (f.rsi > 75) add(7, 'Overbought (RSI di atas 75), rawan koreksi.');
-  if (f.avgValue20 < 1e9) add(8, 'Likuiditas rendah, exit bisa sulit.');
+  if (likuid(f) < 1e9) add(8, 'Likuiditas rendah, exit bisa sulit.');
+  { const n = exports.sesiArb(s); if (n >= 3) add(8, `Stop loss sejauh ${n} sesi ARB, exit bisa tertahan.`); }
+  { const t = f.close >= 5000 ? 25 : f.close >= 2000 ? 10 : f.close >= 500 ? 5 : f.close >= 200 ? 2 : 1; if (s.idx && t / f.close >= .01) add(5, `1 tick setara ${n1((t / f.close) * 100)}% harga, spread mahal.`); }
+  if (s.telat) add(9, `${s.telat} belum tersedia di sumber data, rasio memakai laporan sebelumnya.`);
   if (f.atrPct >= 6) add(6, `Volatilitas tinggi, ATR ${n1(f.atrPct)}% per hari.`);
   if ((f.distScore || 0) >= 50) add(7, 'Pola volume menunjukkan distribusi.');
   if (s.ff && s.ff.streak === 0 && s.ff.net5d < 0) add(4, 'Net sell asing 5 hari terakhir.');
@@ -85,7 +94,7 @@ const bahaya = (s) => { const f = s.f; return f.atrPct >= 6 ? 'Volatilitas tingg
 exports.verdict = (s, score, rr, rules, now = s.f.close, before = false) => {
   const f = s.f, p = s.plan;
   if (f.ppk || (s.goreng && s.goreng.level === 'Tinggi') || bahaya(s)) return { v: 'hindari' };
-  const good = score >= Math.max(62, rules.minScore) - (before ? 6 : 0) && adaLaporan(s) && p.bias > 0 && p.targets.length && sepadan(p, now).rr >= rr && f.avgValue20 >= 1e9;
+  const good = score >= Math.max(62, rules.minScore) - (before ? 6 : 0) && adaLaporan(s) && p.bias > 0 && p.targets.length && sepadan(p, now).rr >= rr && likuid(f) >= 1e9;
   if (!good) return { v: 'pantau' };
   return now > p.entry[1] ? { v: 'pantau', wait: 'turun' } : now < p.entry[0] ? { v: 'pantau', wait: 'naik' } : { v: 'menarik' };
 };
@@ -102,7 +111,7 @@ exports.whyNot = (s, score, rr, rules, rep, st, now = s.f.close) => {
   if (p.bias < 0) return 'Downtrend.';
   if (score < 40) return `Skor ${score}, jauh di bawah minimum.`;
   if (!(p.bias > 0) || !p.targets.length) return 'Belum ada setup teknikal, level entry belum tersedia.';
-  if (f.avgValue20 < 1e9) return 'Likuiditas di bawah minimum Rp1 miliar per hari.';
+  if (likuid(f) < 1e9) return 'Likuiditas di bawah minimum Rp1 miliar per hari.';
   const h = hasil(p, now), win = h.win * 1e6, lose = h.lose * 1e6; // angka yang sama dengan timbangan di layar: memakai harga sekarang
   if (!(sepadan(p, now).rr >= rr)) return win <= 0 ? 'Target terlalu dekat, profit habis untuk biaya transaksi.' : lose <= 0 ? 'Harga di bawah stop loss, plan tidak valid.' : `Risk/reward 1 : ${n1(win / lose)}, minimum 1 : ${n1(rr)}${rr > 1.3 ? ' pada kondisi pasar ini' : ''}. Per Rp1 juta: risiko ${uang(lose)}, potensi ${uang(win)}.`;
   if (!adaLaporan(s)) return 'Laporan keuangan tidak lengkap.';

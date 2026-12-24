@@ -47,10 +47,10 @@ const penilai = (dt, pra, intip) => {
     A.bandar(cd, f, null); const p = A.plan(cd, Fx), s = { sym: r.sym, sector: r.sector, cd, F: Fx, f, plan: p }; s.scoreObj = A.score(f, p); if (RB.RK) { s.goreng = RB.RK.goreng(s); f.gorengScore = s.goreng.score; }
     const rep = P.report(s), sc = P.total(rep); M.regime = { score: reg }; const rules = E.pickRules(), rr = Math.max(1.3, rules.minRR), now = cd.c[n - 1], asli = p.entry && p.entry.slice();
     if (p.bias > 0 && p.targets.length) { const e = p.entry, top = ((p.targets[0] + rr * p.invalid) * JUAL) / (1 + rr) / BELI, t = A.tick(top); if (top >= e[0]) e[1] = Math.max(e[0], Math.min(e[1], Math.floor(top / t + 1e-9) * t)); }
-    const pt = P.verdict(s, sc, rr, rules, now, before); const o = { i, ri, k, v: pt.v, wait: pt.wait, sc, now, atr: f.atr, val: f.avgValue20, plan: p.bias > 0 && p.targets.length ? { lo: p.entry[0], hi: p.entry[1], cut: p.invalid, t1: p.targets[0] } : null, sg: sinyal(f) };
-    if ((i - AWAL) % 5 === 0 && f.avgValue20 >= 1e9) { // resep diuji sekali seminggu, memakai isi kartu yang sama dengan latest.json
+    const pt = P.verdict(s, sc, rr, rules, now, before); const o = { i, ri, k, v: pt.v, wait: pt.wait, sc, now, atr: f.atr, val: f.medValue20, plan: p.bias > 0 && p.targets.length ? { lo: p.entry[0], hi: p.entry[1], cut: p.invalid, t1: p.targets[0] } : null, sg: sinyal(f) };
+    if ((i - AWAL) % 5 === 0 && f.medValue20 >= 1e9) { // resep diuji sekali seminggu, memakai isi kartu yang sama dengan latest.json
       const Z = zones(cd, Fx.st ? Fx.st.piv : [], I.atr(cd.h, cd.l, cd.c, 14), n - 1, { tick: A.tick }), at = [...Z.inside, ...Z.sup].find((q) => q.lo <= now), up = Z.res.find((q) => q.lo > now);
-      const kartu = { s: r.sym, p: now, hi: f.hi52, sc, v: pt.v, rep, val: Math.round(f.avgValue20), f: { pe: r2(f.pe), div: r2(f.divYield), nm: r2(f.netMargin) }, x: { rs: Math.round(f.rsRating) || 0, at: r2(f.atrPct), lt: at ? r2(Math.max(0, now / at.hi - 1) * 100) : null, ap: up ? r2((up.lo / now - 1) * 100) : null } };
+      const kartu = { s: r.sym, p: now, hi: f.hi52, sc, v: pt.v, rep, val: Math.round(f.medValue20), f: { pe: r2(f.pe), div: r2(f.divYield), nm: r2(f.netMargin) }, x: { rs: Math.round(f.rsRating) || 0, at: r2(f.atrPct), lt: at ? r2(Math.max(0, now / at.hi - 1) * 100) : null, ap: up ? r2((up.lo / now - 1) * 100) : null } };
       o.resep = Object.fromEntries(Object.entries(RESEP).filter(([, q]) => lolos(kartu, q)).map(([id, q]) => [id, ambil(kartu, q.urut[0])]));
     }
     if (intip) intip(o, s, rep, asli);

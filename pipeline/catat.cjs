@@ -13,6 +13,8 @@ exports.tambah = (hari, b) => { const lama = hari.find((x) => x.day === b.day); 
 
 // Harga harian dari berkas s/*.json (v2). Lilin hari berjalan belum selesai, jadi tidak dipakai menilai.
 exports.lilin = (h) => { if (!h || h.v !== 2 || !Array.isArray(h.c) || !h.c.length) return null; const q = h.q || 1, t = [h.t0]; for (const x of h.dt) t.push(t[t.length - 1] + x); const n = h.c.length - (h.open ? 1 : 0), f = (a) => a.slice(0, n).map((x) => (x == null ? NaN : x / q)); return { t: t.slice(0, n), o: f(h.o), h: f(h.h), l: f(h.l), c: f(h.c), v: h.vol ? h.vol.slice(0, n) : undefined }; };
+// Dividen dari latest.json ditaruh di indeks harinya, supaya dihitung dengan aturan yang sama seperti backtest (nasib.cjs)
+exports.pasangDividen = (b, dv) => { if (!b || !dv || !dv.length) return b; const o = {}; for (const [d, a] of dv) { const i = b.t.findIndex((t) => t >= hariKe(d)); if (i >= 0 && a > 0) o[i] = (o[i] || 0) + a; } return { ...b, dv: o }; };
 // ihsg: [[tanggal, penutupan]]. Pembanding: IHSG dari penutupan sebelum hari beli sampai hari jual
 const gerakIhsg = (l, a, z) => { if (!l || !l.length) return null; let p = null, q = null; for (const [t, c] of l) { if (t < a) p = c; if (t <= z) q = c; else break; } return p > 0 && q > 0 && l.at(-1)[0] >= z ? r2((q / p - 1) * 100) : null; }; exports.gerakIhsg = gerakIhsg;
 exports.nilai = (x, b, ihsg) => {
@@ -42,7 +44,7 @@ if (require.main === module) {
   const arg = (k, d) => { const i = process.argv.indexOf(k); return path.resolve(i < 0 ? path.join(__dirname, '..', d) : process.argv[i + 1]); }; const OUT = arg('--out', 'site/data'), F = arg('--catatan', 'catatan.jsonl');
   const l = baca(path.join(OUT, 'latest.json')); if (!l || !l.id || !l.id.day) { console.error('CATAT GAGAL: latest.json tidak terbaca'); process.exit(1); }
   const { hari, rusak } = exports.muat(fs.existsSync(F) ? fs.readFileSync(F, 'utf8') : ''); const semua = l.demo ? hari : exports.tambah(hari, exports.baris(l)); // data contoh tidak boleh masuk rekam jejak
-  const o = { ...exports.rekam(semua, (s) => (/^[A-Z0-9.-]+$/i.test(s) ? exports.lilin(baca(path.join(OUT, 's', s + '.json'))) : null), (baca(path.join(OUT, 'asli.json')) || {}).ihsg), at: Date.now() };
+  const o = { ...exports.rekam(semua, (s) => (/^[A-Z0-9.-]+$/i.test(s) ? exports.pasangDividen(exports.lilin(baca(path.join(OUT, 's', s + '.json'))), (l.stocks.find((x) => x.s === s) || {}).dv) : null), (baca(path.join(OUT, 'asli.json')) || {}).ihsg), at: Date.now() };
   if (!l.demo) tulis(F, [...rusak, ...semua.map((x) => JSON.stringify(x))].join('\n') + '\n'); tulis(path.join(OUT, 'rekam.json'), JSON.stringify(o));
   console.log(`catat: ${semua.length} hari${l.demo ? ' (data contoh, tidak dicatat)' : ''}, ${o.n} saran terbeli: target ${o.target}, rugi ${o.rugi}, habis waktu ${o.habis}, berjalan ${o.jalan}; menunggu ${o.tunggu}, tidak terbeli ${o.lewat}, tanpa data ${o.kosong}${rusak.length ? `, ${rusak.length} baris rusak dibiarkan` : ''}`);
 }

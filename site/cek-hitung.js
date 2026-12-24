@@ -6,18 +6,19 @@ const CEK = (() => {
   /* ---------- Analisis posisi ---------- */
   // Penurunan dianggap mengikuti pasar atau sektor bila keduanya menjelaskan sedikitnya 60% dari penurunannya
   const faktor = (a, pasar, sektor) => (a == null || a > -1 ? '' : pasar != null && pasar <= a * .6 ? 'pasar' : sektor != null && sektor <= a * .6 ? 'sektor' : pasar != null || sektor != null ? 'emiten' : '');
+  // s.tr: return termasuk dividen, ada bila sahamnya melewati ex-date
   function posisi(s, ihsg, sektor) {
-    const baris = [['1 hari', s.d, sektor.d, ihsg.d], ['1 minggu', s.w, sektor.w, ihsg.w], ['1 bulan', s.m, sektor.m, ihsg.m]].map(([n, a, k, p]) => ({ n, a, k, p, f: faktor(a, p, k) }));
+    const r = s.tr || [s.d, s.w, s.m], baris = [['1 hari', r[0], sektor.d, ihsg.d], ['1 minggu', r[1], sektor.w, ihsg.w], ['1 bulan', r[2], sektor.m, ihsg.m]].map(([n, a, k, p]) => ({ n, a, k, p, f: faktor(a, p, k) }));
     const turun = baris.filter((x) => x.f).sort((x, y) => x.a - y.a)[0] || null; return { baris, turun };
   }
 
   /* ---------- Verifikasi klaim ---------- */
   const TANDA = [
-    ['jamin', 2, /\b(pasti|dijamin|terjamin|jaminan|garansi|100 ?% (?:cuan|naik|profit|akurat|aman)|tanpa risiko|no risk|risk ?free|anti (?:rugi|boncos)|auto (?:cuan|profit)|nggak mungkin rugi|tidak mungkin rugi)\b/i, 'Menjanjikan hasil', 'Return saham tidak bisa dijamin.'],
+    ['jamin', 2, /(?<!\b(?:tidak(?: ada)?|tdk|nggak|gak|ga|tak|bukan|belum|tanpa|bisa)\s)\b(pasti(?! (?:rugi|turun|jatuh))|dijamin(?!\s+lps)|terjamin|jaminan|garansi|100 ?% (?:cuan|naik|profit|akurat|aman)|tanpa risiko|no risk|risk ?free|anti (?:rugi|boncos)|auto (?:cuan|profit)|nggak mungkin rugi|tidak mungkin rugi)\b/i, 'Menjanjikan hasil', 'Return saham tidak bisa dijamin.'],
     ['ajak', 2, /\b(?:join|gabung|masuk|member|vip|premium|berlangganan)\b.{0,30}\b(?:grup|group|channel|kanal|komunitas|member|kelas|vip|premium)\b|\b(?:titip dana|kelola dana|profit sharing|bagi hasil|transfer ke|deposit (?:ke|min)|biaya (?:member|admin|join)|rekening pribadi)\b|t\.me\/|wa\.me\/|chat\.whatsapp|\b(?:dm|japri|pm) (?:saya|aku|admin|untuk|utk)\b/i, 'Ajakan bergabung atau menyetor dana', 'Periksa izin penasihat atau manajer investasi di OJK.'],
     ['dalam', 2, /\b(?:info (?:a1|valid|dalam|orang dalam|akurat)|orang dalam|insider|bocoran|a1\b|titipan|sudah dikondisikan|sumber terpercaya)/i, 'Mengaku punya informasi orang dalam', 'Tidak bisa diverifikasi. Transaksi memakai informasi orang dalam dilarang UU Pasar Modal.'],
     ['bandar', 1, /\b(?:bandar\w*|market maker|digoreng|dikerek|big money|whale|paus)\b/i, 'Mengatasnamakan bandar', 'Pelaku transaksi tidak terlihat dari data publik.'],
-    ['buru', 1, /\b(?:buruan|segera|sekarang juga|hari ini juga|sebelum (?:telat|terlambat|terbang|meledak)|jangan (?:sampai )?(?:ketinggalan|telat|terlambat|kelewatan)|last call|kesempatan terakhir|terbatas|haka|gas ?(?:pol|keun)|serok sekarang|siap(?:-| )siap)\b/i, 'Mendesak untuk segera membeli', 'Tekanan waktu mengurangi kesempatan verifikasi.'],
+    ['buru', 1, /\b(?:buruan|segera (?:beli|masuk|serok|koleksi|ambil|join|amankan|order)|sekarang juga|hari ini juga|sebelum (?:telat|terlambat|terbang|meledak)|jangan (?:sampai )?(?:ketinggalan|telat|terlambat|kelewatan)|last call|kesempatan terakhir|(?:slot|kuota|waktu|kesempatan|tempat)\w* terbatas|haka|gas ?(?:pol|keun)|serok sekarang|siap(?:-| )siap)\b/i, 'Mendesak untuk segera membeli', 'Tekanan waktu mengurangi kesempatan verifikasi.'],
     ['bukti', 1, /\b(?:sudah (?:banyak|terbukti)|terbukti|kemarin (?:cuan|profit|naik)|member (?:kami|kita) (?:sudah )?(?:cuan|profit)|akurasi|win ?rate|testimoni|call (?:kami|kita) (?:kemarin|sebelumnya))\b/i, 'Memamerkan hasil sebelumnya', 'Rekam jejak yang dipilih sendiri tidak bisa jadi acuan.'],
     ['terbang', 1, /\b(?:terbang|to the moon|meledak|ngacir|multi ?bagger|\d+ ?bagger|meroket|ara berjilid|berjilid|ngegas|roket)\b|🚀/iu, 'Bahasa promosi', 'Tidak memuat analisis yang bisa diperiksa.'],
   ];
@@ -25,20 +26,41 @@ const CEK = (() => {
   const SATU = { se: 1, satu: 1, dua: 2, tiga: 3, empat: 4, lima: 5, enam: 6, tujuh: 7, sepuluh: 10 }, bil = (t) => (t in SATU ? SATU[t] : +t);
   function waktu(t) {
     let m; if (/\b(?:hari ini|besok|bsk|esok)\b/.test(t)) return 1; if (/\blusa\b/.test(t)) return 2;
-    if ((m = t.match(/\b(\d{1,3}|satu|dua|tiga|empat|lima|enam|tujuh|sepuluh)(?:\s*(?:-|–|sampai)\s*(\d{1,3}))?\s*(hari|minggu|pekan|bulan|bln|tahun|thn)\b/)) || (m = t.match(/\b(se)()(hari|minggu|pekan|bulan|tahun)\b/))) { const n = Math.max(bil(m[1]), m[2] ? +m[2] : 0), k = /hari/.test(m[3]) ? 1 : /minggu|pekan/.test(m[3]) ? 5 : /bulan|bln/.test(m[3]) ? 21 : 250; return Math.max(1, Math.min(250, n * k)); }
+    if ((m = t.match(/\b(\d{1,3}|satu|dua|tiga|empat|lima|enam|tujuh|sepuluh)(?:\s*(?:-|–|sampai)\s*(\d{1,3}))?\s*(hari|minggu|pekan|bulan|bln|tahun|thn)\b(?! +(?:ini|depan))/)) || (m = t.match(/\b(se)()(hari|minggu|pekan|bulan|tahun)\b/))) { const n = Math.max(bil(m[1]), m[2] ? +m[2] : 0), k = /hari/.test(m[3]) ? 1 : /minggu|pekan/.test(m[3]) ? 5 : /bulan|bln/.test(m[3]) ? 21 : 250; return Math.max(1, Math.min(250, n * k)); }
     if (/\b(?:minggu|pekan) (?:ini|depan)\b/.test(t)) return 5; if (/\bbulan (?:ini|depan)\b/.test(t)) return 21; return 0;
   }
+  // Kode yang sekaligus kata sehari-hari: hanya dianggap saham bila konteksnya jelas
+  const UMUM = new Set('BELI BUKA CUAN GOOD WIFI RAJA HEAL AUTO MARK MAIN FILM TOBA HERO MAPA MIKA SMAR ROTI COAL LAND CARE HOPE BANK EMAS BABY PURE CASH LUCK HAIS META COST UBER COIN'.split(' '));
+  const ANGKA = '(\\d[\\d.,]*)\\s*(rb|ribu|k)?', BATAS = '(?![.,]?\\d|\\s*(?:%|persen|x\\b|kali|(?:hari|minggu|pekan|bulan|bln|tahun|thn)\\b(?! +(?:ini|depan))|jam|lot|orang|juta|jt|miliar|triliun))';
+  const RE_TARGET = new RegExp('\\b(target(?: (?:harga|price))?|tp(?:\\s?[1-4](?=\\s*[:=]|\\s+(?:rp\\.?\\s*)?\\d))?|tujuan|menuju|ke harga|bisa ke|siap ke|tembus|sampai|otw|ke|to)\\s*(?:di|:|=)?\\s*(?:rp\\.?|idr|us\\$|\\$)?\\s*' + ANGKA + BATAS + '(?:,-)?(?:\\s*(?:-|–|/|sampai|s/d)\\s*(?:rp\\.?|\\$)?\\s*' + ANGKA + BATAS + ')?(?:\\s*[-–/]\\s*' + ANGKA + BATAS + ')?', 'g');
+  const RE_NAIK = /(?:naik|cuan|profit|untung|terbang|potensi|gain|return|upside|target|tp\d?|\+)[^\d\n%.;]{0,18}(\d[\d.,]*)\s*(?:(?:-|–|sampai|s\/d)\s*(\d[\d.,]*))?\s*(?:%|persen)/g, KINERJA = /\b(?:laba|pendapatan|penjualan|revenue|omzet|eps|kinerja|kredit|dividen|dividend|yield|aset|produksi|turun|rugi|koreksi)\b[^.;\n]{0,28}$/;
+  const KATA = { ' sepuluh': 10, ' dua puluh': 20, ' lima puluh': 50, ' seratus': 100 };
   function urai(teks, stocks) {
-    const T = String(teks).slice(0, 4000), t = T.toLowerCase(), BY = new Map(stocks.map((s) => [s.s, s])), kode = [], asing = [], tambah = (c) => { if (!kode.includes(c)) kode.push(c); };
-    for (const m of T.matchAll(/(^|[^A-Za-z0-9])([$#]?)([A-Za-z]{1,4}(?:[.-][A-Za-z])?)(?![A-Za-z0-9])/g)) { const c = m[3].toUpperCase(), s = BY.get(c), besar = m[3] === c, awal = m[2] || /\b(?:saham|emiten|kode|beli|serok|koleksi|akumulasi)\s*:?\s*$/i.test(T.slice(Math.max(0, m.index - 14), m.index + m[1].length)); if (s ? (besar && (c.length === 4 || awal)) || (m[2] && c.length > 1) || (awal && c.length === 4 && c !== 'BELI') : false) tambah(c); else if (!s && c.length === 4 && (m[2] || (besar && awal && T !== T.toUpperCase())) && !asing.includes(c)) asing.push(c); }
-    if (!kode.length) for (const s of stocks) { const n = s.n.toLowerCase().replace(/\b(?:tbk|pt|inc|corp)\b\.?/g, '').trim(); if (n.length >= 6 && t.includes(n)) tambah(s.s); }
-    // Target harga: angka sesudah kata target. Persentase dan jangka waktu bukan harga
-    const target = [], naik = []; for (const m of t.matchAll(/\b(?:target(?: harga)?|tp ?\d?|tujuan|menuju|ke harga|bisa ke|tembus|sampai|otw|ke)\s*[:=]?\s*(?:rp\.?|idr|\$|us\$)?\s*(\d[\d.,]*)\s*(rb|ribu|k)?\b(?!\s*(?:%|persen|x\b|kali|hari|minggu|pekan|bulan|tahun|jam|lot|orang|\d))/g)) { const v = angka(m[1]) * (m[2] ? 1000 : 1); if (v > 0) target.push(v); }
-    for (const m of t.matchAll(/(?:naik|cuan|profit|untung|terbang|potensi|gain|return|upside|target|tp\d?|\+)[^\d\n%]{0,18}(\d[\d.,]*)\s*(?:(?:-|–|sampai|s\/d)\s*(\d[\d.,]*))?\s*(?:%|persen)/g)) naik.push(Math.max(angka(m[1]), m[2] ? angka(m[2]) : 0));
-    for (const m of t.matchAll(/\b(\d{1,2})\s*(?:x lipat|kali lipat|bagger)/g)) naik.push((+m[1] - 1) * 100);
-    const sebut = (re) => re.test(t), klaim = [];
-    if (sebut(/\b(?:akumulasi|dikumpulkan|diakumulasi|bandar(?: \w+)? masuk|asing(?: \w+)? masuk|net buy)\b/)) klaim.push('akumulasi'); if (sebut(/\b(?:breakout|break out|jebol resisten\w*|tembus resisten\w*)\b/)) klaim.push('breakout'); if (sebut(/\b(?:murah|undervalue\w*|salah harga|diskon)\b/)) klaim.push('valuasi'); if (sebut(/\b(?:fundamental\w*|usahanya bagus|perusahaan bagus)\b/)) klaim.push('fundamental'); if (sebut(/\b(?:laba|profit perusahaan|kinerja)\b.{0,20}\b(?:naik|tumbuh|melonjak|meroket|meningkat)\b/)) klaim.push('laba'); if (sebut(/\bdividen\b/)) klaim.push('dividen'); if (sebut(/\buptrend|tren naik|bullish\b/)) klaim.push('tren');
-    return { teks: T.trim(), kode: kode.slice(0, 5), asing: asing.slice(0, 5), target, naik: naik.filter((x) => x > 0 && x < 1e4), waktu: waktu(t), tanda: TANDA.filter((x) => x[2].test(T)).map(([k, w, , n, q]) => ({ k, w, n, q })), klaim };
+    const T = String(teks).slice(0, 4000), t = T.toLowerCase(), BY = new Map(stocks.map((s) => [s.s, s])), asing = [], titik = [], ramai = T === T.toUpperCase();
+    // titik: [posisi awal, akhir, pemilik]. Indeks dan saham luar daftar ikut dicatat supaya targetnya tidak jatuh ke saham lain
+    for (const m of T.matchAll(/(^|[^A-Za-z0-9])([$#]?)([A-Za-z]{1,4}(?:[.-][A-Za-z])?)(?![A-Za-z0-9])/g)) {
+      const c = m[3].toUpperCase(), s = BY.get(c), i = m.index + m[1].length, besar = m[3] === c, sblm = T.slice(Math.max(0, i - 14), i), ssdh = t.slice(m.index + m[0].length, m.index + m[0].length + 16);
+      const awal = !!m[2] || /\b(?:saham|emiten|kode|serok|koleksi|akumulasi)\s*:?\s*$/i.test(sblm) || (!UMUM.has(c) && /\b(?:beli|buy|jual)\s*:?\s*$/i.test(sblm)), aksi = /^\s*(?:\.jk\b\s*)?(?::|target|tp\b|tp\d|entry|buy\b|naik\b|turun\b|bisa\b|mau\b|akan\b|bakal\b|to\b)/.test(ssdh);
+      const kenal = s && (UMUM.has(c) || c.length < 4 ? awal || (besar && !ramai && aksi) || (c.length < 4 && s.mk === 'us' && besar && !ramai && aksi) : besar || awal || aksi || /^\s*(?:,|dan\b|&|\/)/.test(ssdh) || /(?:,|\bdan|&|\/)\s*$/i.test(sblm) || /^\s*[.!?]?\s*$/.test(t.slice(m.index + m[0].length)) || i === 0);
+      if (kenal) titik.push([i, m.index + m[0].length, c]); else if (!s && c.length === 4 && (m[2] || (besar && !ramai && (awal || /^\s*(?:target|tp)\b/.test(ssdh))))) { if (!asing.includes(c)) asing.push(c); titik.push([i, m.index + m[0].length, '?' + c]); }
+    }
+    for (const m of t.matchAll(/\b(?:ihsg|composite|jci|s&p ?500|nasdaq|dow jones|bitcoin|btc|emas|rupiah)\b/g)) titik.push([m.index, m.index + m[0].length, '?']);
+    if (!titik.some((x) => x[2][0] !== '?')) for (const s of stocks) { const n = s.n.toLowerCase().replace(/\b(?:tbk|pt|inc|corp)\b\.?/g, '').trim(), i = n.length >= 6 ? t.indexOf(n) : -1; if (i >= 0) titik.push([i, i + n.length, s.s]); }
+    titik.sort((x, y) => x[0] - y[0]); const kode = [...new Set(titik.map((x) => x[2]).filter((c) => c[0] !== '?'))].slice(0, 5);
+    // Kode yang ditulis berderet dianggap satu kelompok: "BBCA, BBRI target ..." berlaku untuk keduanya
+    const grup = []; for (const x of titik) { const g = grup.at(-1); if (g && /^(?:\.jk)?\s*(?:,|&|\/|dan|serta|\+|\s)*\s*$/.test(t.slice(g.z, x[0]))) { g.k.push(x[2]); g.z = x[1]; } else grup.push({ a: x[0], z: x[1], k: [x[2]] }); }
+    const punya = (i) => { let g = null; for (const x of grup) if (x.a <= i) g = x; if (!g) g = grup[0]; else if (g.k.every((c) => c === '?')) { const lain = grup.find((x) => x.a > i && !/[.;\n!?]/.test(t.slice(i, x.a).replace(/\d[.,]\d/g, ''))); if (lain && !/[.;\n]/.test(t.slice(g.z, i)) ) return ['?']; } return g ? g.k : kode; };
+    const kalimat = (i) => { let a = i, z = i; while (a > 0 && !(/[\n!?;]/.test(t[a - 1]) || (t[a - 1] === '.' && !/\d/.test(t[a] || '')))) a--; while (z < t.length && !(/[\n!?;]/.test(t[z]) || (t[z] === '.' && !/\d/.test(t[z + 1] || '')))) z++; return t.slice(a, z); };
+    const milik = {}, target = [], naik = [], kasih = (i, j, v) => { let w = waktu(kalimat(i)); for (const c of j === 'target' ? punya(i).slice(-1) : punya(i)) if (c[0] !== '?') { const m = (milik[c] ??= { target: [], naik: [], waktu: 0 }); m[j].push(v); if (w) m.waktu = w; } };
+    for (const m of t.matchAll(RE_TARGET)) for (const [x, k] of [[m[2], m[3]], [m[4], m[5]], [m[6], m[7]]]) { if (!x) continue; const v = angka(x) * (k || (m[5] && x === m[2]) ? 1000 : 1), jelas = /^(?:target|tp|tujuan|ke harga)/.test(m[1]); if (!(v > 0) || (!jelas && /^20[2-4]\d$/.test(x)) || (!jelas && v < 20 && !/\$/.test(m[0]))) continue; target.push(v); kasih(m.index, 'target', v); }
+    for (const m of t.matchAll(RE_NAIK)) { if (KINERJA.test(t.slice(Math.max(0, m.index - 30), m.index)) || /\b(?:laba|pendapatan|turun|rugi)\b/.test(m[0])) continue; const v = Math.max(angka(m[1]), m[2] ? angka(m[2]) : 0); if (v > 0) { naik.push(v); kasih(m.index, 'naik', v); } }
+    for (const m of t.matchAll(/\bnaik( sepuluh| dua puluh| lima puluh| seratus) persen\b/g)) { naik.push(KATA[m[1]]); kasih(m.index, 'naik', KATA[m[1]]); }
+    for (const m of t.matchAll(/\b(\d{1,3})\s*(?:x lipat|kali lipat|bagger)/g)) { const v = (+m[1] - 1) * 100; if (v > 0) { naik.push(v); kasih(m.index, 'naik', v); } }
+    const sebut = (re) => re.test(t), klaim = [], W = waktu(t); for (const c of kode) { const m = (milik[c] ??= { target: [], naik: [], waktu: 0 }); if (!m.waktu && grup.length === 1) m.waktu = W; }
+    if (sebut(/\b(?:akumulasi|dikumpulkan|diakumulasi|bandar(?: \w+)? masuk|asing(?: \w+)? masuk|net buy)\b/)) klaim.push('akumulasi'); if (sebut(/(?<!\b(?:belum|tidak|gagal) )\b(?:breakout|break out|jebol resisten\w*|tembus resisten\w*)\b/)) klaim.push('breakout'); if (sebut(/(?<!\b(?:tidak|belum|nggak|gak|bukan) )\b(?:murah|undervalue\w*|salah harga|diskon(?! \d))\b/)) klaim.push('valuasi'); if (sebut(/\b(?:fundamental\w*|usahanya bagus|perusahaan bagus)\b/)) klaim.push('fundamental'); if (sebut(/\b(?:laba|profit perusahaan|kinerja)\b.{0,20}\b(?:naik|tumbuh|melonjak|meroket|meningkat)\b/)) klaim.push('laba'); if (sebut(/\bdividen\b/)) klaim.push('dividen'); if (sebut(/\buptrend|tren naik|bullish\b/)) klaim.push('tren');
+    // Ada angka sesudah kata target tetapi tidak terbaca: harus dikatakan, bukan didiamkan
+    const buram = !target.length && !naik.length && /\b(?:target|tp)\b/.test(t);
+    return { teks: T.trim(), kode, asing: asing.slice(0, 5), target, naik: naik.filter((x) => x < 1e5), waktu: W, milik, buram, tanda: TANDA.filter((x) => x[2].test(T)).map(([k, w, , n, q]) => ({ k, w, n, q })), klaim };
   }
   // Seberapa sering harga tertinggi N hari ke depan mencapai kenaikan x%. h: {h,c}. Rentang yang tumpang tindih dihitung semua
   function riwayatNaik(h, x, n) { const N = h.c.length; let k = 0, m = 0; for (let i = 0; i + n < N; i++) { if (!(h.c[i] > 0)) continue; m++; let z = 0; for (let j = i + 1; j <= i + n; j++) if (h.h[j] > z) z = h.h[j]; if (z >= h.c[i] * (1 + x / 100)) k++; } return m >= 60 ? { n: m, kena: k, pct: (k / m) * 100 } : null; }
@@ -46,10 +68,12 @@ const CEK = (() => {
   // Pemeriksaan sahamnya. o: {hist, berat: [kata berita berat], rp: usd}
   function periksa(u, s, o = {}) {
     const b = [], F = (x, d = 1) => new Intl.NumberFormat('id-ID', { maximumFractionDigits: d }).format(x), tambah = (h, n, d, w = 1) => b.push({ h, n, d, w: h === 'awas' ? w : 0 }), harga = (x) => (s.mk === 'us' ? `US$${F(x, 2)}` : F(x, 0));
-    const tg = u.target.filter((x) => x > s.p * 1.005 && x < s.p * 30), dariTarget = tg.length ? (Math.max(...tg) / s.p - 1) * 100 : 0, x = Math.max(dariTarget, ...u.naik, 0), n = u.waktu || 20;
+    const m = (u.milik && u.milik[s.s]) || { target: [], naik: [], waktu: 0 }, tg = m.target.filter((x) => x > s.p * 1.005), dariTarget = tg.length ? (Math.max(...tg) / s.p - 1) * 100 : 0, x = Math.max(dariTarget, ...m.naik, 0), n = m.waktu || 20, ara = s.jg && s.jg.l ? 10 : batasAra(s.p);
+    if (!tg.length && m.target.length) tambah('netral', `Target ${harga(Math.max(...m.target))}`, `Tidak di atas harga saat ini, ${harga(s.p)}.`);
     if (x > 0) {
-      const r = o.hist && riwayatNaik(o.hist, x, n), hrg = dariTarget >= x ? `Target ${harga(Math.max(...tg))}, +${F(x)}%` : `Klaim naik ${F(x)}%`, w = u.waktu ? `${n} hari bursa` : '20 hari bursa (jangka waktu tidak disebut)';
-      if (s.mk === 'id' && n === 1 && x > batasAra(s.p) + .5) tambah('awas', `${hrg} dalam 1 hari`, `Melebihi auto rejection atas (ARA) ${batasAra(s.p)}% untuk harga ini.`, 2);
+      const r = o.hist && riwayatNaik(o.hist, x, n), hrg = dariTarget >= x ? `Target ${harga(Math.max(...tg))}, +${F(x)}%` : `Klaim naik ${F(x)}%`, w = m.waktu ? `${n} hari bursa` : '20 hari bursa (jangka waktu tidak disebut)';
+      if (s.mk === 'id' && n === 1 && x > ara + .5) tambah('awas', `${hrg} dalam 1 hari`, `Melebihi auto rejection atas (ARA) ${ara}% ${ara === 10 ? 'di papan pemantauan khusus' : 'untuk harga ini'}.`, 2);
+      else if (x >= 900) tambah('awas', hrg, `Setara ${F(x / 100 + 1, 0)}x harga saat ini.`, 5);
       else if (r) tambah(r.pct < 10 ? 'awas' : 'netral', hrg, `Pernah tercapai di ${r.kena ? (r.pct < 1 ? 'kurang dari 1' : F(r.pct, 0)) : '0'}% periode ${w}, data 2 tahun.`, r.pct < 2 ? 2 : 1);
       else tambah('netral', hrg, `Setara ${F(x / Math.max(.1, s.x.at))}x ATR harian. Data historis belum cukup.`);
     }
@@ -83,8 +107,14 @@ const CEK = (() => {
   }
 
   /* ---------- Ringkasan mingguan ---------- */
-  // pos: [{s, q, cost, at, v: nilai sekarang, w: perubahan harga 5 hari bursa}]. Yang baru dibeli dihitung dari harga belinya
-  function minggu(pos, kini) { const baris = pos.map((x) => { const baru = kini - x.at < 7 * HR, dulu = baru ? x.cost : x.v / (1 + (x.w || 0) / 100); return { s: x.s, u: x.v - dulu, p: dulu > 0 ? (x.v / dulu - 1) * 100 : 0, dulu, baru }; }).sort((a, b) => b.u - a.u), dulu = baris.reduce((a, x) => a + x.dulu, 0), u = baris.reduce((a, x) => a + x.u, 0); return { baris, u, pct: dulu > 0 ? (u / dulu) * 100 : null }; }
+  // pos: [{s, q, v: nilai sekarang, w: perubahan harga 5 hari, wt: perubahan termasuk dividen, beli: [{q,v}], jual: [{q,v}]}], transaksi hanya yang sesudah tanggal awal.
+  // Nilai awal dihitung dari lembar yang dipegang di tanggal awal, jadi pembelian dan penjualan di tengah minggu tidak terbaca sebagai untung atau rugi
+  function minggu(pos) {
+    const baris = pos.map((x) => {
+      const jum = (l, k) => (l || []).reduce((a, y) => a + y[k], 0), q0 = Math.max(0, x.q - jum(x.beli, 'q') + jum(x.jual, 'q')), w = x.w || 0, awal = x.q > 0 ? (q0 * (x.v / x.q)) / (1 + w / 100) : 0, dv = awal * (((x.wt ?? w) - w) / 100), dasar = awal + jum(x.beli, 'v'), u = x.v + jum(x.jual, 'v') + dv - dasar;
+      return { s: x.s, u, p: dasar > 0 ? (u / dasar) * 100 : 0, dulu: dasar, baru: !q0 };
+    }).sort((a, b) => b.u - a.u), dulu = baris.reduce((a, x) => a + x.dulu, 0), u = baris.reduce((a, x) => a + x.u, 0); return { baris, u, pct: dulu > 0 ? (u / dulu) * 100 : null };
+  }
   return { ubah, faktor, posisi, urai, riwayatNaik, batasAra, periksa, tingkat, dividenNanti, kalender, minggu, FED };
 })();
 if (typeof module === 'object') module.exports = CEK;

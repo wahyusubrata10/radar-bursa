@@ -155,6 +155,7 @@
     f.obvRising = I.slope(obv.map((x) => x + 1e12), 20) > 0; f.obvNewHigh = obv[last] >= Math.max(...obv.slice(-20));
     f.cmf = cmf[last]; f.mfi = mfi[last]; f.adRising = adl[last] > adl[last - 10];
     f.value = c[last] * v[last]; let sv = 0; for (let i = n - 20; i < n; i++) sv += c[i] * v[i]; f.avgValue20 = sv / 20;
+    { const z = []; for (let i = n - 20; i < n; i++) z.push(c[i] * v[i]); z.sort((a, b) => a - b); f.medValue20 = (z[9] + z[10]) / 2; } // satu hari ramai tidak membuat saham sepi tampak likuid
 
     f.aboveVwap = c[last] > vwap[last]; f.vwapReclaim = c[last] > vwap[last] && c[last - 1] <= vwap[last - 1];
     const vp = I.volumeProfile(h, l, c, v, intraday ? 300 : 120); if (vp) { f.poc = vp.poc; f.aboveVah = c[last] > vp.vah; f.nearPoc = Math.abs(c[last] - vp.poc) <= A; }

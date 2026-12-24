@@ -20,7 +20,7 @@ self.addEventListener('fetch', (e) => {
 });
 
 // Pengingat di latar: Android membangunkan pekerja ini sesekali. Daftar pengingat dititipkan halaman di laci 'ingat' dan tidak pernah dikirim ke mana pun.
-const JUDUL = { salam: 'Push notification aktif', sesi1: 'Sesi I selesai', tutup: 'Bursa tutup' }, N2 = new Intl.NumberFormat('id-ID', { maximumFractionDigits: 2 }), PS = (x) => `${x > 0 ? '+' : x < 0 ? '−' : ''}${new Intl.NumberFormat('id-ID', { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(Math.abs(x))}%`;
+const JUDUL = { salam: 'Push notification aktif', sesi1: 'Sesi I selesai', tutup: 'Bursa tutup' }, N2 = new Intl.NumberFormat('id-ID', { maximumFractionDigits: 2 }), PS = (x) => `${Math.abs(x) < .05 ? '' : x > 0 ? '+' : '−'}${new Intl.NumberFormat('id-ID', { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(Math.abs(x))}%`;
 const baca = async (c, f) => { const r = await c.match(new URL(f, self.registration.scope).href); return r ? r.json() : null; }, tulis = (c, f, v) => c.put(new URL(f, self.registration.scope).href, new Response(JSON.stringify(v)));
 async function cekHarga(dorong) {
   const c = await caches.open('ingat'), d = await baca(c, 'daftar'); if (!d || (!d.nyala && !dorong) || Notification.permission !== 'granted') return;

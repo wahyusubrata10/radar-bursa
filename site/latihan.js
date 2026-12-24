@@ -1,7 +1,7 @@
 /* Latihan: potongan grafik lama tanpa nama, tanggal, dan harga. Putuskan, lalu lihat kelanjutannya. Hitungannya di logika.js. */
 'use strict';
 let LT = null, LG = null; const SOAL = 10, JAUHNYA = [['dekat', 'Dekat'], ['sedang', 'Sedang'], ['jauh', 'Jauh']], SIAP = [[1e5, '100 rb'], [25e4, '250 rb'], [5e5, '500 rb']];
-const lama = () => (store.get('latihan', []) || []).filter((x) => x && ['beli', 'lewat'].includes(x.a) && [x.u, x.p, x.b].every(Number.isFinite)), untungRugi = (x) => `<b class="${x < 0 ? 'turun' : 'naik'}">${x > 0 ? '+' : ''}${rp(x)}</b>`, bulan = (t) => new Date(t * 864e5).toLocaleDateString('id-ID', { month: 'long', year: 'numeric', timeZone: 'UTC' });
+const lama = () => store.daftar('latihan').filter((x) => x && ['beli', 'lewat'].includes(x.a) && [x.u, x.p, x.b].every(Number.isFinite)), untungRugi = (x) => `<b class="${x < 0 ? 'turun' : 'naik'}">${x > 0 ? '+' : ''}${rp(x)}</b>`, bulan = (t) => new Date(t * 864e5).toLocaleDateString('id-ID', { month: 'long', year: 'numeric', timeZone: 'UTC' });
 const acakUrut = (l) => { for (let i = l.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [l[i], l[j]] = [l[j], l[i]]; } return l; };
 function latihan() { LT = { i: 0, l: [], jauh: 'sedang', siap: 1e5, kode: acakUrut(DATA.stocks.filter((s) => s.mk === 'id' && !s.old).map((s) => s.s)), lapis: acakUrut([...Array(SOAL).keys()]) }; LT.nanti = ambilSoal(0); tampilSoal(); }
 // Satu saham hanya sekali; tiap soal dari sepersepuluh rentang waktu yang berbeda

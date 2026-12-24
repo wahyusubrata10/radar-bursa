@@ -63,22 +63,27 @@ const pecahan = (sym, mk, day) => { const l = (SPLIT[mk === 'us' ? sym : sym + '
 const diam = (s) => { if (s.live && s.live.v) return 0; let n = 0; while (n < s.cd.v.length - 1 && !s.cd.v[s.cd.v.length - 1 - n]) n++; return n; };
 function pack(s, mk, rules, behind) {
   const f = s.f, rep = P.report(s), sc = P.total(rep), c = s.live ? [...s.cd.c, s.live.c] : s.cd.c, n = c.length, now = c[n - 1]; const beku = diam(s), day = dayOf(s.live && !beku ? s.live.t : s.cd.t[s.cd.t.length - 1 - beku], mk === 'us' ? 0 : 25200); const rr = Math.max(1.3, rules.minRR);
+  if (mk === 'id') { s.idx = true; s.arb = A.arPct(now).arb; s.telat = s.fund ? P.laporanTelat(s.fund.asOf, day) : ''; }
   // Area beli berhenti di harga yang untungnya masih sepadan dengan risikonya, setelah biaya
   if (s.plan.bias > 0 && s.plan.targets.length) { const e = s.plan.entry, top = ((s.plan.targets[0] + rr * s.plan.invalid) * (1 - SELL)) / (1 + rr) / (1 + BUY), t = A.tick(top); if (top >= e[0]) e[1] = Math.max(e[0], Math.min(e[1], Math.floor(top / t + 1e-9) * t)); }
   const old = behind > 3 || beku > 3; let { v, wait } = P.verdict(s, sc, rr, rules, now, BEFORE.has(s.sym)); if (old) { if (v === 'menarik') v = 'pantau'; wait = undefined; } const nm = N[s.sym] || { n: s.meta.name, k: '' };
   const p = s.plan; const q = mk === 'us' ? (x) => sig(x / 100) : (x) => x; // harga AS dihitung dalam sen
   const sp = []; for (let i = Math.max(0, n - 22); i < n; i++) sp.push(sig(q(c[i])));
   const no = P.whyNot(s, sc, rr, rules, rep, { old, wait, v }, now);
-  const o = { s: s.sym, n: nm.n, k: nm.k || undefined, mk, sec: s.sector, p: sig(q(now)), d: r2((now / c[n - 2] - 1) * 100), w: r2((now / c[n - 6] - 1) * 100), m: r2((now / c[n - 22] - 1) * 100), y: r2(n > 250 ? (c[n - 1] / c[n - 251] - 1) * 100 : NaN), sc, v, rep, why: P.why(s, rep), warn: P.warn(s, rep), wait, old: old || undefined, pecah: pecahan(s.sym, mk, day), no: no || undefined, sp, val: Math.round(f.avgValue20), day };
+  const o = { s: s.sym, n: nm.n, k: nm.k || undefined, mk, sec: s.sector, p: sig(q(now)), d: r2((now / c[n - 2] - 1) * 100), w: r2((now / c[n - 6] - 1) * 100), m: r2((now / c[n - 22] - 1) * 100), y: r2(n > 250 ? (c[n - 1] / c[n - 251] - 1) * 100 : NaN), sc, v, rep, why: P.why(s, rep), warn: P.warn(s, rep), wait, old: old || undefined, pecah: pecahan(s.sym, mk, day), no: no || undefined, sp, val: Math.round(f.medValue20 ?? f.avgValue20), day };
   if (old) o.warn = [P.stale(day), ...o.warn].slice(0, 3);
   if (!old && p.bias > 0 && p.targets.length) o.plan = { lo: sig(q(p.entry[0])), hi: sig(q(p.entry[1])), cut: sig(q(p.invalid)), t1: sig(q(p.targets[0])), t2: p.targets[1] ? sig(q(p.targets[1])) : null, rr: r2(P.sepadan(p, now).rr) };
+  if (o.plan && P.sesiArb(s, now) > 1) o.plan.sa = P.sesiArb(s, now);
+  if (s.telat) o.telat = s.telat;
   const G = {}; for (const [k, a] of [['pe', 'pe'], ['pb', 'pb'], ['roe', 'roe'], ['der', 'der'], ['div', 'divYield'], ['rev', 'revGrowth'], ['eps', 'epsGrowth'], ['nm', 'netMargin'], ['mc', 'marketCap']]) if (ok(f[a])) G[k] = k === 'mc' ? Math.round(f[a]) : r2(f[a]);
   const jk = mk === 'id' && { ...(BETUL[s.sym + '.JK'] ? { k: BETUL[s.sym + '.JK'] } : {}), ...(LELANG[s.sym] >= J.AMBANG ? { l: LELANG[s.sym] } : {}) }; if (jk && Object.keys(jk).length) o.jg = jk;
   o.f = G; o.hi = sig(q(f.hi52)); o.lo = sig(q(f.lo52));
   const piv = s.F && s.F.st ? s.F.st.piv : [], Z = zones(s.cd, piv, I.atr(s.cd.h, s.cd.l, s.cd.c, 14), s.cd.c.length - 1, { tick: A.tick }), at = [...Z.inside, ...Z.sup].find((z) => z.lo <= now), up = Z.res.find((z) => z.lo > now);
   // Riwayat dividen dua tahun (tanggal bursa tanpa hak dividen, jumlah per lembar), terbaru di depan
   const dv = (DIV[mk === 'us' ? s.sym : s.sym + '.JK'] || []).filter((x) => x[1] > 0).sort((a, b) => b[0] - a[0]).slice(0, 8).map(([t, a]) => [dayOf(t, mk === 'us' ? 0 : 25200), +a.toPrecision(5)]); if (dv.length) o.dv = dv;
-  o.x = { rs: Math.round(f.rsRating) || 0, at: r2(f.atrPct), m3: r2(f.perf3m), lt: at ? r2(Math.max(0, now / at.hi - 1) * 100) : null, ap: up ? r2((up.lo / now - 1) * 100) : null, rv: r2(f.rvol), ak: f.accumScore, ds: f.distScore }; o.sg = sinyal(f);
+  // Return total 1 hari, 1 minggu, 1 bulan: hanya ditulis bila ada ex-date di rentangnya. Tanpa ini, dividen terbaca sebagai kerugian
+  { const tt = s.live ? [...s.cd.t, s.live.t] : s.cd.t, geser = mk === 'us' ? 0 : 25200, tr = [1, 5, 21].map((k) => { const dari = dayOf(tt[n - 1 - k], geser), z = dv.reduce((a, [d, x]) => (d > dari && d <= day ? a + x : a), 0); return r2(((now + z * (mk === 'us' ? 100 : 1)) / c[n - 1 - k] - 1) * 100); }); if (tr[2] !== o.m) o.tr = tr; }
+  o.x = { rs: Math.round(f.rsRating) || 0, at: r2(f.atrPct), m3: r2(f.perf3m), lt: at ? r2(Math.max(0, now / at.hi - 1) * 100) : null, ap: up ? r2((up.lo / now - 1) * 100) : null, rv: r2(f.rvol), ak: f.accumScore, ds: f.distScore }; if (ok(f.distResist)) o.x.dr = r2(f.distResist); o.sg = sinyal(f);
   // Bacaan teknikal dari penutupan terakhir, dengan rumus yang sama seperti di layar: RSI, jarak ke rata-rata 50 dan 200 hari, dan jumlah [naik, netral, turun]
   const td = { ...s.cd, vol: s.cd.v }, tr = TK.deret(td), e = td.c.length - 1, jarak = (m) => r2((td.c[e] / m[e] - 1) * 100); Object.assign(o.x, { ri: r2(tr.rsi[e]), d5: jarak(tr.m50), d2: jarak(tr.m200), tk: TK.jumlah(TK.baca(td, e, tr)) });
   return o;
@@ -128,7 +133,7 @@ async function market(mk) {
   const off = us ? 0 : 25200, ixDays = [...ix.cd.t, ...(ixLive ? [ixLive.t] : [])].map((t) => dayOf(t, off)); const behind = (s) => { const d = dayOf(s.live ? s.live.t : s.cd.t[s.cd.t.length - 1], off); return ixDays.filter((x) => x > d).length; };
   const out = all.map((s) => pack(s, mk, rules, behind(s))).sort((a, b) => b.sc - a.sc); const hist = all.map((s) => history(s, mk));
   if (ixLive) for (const k in ixLive) ix.cd[k].push(ixLive[k]); const c = ix.cd.c, n = c.length; const up = all.filter((s) => s.f.aboveEma50).length;
-  const res = { reg, rr: Math.max(1.3, rules.minRR), comp: M.regime.comp.map((x) => ({ k: x.k, s: x.s })), up, n: all.length, ix: { p: sig(c[n - 1]), d: r2((c[n - 1] / c[n - 2] - 1) * 100), m: r2((c[n - 1] / c[n - 22] - 1) * 100), sp: c.slice(-66).map(sig) }, adv: out.filter((s) => !s.old && s.d > 0).length, dec: out.filter((s) => !s.old && s.d < 0).length, day: dayOf(ix.cd.t[n - 1], us ? 0 : 25200), stocks: out, hist, ff: !!ff, macro: us ? null : M.data };
+  const res = { reg, rr: Math.max(1.3, rules.minRR), comp: M.regime.comp.map((x) => ({ k: x.k, s: x.s })), up, n: all.length, w0: dayOf(ix.cd.t[n - 6], us ? 0 : 25200), ix: { p: sig(c[n - 1]), d: r2((c[n - 1] / c[n - 2] - 1) * 100), m: r2((c[n - 1] / c[n - 22] - 1) * 100), sp: c.slice(-66).map(sig) }, adv: out.filter((s) => !s.old && s.d > 0).length, dec: out.filter((s) => !s.old && s.d < 0).length, day: dayOf(ix.cd.t[n - 1], us ? 0 : 25200), stocks: out, hist, ff: !!ff, macro: us ? null : M.data };
   Object.assign(A, { tick: keep.tick, limits: keep.limits }); RB.RK = keep.RK;
   return res;
 }
@@ -145,7 +150,7 @@ async function market(mk) {
   for (const it of id.macro.items) { const t = P.MEAN[it.sym]; if (!t || it.err) continue; const c = it.cd.c;
     world.push({ id: it.sym.slice(2).replace(/[^A-Z0-9]/gi, ''), n: t[0], t: t[1], u: it.unit, g: it.g === 'Komoditas' ? 'k' : 'm', p: sig(it.last), d: r2(it.p1d), m: r2(it.p1m), sp: c.slice(-66).map(sig), l: (it.linked || []).filter((x) => x.r >= 0.25 && nm[x.sym] && it.g === 'Komoditas').slice(0, 4).map((x) => x.sym) }); }
   const usd = kurs || 16000;
-  const strip = (m) => m && { reg: m.reg, rr: m.rr, comp: m.comp, up: m.up, n: m.n, ix: m.ix, adv: m.adv, dec: m.dec, day: m.day, ff: m.ff };
+  const strip = (m) => m && { reg: m.reg, rr: m.rr, comp: m.comp, up: m.up, n: m.n, ix: m.ix, adv: m.adv, dec: m.dec, day: m.day, w0: m.w0, ff: m.ff };
   const latest = { v: 2, demo: DEMO, at: Date.now(), usd, mood, cnt, id: strip(id), us: strip(us), stocks: [...id.stocks, ...(us ? us.stocks : [])], world, peta: { id: PT.map(id.stocks), us: us ? PT.map(us.stocks) : null } };
   fs.rmSync(OUT, { recursive: true, force: true }); fs.mkdirSync(path.join(OUT, 's'), { recursive: true });
   const js = JSON.stringify(latest, (k, v) => (typeof v === 'number' && !ok(v) ? null : v)); fs.writeFileSync(path.join(OUT, 'latest.json'), js);

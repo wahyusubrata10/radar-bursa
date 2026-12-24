@@ -7,7 +7,7 @@ const simpanAL = () => { const oke = store.set('ingat', AL); titipLatar(); retur
 const LACI = 'ingat'; // tempat titipan untuk sw.js, karena pekerja latar tidak bisa membaca localStorage
 const kotak = async (f, v) => { try { const c = await caches.open(LACI); if (v === undefined) { const r = await c.match(f); return r ? r.json() : null; } await c.put(f, new Response(JSON.stringify(v))); } catch (e) { return null; } };
 const latarBisa = () => 'Notification' in window && 'serviceWorker' in navigator && typeof ServiceWorkerRegistration !== 'undefined' && 'periodicSync' in ServiceWorkerRegistration.prototype;
-const titipan = () => ({ nyala: store.get('notif', false) === true, riil: asliAda() ? [...new Set(AS.tx.map((x) => x.s))] : [], alarm: AL, pantau: watch, milik: W.pos.filter((x) => x.plan).map((x) => ({ s: x.s, cut: x.plan.cut, t1: x.plan.t1, at: Date.now() })) });
+const titipan = () => ({ nyala: store.get('notif', false) === true, riil: pegangRiil().map((x) => x.s), alarm: AL, pantau: watch, milik: W.pos.filter((x) => x.plan).map((x) => ({ s: x.s, cut: x.plan.cut, t1: x.plan.t1, at: BY[x.s] ? Date.parse(BY[x.s].day) : Date.now() })) });
 let tTitip = 0; const titipLatar = () => { if (PRE || !(latarBisa() || DORONG.bisa())) return; clearTimeout(tTitip); tTitip = setTimeout(() => kotak('./daftar', titipan()), 200); };
 // Dipanggil tiap data baru: yang baru kena dicatat, dan yang sudah terlihat di layar tidak dikirim lagi sebagai notifikasi
 async function periksaAlarm() {

@@ -105,7 +105,7 @@ function Grafik(cv, o = {}) {
     g.textAlign = 'left'; for (const k of t) { g.font = `500 ${12 * hu}px ${FONT}`; g.fillStyle = warna.redup; g.fillText(k.t, x + 17, k.y + 12 * hu); muat(k.s, S.lane - 20); g.fillStyle = warna.ink; g.fillText(k.s, x + 17, k.y + 26 * hu); } S.tag = t.map((k) => ({ t: k.t, y: k.y, h: hh, y0: k.y0 }));
   }
   const petak = (x, y, w, h, rr = 4) => { g.beginPath(); g.roundRect ? g.roundRect(x, y, w, h, rr) : g.rect(x, y, w, h); g.fill(); }, muat = (s, w) => { let z = 12 * hu; g.font = `680 ${z}px ${FONT}`; while (g.measureText(s).width > w && z > 9) { z -= .5; g.font = `680 ${z}px ${FONT}`; } };
-  const angka = (x) => (x.hi - x.lo < x.hi * .004 ? nmr(x.hi / S.d.q) : nmr(x.lo / S.d.q) + '–' + nmr(x.hi / S.d.q));
+  const angka = (x) => (x.hi - x.lo < x.hi * .004 ? nmr(bt(x.hi / S.d.q)) : nmr(bt(x.lo / S.d.q)) + '–' + nmr(bt(x.hi / S.d.q))), bt = o.bulat || ((x) => x);
   function label(t, bot, tik) { // harga di sumbu kanan, namanya di sebelah kirinya. Yang bertumpuk disebar, yang tidak penting dibuang dulu
     const hh = 20 * hu, gap = 2, kn = W - S.lane, x = kn + 2, top = 0;
     const tata = () => { t.sort((a, b) => b.v - a.v); for (const q of t) { q.y0 = Y(q.v); q.y = Math.max(top, Math.min(bot - hh, q.y0 - hh / 2)); } for (let k = 0; k < 40; k++) { let m = 0; for (let i = 1; i < t.length; i++) { const d = t[i - 1].y + hh + gap - t[i].y; if (d > .5) { t[i - 1].y -= d / 2; t[i].y += d / 2; m = 1; } } if (t.length) { t[0].y = Math.max(top, t[0].y); for (let i = 1; i < t.length; i++) t[i].y = Math.max(t[i].y, t[i - 1].y + hh + gap); const e = t[t.length - 1]; if (e.y > bot - hh) { e.y = bot - hh; for (let i = t.length - 2; i >= 0; i--) t[i].y = Math.min(t[i].y, t[i + 1].y - hh - gap); m = 1; } } if (!m) break; } };
@@ -117,7 +117,7 @@ function Grafik(cv, o = {}) {
     S.tag = t.map((q) => ({ t: q.t || 'Sekarang', y: q.y, h: hh, y0: q.y0 }));
   }
   const ro = new ResizeObserver(minta); ro.observe(cv); const susun = () => { S.d = TK.lipat(S.asli, S.tf); r = td = null; };
-  return { S, minta, tampil, segera(h) { S.tinggi = h; cancelAnimationFrame(raf); raf = 0; lukis(); }, ulangi() { warna = {}; minta(); }, Y: (v) => Y(v), harga, buang() { stop(); ro.disconnect(); },
+  return { S, minta, tampil, segera(h) { S.tinggi = h; cancelAnimationFrame(raf); raf = 0; lukis(); }, ulangi() { warna = {}; minta(); }, Y: (v) => (sk ? Y(v) : NaN), harga, buang() { stop(); ro.disconnect(); },
     ganti(d) { stop(); const s = S.b - S.a; S.asli = d; susun(); atur(n() - 1 - s, s); }, // riwayat lebih panjang datang belakangan
     waktu(tf) { if (tf === S.tf) return; stop(); const h = (S.b - S.a) * hariPer(); S.tf = tf; susun(); sk = null; const s = Math.max(min, Math.min(n() - 1, h / hariPer())); atur(n() - 1 - s, s); selesai(S.a, s); },
     alat(j) { S.alat = S.alat === j ? null : j; S.calon = S.kursor = null; lupakan(); cv.style.touchAction = S.alat ? 'none' : 'pan-y'; minta(); return S.alat; },
