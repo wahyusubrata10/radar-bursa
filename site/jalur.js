@@ -22,7 +22,7 @@ function Jalur(wadah, o) {
   const rel = pita.querySelector('.jl-rel'), jarum = rel.lastChild, nomor = pita.querySelector('.jl-no'), [kiri, kanan] = pita.querySelectorAll('button');
   let W = 1, R = 1, P = 1, sapu = false, jeda = 0, i = jepit(o.mulai || 0, 0, N - 1), asal = null, tuju = i; const p = new Pegas(0);
   /* ---------- isi tiap lembar ---------- */
-  const beda = (n) => { const a = jarak[n]; return !a ? '' : `Batas rugi ${bulat(-a.cut)}%, target ${bulat(a.t1)}%${ada.length > 1 ? `. Skala semua saham sama` : ''}`; };
+  const beda = (n) => { const a = jarak[n]; return !a ? '' : `Stop loss ${bulat(-a.cut)}%, target ${bulat(a.t1)}%${ada.length > 1 ? `. Skala semua saham sama` : ''}`; };
   const tulisBeda = (e) => { const x = e.querySelector('.jl-beda'), t = beda(e.n, asal); if (x && x.textContent !== t) x.textContent = t; };
   function tataLabel(e) { // tiap label tepat di bawah tandanya, lalu saling menjauh kalau bertabrakan
     const l = [...e.querySelectorAll('.jl-ket>span')]; if (!l.length) return; const v = V[e.n], x = [v.cut, (v.lo + v.hi) / 2, v.t1], w = l.map((a) => a.offsetWidth), k = x.map((a, j) => jepit(a * R - w[j] / 2, 0, R - w[j])), S2 = 12;
@@ -33,8 +33,8 @@ function Jalur(wadah, o) {
   function isi(e, n) {
     if (e.n === n) return; e.n = n; const s = S[n]; e.hidden = !s; if (!s) return; const q = s.plan, H = esc_;
     e.innerHTML = `<header><h1>${H(s.kode)}</h1><span>${H(s.nama)}</span></header><div class="harga"><b>${H(s.harga)}</b><span>${H(s.ubah)}</span></div><p class="vonis ${s.kelas}">${H(s.kata)}</p><p class="jl-sebab">${H(s.sebab)}</p><div class="jl-celah"></div>`
-      + (jarak[n] ? `<div class="jl-ket"><span class="turun">Batas rugi<strong>${s.tulis(q.cut)}</strong></span><span>Area beli<strong>${s.tulis(q.lo)}${q.hi !== q.lo ? '–' + s.tulis(q.hi) : ''}</strong></span><span class="naik">Target<strong>${s.tulis(q.t1)}</strong></span></div><p class="jl-beda"></p><p class="jl-tiap">Beli di ${s.tulis(masuk(s))}, tiap Rp1 juta sesudah biaya:</p><div class="timbang"><div><small>Kena batas rugi</small><b>${H(s.rugi)}</b></div><div class="${s.belum ? 'polos' : ''}"><small>Sampai target</small><b>${H(s.untung)}</b></div></div>`
-        : '<p class="jl-ket jl-tanpa">Untungnya terlalu kecil dibanding ruginya, atau harganya sedang jatuh. Jadi belum ada rencana beli.</p>') + '<div class="jl-bawah"></div>';
+      + (jarak[n] ? `<div class="jl-ket"><span class="turun">Stop loss<strong>${s.tulis(q.cut)}</strong></span><span>Area entry<strong>${s.tulis(q.lo)}${q.hi !== q.lo ? '–' + s.tulis(q.hi) : ''}</strong></span><span class="naik">Target<strong>${s.tulis(q.t1)}</strong></span></div><p class="jl-beda"></p><p class="jl-tiap">Entry ${s.tulis(masuk(s))}, per Rp1 juta setelah biaya:</p><div class="timbang"><div><small>Stop loss</small><b>${H(s.rugi)}</b></div><div class="${s.belum ? 'polos' : ''}"><small>Target</small><b>${H(s.untung)}</b></div></div>`
+        : '<p class="jl-ket jl-tanpa">Risk/reward tidak memadai atau sedang downtrend, belum ada trading plan.</p>') + '<div class="jl-bawah"></div>';
     tulisBeda(e); tataLabel(e); e.kosong = true; if (!sapu) isiBawah(e);
   }
   const jendela = (c) => { for (const n of [c, c + 1, c - 1]) isi(L[((n % 3) + 3) % 3], n); };

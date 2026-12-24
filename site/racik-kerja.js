@@ -6,18 +6,18 @@ const RK = (() => {
   const T = typeof TK !== 'undefined' ? TK : require('./teknikal.js'), ada = Number.isFinite, n1 = (x) => String(x).replace('.', ','), MULAI = 200, GESER = 240, TEPI = .15, BIAYA = { beli: .0015, jual: .0025 };
   // Tiap syarat: p = pilihannya, t = kalimatnya, balik = kalimat syarat kebalikannya (dipakai kalau memilih "jual saat berbalik")
   const SYARAT = {
-    rata: { n: 'Rata-rata harga', p: { a: [['atas', 'Di atas'], ['bawah', 'Di bawah']], n: [[20, '20 hari'], [50, '50 hari'], [200, '200 hari']] }, baku: { a: 'atas', n: 200 }, q: 'Harga di atas rata-ratanya berarti sedang condong naik.', t: (x) => `harga di ${x.a} rata-rata ${x.n} hari`, balik: (x) => `harga kembali ke ${x.a === 'atas' ? 'bawah' : 'atas'} rata-rata ${x.n} hari`, s: (x) => `${x.a === 'atas' ? 'Di atas' : 'Di bawah'} rata-rata ${x.n}` },
-    rsi: { n: 'RSI', p: { a: [['bawah', 'Di bawah'], ['atas', 'Di atas']], v: [[20, '20'], [30, '30'], [40, '40'], [50, '50'], [60, '60'], [70, '70']] }, baku: { a: 'bawah', v: 30 }, q: 'RSI di bawah 30 berarti turunnya sudah terlalu cepat. Di atas 70, naiknya yang terlalu cepat.', t: (x) => `RSI di ${x.a} ${x.v}`, balik: (x) => (x.a === 'bawah' ? `RSI naik ke ${Math.max(55, x.v + 15)}` : `RSI turun ke bawah ${x.v - 10}`), s: (x) => `RSI di ${x.a} ${x.v}` },
-    tembus: { n: 'Tembus tertinggi', p: { n: [[20, '20 hari'], [50, '50 hari'], [100, '100 hari'], [200, '200 hari']] }, baku: { n: 50 }, q: 'Harga ditutup lebih tinggi dari harga tertinggi sekian hari sebelumnya.', t: (x) => `harga menembus tertinggi ${x.n} hari`, balik: (x) => `harga jebol terendah ${x.n / 2} hari`, s: (x) => `Tembus ${x.n} hari` },
-    volume: { n: 'Transaksi ramai', p: { x: [[1.5, '1,5 kali'], [2, '2 kali'], [3, '3 kali'], [5, '5 kali']] }, baku: { x: 2 }, q: 'Dibanding rata-rata transaksi 20 hari sebelumnya.', t: (x) => `transaksi minimal ${n1(x.x)} kali biasanya`, s: (x) => `Ramai ${n1(x.x)}x` },
-    macd: { n: 'MACD', p: { a: [['positif', 'Sedang naik'], ['baru', 'Baru berbalik naik']] }, baku: { a: 'baru' }, q: 'MACD mengukur dorongan naik dari dua rata-rata harga.', t: (x) => (x.a === 'baru' ? 'MACD baru berbalik naik' : 'MACD sedang naik'), balik: () => 'MACD berbalik turun', s: (x) => (x.a === 'baru' ? 'MACD berbalik naik' : 'MACD naik') },
-    bb: { n: 'Dasar Bollinger', p: { a: [['dekat', 'Dekat dasarnya'], ['bawah', 'Di bawah dasarnya']] }, baku: { a: 'bawah' }, q: 'Bollinger adalah jalur gerak yang biasa. Di dasarnya, harga sedang rendah dibanding 20 hari terakhir.', t: (x) => (x.a === 'dekat' ? 'harga dekat dasar jalur Bollinger' : 'harga di bawah jalur Bollinger'), balik: () => 'harga kembali ke tengah jalur Bollinger', s: () => 'Dasar Bollinger' },
+    rata: { n: 'Moving average', p: { a: [['atas', 'Di atas'], ['bawah', 'Di bawah']], n: [[20, 'MA20'], [50, 'MA50'], [200, 'MA200']] }, baku: { a: 'atas', n: 200 }, q: 'Posisi harga terhadap simple moving average.', t: (x) => `harga di ${x.a} MA${x.n}`, balik: (x) => `harga kembali ke ${x.a === 'atas' ? 'bawah' : 'atas'} MA${x.n}`, s: (x) => `${x.a === 'atas' ? 'Di atas' : 'Di bawah'} MA${x.n}` },
+    rsi: { n: 'RSI', p: { a: [['bawah', 'Di bawah'], ['atas', 'Di atas']], v: [[20, '20'], [30, '30'], [40, '40'], [50, '50'], [60, '60'], [70, '70']] }, baku: { a: 'bawah', v: 30 }, q: 'Periode 14. Di bawah 30 oversold, di atas 70 overbought.', t: (x) => `RSI di ${x.a} ${x.v}`, balik: (x) => (x.a === 'bawah' ? `RSI naik ke ${Math.max(55, x.v + 15)}` : `RSI turun ke bawah ${x.v - 10}`), s: (x) => `RSI di ${x.a} ${x.v}` },
+    tembus: { n: 'Breakout', p: { n: [[20, '20 hari'], [50, '50 hari'], [100, '100 hari'], [200, '200 hari']] }, baku: { n: 50 }, q: 'Closing di atas high N hari sebelumnya.', t: (x) => `breakout high ${x.n} hari`, balik: (x) => `breakdown low ${x.n / 2} hari`, s: (x) => `Breakout ${x.n} hari` },
+    volume: { n: 'Relative volume (RVOL)', p: { x: [[1.5, '1,5x'], [2, '2x'], [3, '3x'], [5, '5x']] }, baku: { x: 2 }, q: 'Volume terhadap MA20.', t: (x) => `RVOL minimal ${n1(x.x)}x`, s: (x) => `RVOL ${n1(x.x)}x` },
+    macd: { n: 'MACD', p: { a: [['positif', 'Bullish'], ['baru', 'Bullish cross']] }, baku: { a: 'baru' }, q: 'MACD (12, 26, 9) terhadap signal line.', t: (x) => (x.a === 'baru' ? 'MACD bullish cross' : 'MACD di atas signal line'), balik: () => 'MACD bearish cross', s: (x) => (x.a === 'baru' ? 'MACD cross' : 'MACD bullish') },
+    bb: { n: 'Bollinger Bands', p: { a: [['dekat', 'Dekat lower band'], ['bawah', 'Di bawah lower band']] }, baku: { a: 'bawah' }, q: 'Periode 20, 2 standar deviasi.', t: (x) => (x.a === 'dekat' ? 'harga dekat lower band' : 'harga di bawah lower band'), balik: () => 'harga kembali ke middle band', s: () => 'Lower band' },
   };
   const JUAL = {
-    cut: { n: 'Batas rugi', p: [[0, 'Tanpa'], [5, '5%'], [8, '8%'], [15, '15%'], ['a2', '2x gerak']], t: (v) => (v === 'a2' ? 'rugi dua kali gerak hariannya' : `rugi ${v}%`), s: (v) => (v === 'a2' ? 'rugi 2x gerak' : `rugi ${v}%`) },
-    target: { n: 'Ambil untung', p: [[0, 'Tanpa'], [10, '10%'], [15, '15%'], [25, '25%'], [50, '50%']], t: (v) => `untung ${v}%`, s: (v) => `untung ${v}%` },
-    hari: { n: 'Paling lama dipegang', p: [[0, 'Bebas'], [5, '5 hari'], [10, '10 hari'], [20, '20 hari'], [60, '60 hari']], t: (v) => `sudah ${v} hari bursa`, s: (v) => `${v} hari` },
-    balik: { n: 'Saat syaratnya berbalik', p: [[0, 'Tidak'], [1, 'Ya, jual']] },
+    cut: { n: 'Stop loss', p: [[0, 'Tanpa'], [5, '5%'], [8, '8%'], [15, '15%'], ['a2', '2x ATR']], t: (v) => (v === 'a2' ? 'stop loss 2x ATR' : `stop loss ${v}%`), s: (v) => (v === 'a2' ? 'SL 2x ATR' : `SL ${v}%`) },
+    target: { n: 'Take profit', p: [[0, 'Tanpa'], [10, '10%'], [15, '15%'], [25, '25%'], [50, '50%']], t: (v) => `take profit ${v}%`, s: (v) => `TP ${v}%` },
+    hari: { n: 'Time exit', p: [[0, 'Bebas'], [5, '5 hari'], [10, '10 hari'], [20, '20 hari'], [60, '60 hari']], t: (v) => `time exit ${v} hari bursa`, s: (v) => `${v} hari` },
+    balik: { n: 'Exit saat sinyal berbalik', p: [[0, 'Tidak'], [1, 'Ya']] },
   };
   const bisaBalik = (r) => r.beli.some((x) => SYARAT[x.j].balik);
   // Racikan dari simpanan atau cadangan tidak dipercaya begitu saja: yang tidak ada di daftar pilihan dibuang
@@ -26,7 +26,7 @@ const RK = (() => {
   const sah = (r) => !!r && r.beli.length > 0 && !!(r.cut || r.target || r.hari || (r.balik && bisaBalik(r)));
   const rangkai = (a, k) => (a.length < 2 ? a.join('') : `${a.slice(0, -1).join(', ')}${a.length > 2 ? ',' : ''} ${k} ${a.at(-1)}`);
   const kata = (r) => { const j = []; for (const k of ['cut', 'target', 'hari']) if (r[k]) j.push(JUAL[k].t(r[k])); if (r.balik) for (const x of r.beli) if (SYARAT[x.j].balik) j.push(SYARAT[x.j].balik(x)); return { beli: rangkai(r.beli.map((x) => SYARAT[x.j].t(x)), 'dan'), jual: rangkai(j, 'atau') }; };
-  const judul = (r) => r.beli.map((x) => SYARAT[x.j].s(x)).join(' + '), sub = (r) => { const j = []; for (const k of ['cut', 'target', 'hari']) if (r[k]) j.push(JUAL[k].s(r[k])); if (r.balik) j.push('berbalik'); return 'Jual: ' + rangkai(j, 'atau'); };
+  const judul = (r) => r.beli.map((x) => SYARAT[x.j].s(x)).join(' + '), sub = (r) => { const j = []; for (const k of ['cut', 'target', 'hari']) if (r[k]) j.push(JUAL[k].s(r[k])); if (r.balik) j.push('sinyal berbalik'); return 'Exit: ' + rangkai(j, 'atau'); };
 
   const urai = (h) => { const t = [h.t0]; for (const x of h.dt) t.push(t[t.length - 1] + x); return Object.assign({}, h, { t }); };
   // Deret dihitung sekali lalu diingat di datanya, jadi racikan berikutnya jauh lebih cepat
@@ -77,11 +77,11 @@ const RK = (() => {
   // Peluangnya diambil dari dua cara hitung, dan dipakai yang lebih pelit
   const putusan = (h, coba = 1) => {
     const a = h.lama, b = h.baru, min = h.saham > 1 ? 30 : 10; if (!b || b.n < min || b.z == null) return { k: 'kurang', t: 'Terlalu jarang untuk dinilai', q: `Di data baru hanya ada ${b ? b.n : 0} jual beli. Perlu minimal ${min}.` };
-    const sisa = (x) => 1 - (x.kalahkan ?? 0), p = Math.max(ekor(b.z), sisa(b)), lama = a && a.z > 1 && sisa(a) < .2; if (b.z < -1.65 && sisa(b) > .95) return { k: 'buruk', t: 'Lebih buruk dari asal beli', q: 'Di data baru, hari belinya justru merugikan.' };
-    if (p < .05 / Math.max(1, coba) && lama) return b.rata > 0 ? { k: 'baik', t: 'Ada tanda baik', q: 'Lebih baik dari asal beli di data lama maupun data baru. Tetap bisa gagal di masa depan.' } : { k: 'rugi', t: 'Lebih baik dari asal beli, tetapi tetap rugi', q: 'Rata-rata jual belinya masih minus sesudah biaya.' };
-    if (p < .05) return { k: 'mungkin', t: 'Mungkin hanya kebetulan', q: lama ? `Hasilnya di atas asal beli, tetapi belum cukup kuat sesudah ${coba} racikan dicoba.` : 'Bagus di data baru, tetapi tidak di data lama. Yang benar-benar bekerja biasanya bagus di keduanya.' };
-    if (a && a.z > 1.65 && sisa(a) < .05) return { k: 'pudar', t: 'Bagus di data lama, hilang di data baru', q: 'Itu tanda racikannya hanya cocok dengan masa lalu.' };
-    return { k: 'belum', t: 'Belum lebih baik dari asal beli', q: 'Hari beli pilihan racikan ini tidak lebih baik dari hari sembarang.' };
+    const sisa = (x) => 1 - (x.kalahkan ?? 0), p = Math.max(ekor(b.z), sisa(b)), lama = a && a.z > 1 && sisa(a) < .2; if (b.z < -1.65 && sisa(b) > .95) return { k: 'buruk', t: 'Underperform beli acak', q: 'Timing entry merugikan di out-of-sample.' };
+    if (p < .05 / Math.max(1, coba) && lama) return b.rata > 0 ? { k: 'baik', t: 'Signifikan', q: 'Outperform beli acak di in-sample dan out-of-sample. Bukan jaminan kinerja ke depan.' } : { k: 'rugi', t: 'Outperform acak, tetapi tetap rugi', q: 'Expected return per trade negatif setelah biaya.' };
+    if (p < .05) return { k: 'mungkin', t: 'Belum signifikan', q: lama ? `Outperform beli acak, tetapi belum signifikan setelah koreksi ${coba} pengujian.` : 'Baik di out-of-sample, tetapi tidak konsisten dengan in-sample.' };
+    if (a && a.z > 1.65 && sisa(a) < .05) return { k: 'pudar', t: 'Overfitting', q: 'Baik di in-sample, tetapi hilang di out-of-sample.' };
+    return { k: 'belum', t: 'Tidak mengungguli beli acak', q: 'Timing entry tidak lebih baik dari tanggal acak.' };
   };
   const kebetulan = (n) => 1 - .95 ** Math.max(0, n); // peluang minimal satu dari n racikan yang tak berguna tetap lolos batas 5%
 

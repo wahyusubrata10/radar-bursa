@@ -96,6 +96,18 @@ jobs:
       - id: pages
         if: steps.siap.outputs.ya || github.event_name != 'schedule'
         uses: actions/deploy-pages@v4
+      # Push notification ke HP pemilik, sesudah data barunya terbit. Tanpa secret NOTIF langkah ini tidak melakukan apa-apa
+      - name: Kirim push notification
+        if: steps.pages.outcome == 'success'
+        continue-on-error: true
+        timeout-minutes: 2
+        env:
+          NOTIF: ${{ secrets.NOTIF }}
+          NOTIF2: ${{ secrets.NOTIF2 }}
+        run: |
+          [ -d .catatan ] || { echo "cabang catatan tidak tersedia"; exit 0; }
+          node pipeline/dorong.cjs --catatan .catatan/dorong.json
+          cd .catatan && if [ -f dorong.json ]; then git add dorong.json && (git diff --cached --quiet || (git commit -qm "Push $(date -u +%F)" && git push -q origin catatan)); fi
       # GitHub mematikan jadwal setelah 60 hari tanpa kegiatan; ini menjaganya tetap hidup
       - if: github.event_name == 'schedule'
         continue-on-error: true

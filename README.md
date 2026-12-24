@@ -5,10 +5,10 @@ Aplikasi HP untuk membantu memilih saham Indonesia dan Amerika dengan bahasa seh
 ## Cara kerja
 
 1. GitHub Actions mengambil harga dari Yahoo Finance pada jam bursa.
-2. `engine/` menghitung analisisnya, `pipeline/plain.cjs` menerjemahkannya ke bahasa awam.
+2. `engine/` menghitung analisisnya, `pipeline/plain.cjs` menulisnya dengan istilah pasar dan keterangan singkat.
 3. Hasilnya diterbitkan ke GitHub Pages bersama tampilan di `site/`.
 
-HP hanya menampilkan hasil jadi. Dompet mainan, catatan saham asli, racikan, dan daftar pantauan disimpan di HP, tidak dikirim ke mana pun.
+HP hanya menampilkan hasil jadi. Portofolio simulasi, portofolio riil, strategi, dan watchlist disimpan di HP, tidak dikirim ke mana pun.
 
 ## Memasang di HP
 
@@ -22,6 +22,10 @@ Di repo ini buka Settings, Pages, lalu pada Source pilih "GitHub Actions". Setel
 ## Pembaruan sendiri
 
 Setiap perubahan di `main` membuat tanda versi baru. Aplikasi yang sudah terpasang mencarinya saat dibuka, saat kembali dibuka, dan tiap 10 menit, lalu memasangnya sendiri. Kalau sedang dipakai, muncul tawaran "Versi baru siap". Catatan di HP tidak tersentuh.
+
+## Push notification
+
+HP membuat kunci pengirimnya sendiri di Pengaturan, Alert harga. Kode aktivasinya disimpan pemilik repo sebagai secret GitHub Actions bernama `NOTIF` (perangkat kedua `NOTIF2`). `pipeline/dorong.cjs` mengirim ringkasan pasar setelah sesi I dan setelah penutupan. Isinya hanya data pasar; alert dan portofolio dicocokkan di HP oleh `site/sw.js`. Tanpa secret, langkah ini tidak melakukan apa-apa.
 
 ## Mencoba di komputer
 
@@ -39,5 +43,5 @@ Setiap perubahan di `main` membuat tanda versi baru. Aplikasi yang sudah terpasa
 - Harga bisa terlambat sekitar 10 menit, dan jadwal GitHub kadang mundur.
 - Yahoo Finance tidak punya layanan resmi untuk pemakaian seperti ini, jadi sumbernya bisa berubah sewaktu-waktu. Kalau gagal, data lama tetap tampil beserta tanggalnya.
 - Saham yang sudah hilang dari bursa tidak ada di data, jadi hasil uji masa lalu sedikit terlalu bagus.
-- Kalender libur bursa ditulis di `site/app.js` (`LIBUR`) sampai akhir 2027. Perbarui tiap akhir tahun.
+- Kalender libur bursa ditulis di `site/app.js` (`LIBUR`), dan jadwal The Fed di `site/cek-hitung.js` (`FED`), sampai akhir 2027. Perbarui tiap akhir tahun.
 - Nilai saham dihitung dengan rumus dari data masa lalu, bukan jaminan.

@@ -33,14 +33,14 @@ const IOS = (() => {
   const lencana = () => { if (!bisaLencana() || (hp && izin() !== 'granted')) return; const n = (simpanan('ingat') || []).filter?.((a) => a && a.kena && !a.baca).length || 0; try { (n ? nav.setAppBadge(n) : nav.clearAppBadge()).catch(() => {}); } catch (e) {} };
   function kotakLencana() { // disisipkan di bawah keterangan pengingat, hanya di iPhone
     if (!hp) return ''; const p = (t) => `<p class="keterangan" style="margin-top:.6rem">${t}</p>`;
-    if (!terpasang()) return p('Kalau aplikasinya dipasang di Layar Utama, ikonnya bisa menampilkan jumlah pengingat yang belum kamu buka.');
+    if (!terpasang()) return p('Jika dipasang di Layar Utama, ikon dapat menampilkan jumlah alert yang belum dibuka.');
     if (!bisaLencana()) return '';
-    return { granted: p('Ikon di Layar Utama menampilkan jumlah pengingat yang belum kamu buka. Angkanya dihitung setiap kamu membuka aplikasi.'), denied: p('Angka di ikon sedang dimatikan. Nyalakan lewat Pengaturan iPhone, Notifikasi, lalu Fin Sabana.'), default: p('Ikon di Layar Utama bisa menampilkan jumlah pengingat yang belum kamu buka. Angkanya dihitung setiap kamu membuka aplikasi.') + '<button class="pil lebar" data-act="lencana" style="margin-top:.7rem">Tampilkan angka di ikon</button>' }[izin()] || '';
+    return { granted: p('Badge ikon menampilkan jumlah alert yang belum dibuka, diperbarui saat aplikasi dibuka.'), denied: p('Badge ikon nonaktif. Aktifkan lewat Pengaturan iPhone, Notifikasi, lalu Fin Sabana.'), default: p('Badge ikon dapat menampilkan jumlah alert yang belum dibuka.') + '<button class="pil lebar" data-act="lencana" style="margin-top:.7rem">Aktifkan badge ikon</button>' }[izin()] || '';
   }
 
   /* ---------- cara pasang ---------- */
   const adaCatatan = () => { const w = simpanan('dompet'); return !!((w && ((w.pos || []).length || (w.tx || []).length)) || (simpanan('pantau') || []).length || (simpanan('ingat') || []).length); };
-  const caraPasang = () => `<h2>Pasang di iPhone</h2>${adaCatatan() ? '<p class="keterangan">Dompet dan pantauanmu tidak ikut pindah sendiri. Simpan cadangannya dulu, lalu pulihkan lewat Pengaturan di aplikasi yang sudah terpasang.</p><button class="pil lebar" data-act="export" style="margin:.7rem 0 .9rem">Simpan cadangan</button>' : ''}<ul class="butir"><li>Buka halaman ini di Safari.</li><li>Tekan tombol Bagikan, kotak dengan panah ke atas. Kalau tidak terlihat, tekan titik tiga dulu.</li><li>Pilih "Tambah ke Layar Utama", lalu "Tambah".</li></ul><p class="keterangan">Catatan di aplikasi yang terpasang lebih awet. Di Safari, iPhone bisa menghapusnya kalau halaman ini lama tidak dibuka.</p>`;
+  const caraPasang = () => `<h2>Pasang di iPhone</h2>${adaCatatan() ? '<p class="keterangan">Portofolio dan watchlist tidak pindah otomatis. Simpan cadangan, lalu pulihkan lewat Pengaturan di aplikasi terpasang.</p><button class="pil lebar" data-act="export" style="margin:.7rem 0 .9rem">Simpan cadangan</button>' : ''}<ul class="butir"><li>Buka halaman ini di Safari.</li><li>Tekan tombol Bagikan, kotak dengan panah ke atas. Jika tidak terlihat, tekan titik tiga dulu.</li><li>Pilih "Tambah ke Layar Utama", lalu "Tambah".</li></ul><p class="keterangan">Catatan di aplikasi yang terpasang lebih awet. Di Safari, iPhone bisa menghapusnya jika halaman ini lama tidak dibuka.</p>`;
 
   /* ---------- versi baru dipasang sendiri ----------
      Dicari saat dibuka, saat kembali dibuka, saat internet kembali, dan tiap 10 menit. Dipasang langsung kalau layarnya belum disentuh atau sedang ditinggal.

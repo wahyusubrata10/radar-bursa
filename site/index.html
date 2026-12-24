@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Fin Sabana</title>
-<meta name="description" content="Teman memilih saham Indonesia dan Amerika, dengan bahasa sehari-hari.">
+<meta name="description" content="Screener, analisis teknikal, dan portofolio saham Indonesia dan Amerika.">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="versi" content="__VERSI__">
 <meta name="color-scheme" content="light dark">
@@ -51,15 +51,15 @@
 <div id="app">
   <main id="main">
     <section class="view" id="v-home" aria-label="Hari ini"></section>
-    <section class="view" id="v-cari" aria-label="Cari saham" inert></section>
+    <section class="view" id="v-cari" aria-label="Screener" inert></section>
     <section class="view" id="v-peta" aria-label="Peta pasar" inert></section>
-    <section class="view" id="v-dompet" aria-label="Dompet" inert></section>
+    <section class="view" id="v-dompet" aria-label="Portofolio" inert></section>
   </main>
   <nav id="tabs" aria-label="Menu utama"><i id="penanda" aria-hidden="true"></i>
     <button data-tab="home" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11v9h16v-9M2.500 12.500 12 4l9.500 8.500M10 20v-6h4v6"/></svg>Hari ini</button>
-    <button data-tab="cari"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.500"/><path d="m16 16 5 5"/></svg>Cari</button>
-    <button data-tab="peta"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h18v16H3zM13 4v16M13 12h8M3 14h10"/></svg>Peta</button>
-    <button data-tab="dompet"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h16v3M3 6v13h18V9H3M17 14h.01"/></svg>Dompet</button>
+    <button data-tab="cari"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.500"/><path d="m16 16 5 5"/></svg>Screener</button>
+    <button data-tab="peta"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h18v16H3zM13 4v16M13 12h8M3 14h10"/></svg>Pasar</button>
+    <button data-tab="dompet"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h16v3M3 6v13h18V9H3M17 14h.01"/></svg>Portofolio</button>
   </nav>
 </div>
 <div id="tirai" hidden></div>
@@ -84,6 +84,9 @@
 <script defer src="jalur-pasang.js"></script>
 <script defer src="peluang.js"></script>
 <script defer src="kalimat.js"></script>
+<script defer src="cek-hitung.js"></script>
+<script defer src="cek.js"></script>
+<script defer src="dorong.js"></script>
 <script defer src="racik-kerja.js"></script>
 <script defer src="racik.js"></script>
 </body>

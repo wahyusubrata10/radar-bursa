@@ -11,7 +11,7 @@ t('piutang membengkak',()=>A.equal(h({AccountsReceivable:[10e9,11e9,12e9,30e9]})
 t('data kosong tidak dianggap nol',()=>{const r=h({AccountsReceivable:[null,null,null,null],InterestExpense:[null,null,null,null],CashDividendsPaid:[null,null,null,null]});for(const k of['piutang','bunga','dividen'])A.equal(r[k].hasil,'kosong')});
 t('saham bertambah',()=>A.equal(h({OrdinarySharesNumber:[1e9,1e9,1e9,1.3e9]}).saham.hasil,'awas'));
 t('pemecahan saham bukan dilusi',()=>A.equal(h({OrdinarySharesNumber:[1e9,1e9,1e9,5e9]}).saham.hasil,'kosong'));
-t('usaha yang dilepas disebut hanya bila tercatat',()=>{A.match(h({NetIncomeDiscontinuousOperations:[0,0,0,10e9]}).luar.kalimat,/dilepas/);A.doesNotMatch(h({NetIncomeFromContinuingOperationNetMinorityInterest:[14e9,16e9,17e9,5e9]}).luar.kalimat,/dilepas/)});
+t('usaha yang dilepas disebut hanya bila tercatat',()=>{A.match(h({NetIncomeDiscontinuousOperations:[0,0,0,10e9]}).luar.kalimat,/dihentikan/);A.doesNotMatch(h({NetIncomeFromContinuingOperationNetMinorityInterest:[14e9,16e9,17e9,5e9]}).luar.kalimat,/dihentikan/)});
 t('modal minus',()=>A.equal(h({StockholdersEquity:[10e9,5e9,1e9,-2e9]}).modal.hasil,'awas'));
 t('modal tipis karena beli kembali saham dan tetap untung',()=>A.equal(h({StockholdersEquity:[10e9,5e9,1e9,-2e9],RepurchaseOfCapitalStock:[-9e9,-9e9,-9e9,-9e9]}).modal.hasil,'baik'));
 t('dividen melebihi laba',()=>A.equal(h({CashDividendsPaid:[-25e9,-25e9,-25e9,-25e9]}).dividen.hasil,'awas'));
