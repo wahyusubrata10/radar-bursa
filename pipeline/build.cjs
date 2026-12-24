@@ -1,7 +1,7 @@
 // Membuat data siap tampil: node pipeline/build.cjs [--demo] [--out site/data]
 const fs = require('fs'), path = require('path');
 const { sinyal } = require('./sinyal.cjs');
-const RB = require('./load.cjs'), yahoo = require('./yahoo.cjs'), P = require('./plain.cjs'), F = require('./fund.cjs'), { N, US } = require('./names.cjs'), { zones } = require('./zona.cjs'), PT = require('./peta.cjs'), TK = require('../site/teknikal.js');
+const RB = require('./load.cjs'), yahoo = require('./yahoo.cjs'), P = require('./plain.cjs'), F = require('./fund.cjs'), { N, US } = require('./names.cjs'), { zones } = require('./zona.cjs'), PT = require('./peta.cjs'), TK = require('../site/teknikal.js'), J = require('./jaga.cjs');
 const { D, E, A, M, I } = RB;
 const arg = (k, d) => { const i = process.argv.indexOf(k); return i < 0 ? d : process.argv[i + 1]; };
 const DEMO = process.argv.includes('--demo'); const OUT = path.resolve(arg('--out', path.join(__dirname, '..', 'site/data')));
@@ -14,10 +14,10 @@ let BEFORE = new Set(); // saham yang kemarin menarik diberi kelonggaran supaya 
 const BUY = 0.0015, SELL = 0.0025; // biaya yang sama dengan dompet mainan
 const load = (f, days) => { try { const x = JSON.parse(fs.readFileSync(path.join(CACHE, f), 'utf8')); return Date.now() - x.at < days * 864e5 ? x.v : null; } catch (e) { return null; } };
 const save = (f, v) => { if (DEMO) return; fs.mkdirSync(CACHE, { recursive: true }); fs.writeFileSync(path.join(CACHE, f), JSON.stringify({ at: Date.now(), v })); };
-const SPLIT = {}, DIV = {}; let LIHAT_SAHAM = null; let kurs = null; // null berarti kurs tidak diketahui
+const SPLIT = {}, DIV = {}, BETUL = {}; let LIHAT_SAHAM = null; let kurs = null; // null berarti kurs tidak diketahui
 if (!DEMO) {
   // Riwayat harga diminta bersama daftar pemecahan saham, supaya jumlah saham di laporan lama bisa disesuaikan
-  D.get = async (url, as) => { const day = url.includes('/v8/finance/chart/') && url.includes('interval=1d'); const j = await yahoo.get(day ? url + '&events=div%2Csplit' : url, as); if (day) { const r = j.chart && j.chart.result && j.chart.result[0]; if (r) DIV[r.meta.symbol] = Object.values((r.events && r.events.dividends) || {}).map((x) => [x.date, x.amount]); const e = r && r.events && r.events.splits; if (e) SPLIT[r.meta.symbol] = Object.values(e).filter((x) => x.numerator > 0 && x.denominator > 0).map((x) => [new Date((x.date + 25200) * 1000).toISOString().slice(0, 10), x.numerator / x.denominator]); } return j; };
+  D.get = async (url, as) => { const day = url.includes('/v8/finance/chart/') && url.includes('interval=1d'); const j = await yahoo.get(day ? url + '&events=div%2Csplit' : url, as); if (day) { const r = j.chart && j.chart.result && j.chart.result[0]; if (r && /\.JK$/.test(r.meta.symbol)) { const b = J.betulkan(r); if (b.kali.length) BETUL[r.meta.symbol] = b.kali; } if (r) DIV[r.meta.symbol] = Object.values((r.events && r.events.dividends) || {}).map((x) => [x.date, x.amount]); const e = r && r.events && r.events.splits; if (e) SPLIT[r.meta.symbol] = Object.values(e).filter((x) => x.numerator > 0 && x.denominator > 0).map((x) => [new Date((x.date + 25200) * 1000).toISOString().slice(0, 10), x.numerator / x.denominator]); } return j; };
   const Y = D.providers.yahoo, raw = Y.candles.bind(Y);
   // Mesin membandingkan hari dalam WIB, sehingga sesi Amerika (tutup 04.00 WIB esoknya) ditambahkan dua kali. Buang salinannya.
   Y.candles = async (sym, tf) => {
@@ -38,18 +38,20 @@ const sig = (p) => (p >= 1000 ? Math.round(p) : p >= 10 ? Math.round(p * 100) / 
 
 // AS: jumlah saham induk tidak sebanding dengan harga yang diperdagangkan (kelas B dan sertifikat luar negeri)
 const NOVAL = new Set(['BRK-B', 'TSM']);
+const MENTAH = []; // laporan mentah, untuk diperiksa sesudah semua saham selesai
 async function fundamentals(rows, us) {
   const syms = rows.map((r) => r.sym), px = Object.fromEntries(rows.map((r) => [r.sym, r.cd.c[r.cd.c.length - 1]]));
   if (DEMO) { const m = {}; for (const s of syms) m[s] = await D.providers.demo.fundamentals(us ? 'Y:' + s : s); return (s) => m[s]; }
-  const c = load('fund.json', 400) || {}; const stale = syms.filter((s) => !c[s] || Date.now() - c[s].at > 4 * 864e5); let bad = 0, run = 0;
+  const c = load('fund.json', 400) || {}; const stale = syms.filter((s) => !c[s] || c[s].ver !== F.VERSI || Date.now() - c[s].at > 4 * 864e5); let bad = 0, run = 0;
   await D.pool(stale, async (s) => {
     if (run >= 8) return; // sumber sedang menolak: pakai simpanan lama
-    try { c[s] = { at: Date.now(), v: await F.fetch(yahoo.get, us ? s : s + '.JK') }; run = 0; } catch (e) { bad++; if (e.status === 429 || !e.status) run++; }
+    try { c[s] = { at: Date.now(), ver: F.VERSI, v: await F.fetch(yahoo.get, us ? s : s + '.JK') }; run = 0; } catch (e) { bad++; if (e.status === 429 || !e.status) run++; }
   }, 3);
   // Yahoo menyesuaikan jumlah saham di laporan lama beberapa minggu setelah pemecahan. Angka pertama yang terlihat dicatat;
   // begitu angka untuk tanggal laporan yang sama berubah, berarti sudah disesuaikan dan tidak boleh dikalikan lagi.
   const lihat = (LIHAT_SAHAM ??= load('jumlah-saham.json', 400) || {}), belum = (s, r, sp) => (sp || []).filter(([tgl, kali]) => { if (Date.now() - Date.parse(tgl) > 60 * 864e5) return false; const q = (r.v.d.quarterlyOrdinarySharesNumber || []).filter((x) => x[0] < tgl).at(-1); if (!q) return false; const k = `${s} ${tgl}`, a = (lihat[k] ??= q); return !(a[0] === q[0] && Math.abs(q[1] / a[1] / kali - 1) < .2); });
   save('fund.json', c); log(`laporan keuangan: ${syms.filter((s) => c[s]).length}/${syms.length} (gagal ${bad})`);
+  MENTAH.push(...syms.filter((s) => c[s]).map((s) => ({ s, us, raw: c[s].v, fx: us ? ({ USD: 1, TWD: 1 / 32 })[c[s].v.cur] || NaN : c[s].v.cur === 'IDR' ? 1 : c[s].v.cur === 'USD' ? kurs || NaN : NaN })));
   return (s) => { const r = c[s]; if (!r) return null; const cur = r.v.cur; const v = F.derive(r.v, { price: us ? px[s] / 100 : px[s], fx: us ? (cur === 'USD' ? 1 : NaN) : cur === 'IDR' ? 1 : cur === 'USD' ? kurs || NaN : NaN, noVal: NOVAL.has(s), splits: belum(s, r, SPLIT[us ? s : s + '.JK']) });
     const dv = DIV[us ? s : s + '.JK'], sejak = Date.now() / 1000 - 365 * 86400; if (v && dv) { v.divYield = (dv.reduce((a, x) => a + (x[0] >= sejak ? x[1] : 0), 0) / (us ? px[s] / 100 : px[s])) * 100; v.rutin = dv.some((x) => x[0] < sejak); }
     if (v && us) for (const k of ['marketCap', 'fcf', 'ocf']) v[k] *= kurs; return v; };
@@ -71,6 +73,7 @@ function pack(s, mk, rules, behind) {
   if (old) o.warn = [P.stale(day), ...o.warn].slice(0, 3);
   if (!old && p.bias > 0 && p.targets.length) o.plan = { lo: sig(q(p.entry[0])), hi: sig(q(p.entry[1])), cut: sig(q(p.invalid)), t1: sig(q(p.targets[0])), t2: p.targets[1] ? sig(q(p.targets[1])) : null, rr: r2(P.sepadan(p, now).rr) };
   const G = {}; for (const [k, a] of [['pe', 'pe'], ['pb', 'pb'], ['roe', 'roe'], ['der', 'der'], ['div', 'divYield'], ['rev', 'revGrowth'], ['eps', 'epsGrowth'], ['nm', 'netMargin'], ['mc', 'marketCap']]) if (ok(f[a])) G[k] = k === 'mc' ? Math.round(f[a]) : r2(f[a]);
+  const jk = mk === 'id' && { ...(BETUL[s.sym + '.JK'] ? { k: BETUL[s.sym + '.JK'] } : {}), ...(LELANG[s.sym] >= J.AMBANG ? { l: LELANG[s.sym] } : {}) }; if (jk && Object.keys(jk).length) o.jg = jk;
   o.f = G; o.hi = sig(q(f.hi52)); o.lo = sig(q(f.lo52));
   const piv = s.F && s.F.st ? s.F.st.piv : [], Z = zones(s.cd, piv, I.atr(s.cd.h, s.cd.l, s.cd.c, 14), s.cd.c.length - 1, { tick: A.tick }), at = [...Z.inside, ...Z.sup].find((z) => z.lo <= now), up = Z.res.find((z) => z.lo > now);
   // Riwayat dividen dua tahun (tanggal bursa tanpa hak dividen, jumlah per lembar), terbaru di depan
@@ -95,6 +98,15 @@ const closeAt = (day, us) => Date.parse(day + (us ? 'T21:05:00Z' : 'T09:20:00Z')
 const splitLive = (cd, us) => { const n = cd.t.length; if (DEMO || n < 2 || Date.now() >= closeAt(dayOf(cd.t[n - 1], us ? 0 : 25200), us)) return null; const b = {}; for (const k in cd) b[k] = cd[k].pop(); return b; };
 // Lompatan harga yang mustahil dalam sehari berarti riwayat lamanya belum disesuaikan: buang bagian sebelum lompatan.
 const trim = (cd) => { let a = 0; for (let i = 1; i < cd.c.length; i++) { const r = cd.c[i] / cd.c[i - 1]; if (r > 1.65 || r < 0.55) a = i; } if (a) for (const k in cd) cd[k] = cd[k].slice(a); return cd; };
+// Saham yang jual belinya lelang berkala dikenali dari jam transaksi sebulan, sekali sehari. Kalau gagal, daftar terakhir dipakai
+let LELANG = {};
+async function lelang() {
+  LELANG = load('lelang.json', 0.8) || {}; if (Object.keys(LELANG).length) { D.settings.ppkList = Object.keys(LELANG).filter((s) => LELANG[s] >= J.AMBANG).join(' '); return; }
+  const lama = load('lelang.json', 14) || {}, baru = {}, mulai = Date.now(); let gagal = 0;
+  await D.pool(D.BASE_UNIVERSE, async (u) => { if (gagal >= 8 || Date.now() - mulai > 60e3) return; try { const p = J.lelang((await yahoo.get(`https://query1.finance.yahoo.com/v8/finance/chart/${u.sym}.JK?range=1mo&interval=5m`)).chart.result[0]); baru[u.sym] = p == null ? -1 : p; } catch (e) { gagal++; } }, 3);
+  LELANG = { ...lama, ...baru }; if (Object.keys(baru).length > 100) save('lelang.json', LELANG); D.settings.ppkList = Object.keys(LELANG).filter((s) => LELANG[s] >= J.AMBANG).join(' ');
+  log(`lelang berkala: ${D.settings.ppkList || 'tidak ada'} (${Object.keys(baru).length} diperiksa, gagal ${gagal})`);
+}
 async function market(mk) {
   const us = mk === 'us'; const uni = []; if (us) for (const k in US) for (const s of US[k].split(' ')) uni.push({ sym: s, sector: k }); else uni.push(...D.BASE_UNIVERSE);
   const y = us ? (s) => 'Y:' + s : (s) => s; const fx = us ? kurs : 1; if (!fx) throw new Error('kurs dolar tidak diketahui');
@@ -123,6 +135,7 @@ async function market(mk) {
 (async () => {
   BEFORE = new Set((!DEMO && load('putusan.json', 6)) || []);
   try { const r = await D.candles(DEMO ? 'Y:IDR=X' : 'IDR=X', 'D'); kurs = r.meta.price || r.cd.c[r.cd.c.length - 1]; if (DEMO) kurs = r.cd.c[r.cd.c.length - 1]; save('kurs.json', kurs); } catch (e) { kurs = load('kurs.json', 14); log('kurs gagal, memakai simpanan:', kurs); }
+  if (!DEMO) await lelang();
   const id = await market('id');
   let us = null; try { us = await market('us'); save('us.json', us); } catch (e) { us = load('us.json', 7); log('AS gagal:', e.message, us ? '(memakai data AS sebelumnya)' : '(AS tidak ditampilkan)'); }
   if (!DEMO && LIHAT_SAHAM) save('jumlah-saham.json', LIHAT_SAHAM);
@@ -137,5 +150,6 @@ async function market(mk) {
   fs.rmSync(OUT, { recursive: true, force: true }); fs.mkdirSync(path.join(OUT, 's'), { recursive: true });
   const js = JSON.stringify(latest, (k, v) => (typeof v === 'number' && !ok(v) ? null : v)); fs.writeFileSync(path.join(OUT, 'latest.json'), js);
   for (const h of [...id.hist, ...(us ? us.hist : [])]) fs.writeFileSync(path.join(OUT, 's', h.s + '.json'), JSON.stringify(h));
+  const lp = require('./lapor.cjs').semua(MENTAH.map((x) => ({ ...x, ...(({ sec, n }) => ({ sec, n }))(latest.stocks.find((s) => s.s === x.s) || {}) })).filter((x) => x.n), new Date().toISOString().slice(0, 10)); if (Object.keys(lp).length) fs.writeFileSync(path.join(OUT, 'lapor.json'), JSON.stringify({ v: 1, d: lp })); log(`laporan diperiksa: ${Object.keys(lp).length}`);
   log(`selesai: ${latest.stocks.length} saham, pasar ${mood.m} (${id.reg}), menarik ${cnt}, ${(js.length / 1024).toFixed(0)} KB`);
 })().catch((e) => { console.error('GAGAL:', e.message); process.exit(1); });

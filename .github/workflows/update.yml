@@ -50,10 +50,18 @@ jobs:
       - run: node pipeline/panjang.cjs
         continue-on-error: true
         timeout-minutes: 3
+      # Bahan Dompet Asli: riwayat IHSG, dividen, dan pemecahan saham lima tahun. Kalau gagal, yang lama tetap dipakai
+      - run: node pipeline/asli.cjs
+        continue-on-error: true
+        timeout-minutes: 1
       # Komoditas mana yang benar-benar menggerakkan saham mana, dihitung sekali sehari
       - run: node pipeline/ikut.cjs
         continue-on-error: true
         timeout-minutes: 3
+      # Kenapa tiap saham bergerak: ikut pasar, ikut saham sejenis, atau sendiri. Kalau gagal, bagian itu tidak tampil
+      - run: node pipeline/gerak.cjs
+        continue-on-error: true
+        timeout-minutes: 1
       # Berita: hanya judul dan tautan. Kalau sumbernya mati, situs tetap terbit tanpa berita
       - run: node pipeline/berita.cjs
         continue-on-error: true

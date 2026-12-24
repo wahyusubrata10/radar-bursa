@@ -1,11 +1,13 @@
 // Laporan keuangan dari Yahoo (deret bertanggal, tanpa kunci). Angka turunan dihitung di sini supaya bisa dihitung untuk tanggal lampau.
 const K = ['OperatingRevenue', 'TotalRevenue', 'NetIncomeCommonStockholders', 'NetIncome', 'StockholdersEquity', 'TotalDebt', 'OrdinarySharesNumber', 'OperatingIncome', 'GrossProfit', 'FreeCashFlow', 'OperatingCashFlow', 'CashDividendsPaid', 'CurrentAssets', 'CurrentLiabilities'];
-const TYPES = K.flatMap((k) => ['annual' + k, 'quarterly' + k, 'trailing' + k]);
+const JENIS = [...new Set([...K, ...require('./periksa.cjs').JENIS])];
+exports.VERSI = 2; // naikkan bila daftar jenis berubah, supaya simpanan lama diambil ulang
+const TYPES = JENIS.flatMap((k) => ['annual' + k, 'quarterly' + k, 'trailing' + k]);
 exports.fetch = async (get, y) => {
   const now = Math.floor(Date.now() / 1000);
-  const j = await get(`https://query2.finance.yahoo.com/ws/fundamentals-timeseries/v1/finance/timeseries/${encodeURIComponent(y)}?symbol=${encodeURIComponent(y)}&type=${TYPES.join(',')}&period1=${now - 6 * 31557600}&period2=${now}`);
+  const hasil = []; for (let i = 0; i < TYPES.length; i += 48) { const j = await get(`https://query2.finance.yahoo.com/ws/fundamentals-timeseries/v1/finance/timeseries/${encodeURIComponent(y)}?symbol=${encodeURIComponent(y)}&type=${TYPES.slice(i, i + 48).join(',')}&period1=${now - 6 * 31557600}&period2=${now}`); hasil.push(...((j.timeseries && j.timeseries.result) || [])); }
   const out = { cur: null, d: {} };
-  for (const r of (j.timeseries && j.timeseries.result) || []) { const k = r.meta.type[0]; const a = (r[k] || []).filter((x) => x && x.reportedValue && Number.isFinite(x.reportedValue.raw)); if (!a.length) continue; out.cur = out.cur || a[a.length - 1].currencyCode || null; out.d[k] = a.map((x) => [x.asOfDate, x.reportedValue.raw]).sort((p, q) => (p[0] < q[0] ? -1 : 1)); }
+  for (const r of hasil) { const k = r.meta.type[0]; const a = (r[k] || []).filter((x) => x && x.reportedValue && Number.isFinite(x.reportedValue.raw)); if (!a.length) continue; out.cur = out.cur || a[a.length - 1].currencyCode || null; out.d[k] = a.map((x) => [x.asOfDate, x.reportedValue.raw]).sort((p, q) => (p[0] < q[0] ? -1 : 1)); }
   if (!Object.keys(out.d).length) throw new Error('laporan kosong');
   return out;
 };

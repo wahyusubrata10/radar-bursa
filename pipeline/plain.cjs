@@ -94,7 +94,7 @@ const uang = (x) => (x >= 1e6 ? `Rp${n1(x / 1e6)} juta` : x < 1000 ? 'kurang dar
 exports.whyNot = (s, score, rr, rules, rep, st, now = s.f.close) => {
   const f = s.f, p = s.plan; if (st.v === 'menarik') return null;
   if (st.old) return 'Sahamnya sedang tidak diperdagangkan.';
-  if (f.ppk) return 'Masuk papan pemantauan khusus bursa, tanda perusahaannya sedang bermasalah.';
+  if (f.ppk) return 'Jual belinya berciri papan pemantauan khusus: hanya cocok di beberapa waktu sehari.';
   if (s.goreng && s.goreng.level === 'Tinggi') return 'Berciri saham gorengan: harganya mudah dimainkan.';
   const b = bahaya(s); if (b) return `${b}. Saham seperti ini lebih sering jatuh dalam.`;
   if (st.wait === 'turun') return 'Sahamnya lolos, tetapi harganya sudah lewat dari area beli. Tunggu turun.';

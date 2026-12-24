@@ -1,0 +1,71 @@
+/* Menyatu dengan HP: bilah status, layar pembuka, papan ketik, lencana ikon, dan versi baru.
+   Dimuat di <head> sebelum isi digambar, supaya warna pilihan sudah benar sejak gambar pertama. Tidak membutuhkan berkas lain. */
+'use strict';
+const IOS = (() => {
+  const akar = document.documentElement, nav = navigator, el = (id) => document.getElementById(id), simpanan = (k) => { try { return JSON.parse(localStorage.getItem('yh.' + k)); } catch (e) { return null; } };
+  const hp = /iPhone|iPad|iPod/.test(nav.userAgent) || (nav.platform === 'MacIntel' && nav.maxTouchPoints > 1), terpasang = () => nav.standalone === true || matchMedia('(display-mode:standalone)').matches;
+  if (hp) akar.dataset.hp = 'ios';
+
+  /* ---------- warna sejak gambar pertama ---------- */
+  const t0 = simpanan('tema') || 'auto', u0 = simpanan('ukuran'); akar.toggleAttribute('data-gelap', t0 === 'dark' || (t0 === 'auto' && matchMedia('(prefers-color-scheme:dark)').matches)); if (u0 === 'lega' || u0 === 'rapat') akar.dataset.ukuran = u0;
+
+  /* ---------- bilah status satu warna dengan tepi atas layar ----------
+     iOS 15 sampai 18 membaca meta theme-color. iOS 26 ke atas membaca warna latar unsur "fixed" selebar layar yang menempel di tepi (tinggi di atas 10 px),
+     jadi ada pita tak terlihat di atas dan bawah yang selalu membawa warna yang sama. Aturannya dari kode WebKit: LocalFrameView::fixedContainerEdges. */
+  const metas = [...document.querySelectorAll('meta[name=theme-color]')], meta = metas[0]; metas.slice(1).forEach((m) => m.remove()); meta?.removeAttribute('media');
+  let atas = null, bawah = null, tirai = null, raf = 0, diam = 0, akhir = '', warnaTirai = [4, 16, 14];
+  const rgb = (s) => { s = s.trim(); if (s[0] === '#') { const n = parseInt(s.slice(1), 16); return [n >> 16, (n >> 8) & 255, n & 255]; } return (s.match(/[\d.]+/g) || [255, 255, 255]).slice(0, 3).map(Number); };
+  const hex = (c) => '#' + c.map((v) => Math.round(v).toString(16).padStart(2, '0')).join('').toUpperCase();
+  function warna() { // warna yang benar-benar tampak di baris paling atas, termasuk gelapnya latar saat lembar terbuka atau ditarik
+    const d = rgb(getComputedStyle(akar).getPropertyValue('--dasar') || '#FFFFFF'), a = !tirai || tirai.hidden ? 0 : Math.max(0, Math.min(1, +getComputedStyle(tirai).opacity || 0)), x = hex(d.map((v, i) => v + (warnaTirai[i] - v) * a));
+    if (meta && meta.content !== x) meta.content = x; if (atas && atas.dataset.w !== x) { atas.dataset.w = x; atas.style.backgroundColor = x; } const b = hex(d); if (bawah && bawah.dataset.w !== b) { bawah.dataset.w = b; bawah.style.backgroundColor = b; }
+    return x;
+  }
+  const ikuti = () => { diam = 0; if (raf) return; const f = () => { const x = warna(); diam = x === akhir ? diam + 1 : 0; akhir = x; raf = diam < 24 ? requestAnimationFrame(f) : 0; }; raf = requestAnimationFrame(f); }; // berhenti sendiri setelah warnanya tetap
+  warna();
+
+  /* ---------- papan ketik ---------- */
+  const ketik = () => { const v = visualViewport; if (!v || v.scale > 1.01) return; const kb = Math.round(innerHeight - v.height - v.offsetTop), on = kb > 80; akar.toggleAttribute('data-ketik', on); akar.style.setProperty('--ketik', (on ? kb : 0) + 'px'); };
+  const isian = (e) => e && (e.tagName === 'TEXTAREA' || (e.tagName === 'INPUT' && !/^(range|checkbox|radio|file|button)$/.test(e.type)));
+
+  /* ---------- lencana: jumlah pengingat yang kena dan belum dibuka ---------- */
+  const izin = () => ('Notification' in window ? Notification.permission : 'tidak'), bisaLencana = () => 'setAppBadge' in nav;
+  const lencana = () => { if (!bisaLencana() || (hp && izin() !== 'granted')) return; const n = (simpanan('ingat') || []).filter?.((a) => a && a.kena && !a.baca).length || 0; try { (n ? nav.setAppBadge(n) : nav.clearAppBadge()).catch(() => {}); } catch (e) {} };
+  function kotakLencana() { // disisipkan di bawah keterangan pengingat, hanya di iPhone
+    if (!hp) return ''; const p = (t) => `<p class="keterangan" style="margin-top:.6rem">${t}</p>`;
+    if (!terpasang()) return p('Kalau aplikasinya dipasang di Layar Utama, ikonnya bisa menampilkan jumlah pengingat yang belum kamu buka.');
+    if (!bisaLencana()) return '';
+    return { granted: p('Ikon di Layar Utama menampilkan jumlah pengingat yang belum kamu buka. Angkanya dihitung setiap kamu membuka aplikasi.'), denied: p('Angka di ikon sedang dimatikan. Nyalakan lewat Pengaturan iPhone, Notifikasi, lalu Fin Sabana.'), default: p('Ikon di Layar Utama bisa menampilkan jumlah pengingat yang belum kamu buka. Angkanya dihitung setiap kamu membuka aplikasi.') + '<button class="pil lebar" data-act="lencana" style="margin-top:.7rem">Tampilkan angka di ikon</button>' }[izin()] || '';
+  }
+
+  /* ---------- cara pasang ---------- */
+  const adaCatatan = () => { const w = simpanan('dompet'); return !!((w && ((w.pos || []).length || (w.tx || []).length)) || (simpanan('pantau') || []).length || (simpanan('ingat') || []).length); };
+  const caraPasang = () => `<h2>Pasang di iPhone</h2>${adaCatatan() ? '<p class="keterangan">Dompet dan pantauanmu tidak ikut pindah sendiri. Simpan cadangannya dulu, lalu pulihkan lewat Pengaturan di aplikasi yang sudah terpasang.</p><button class="pil lebar" data-act="export" style="margin:.7rem 0 .9rem">Simpan cadangan</button>' : ''}<ul class="butir"><li>Buka halaman ini di Safari.</li><li>Tekan tombol Bagikan, kotak dengan panah ke atas. Kalau tidak terlihat, tekan titik tiga dulu.</li><li>Pilih "Tambah ke Layar Utama", lalu "Tambah".</li></ul><p class="keterangan">Catatan di aplikasi yang terpasang lebih awet. Di Safari, iPhone bisa menghapusnya kalau halaman ini lama tidak dibuka.</p>`;
+
+  /* ---------- versi baru dipasang diam-diam saat aplikasi ditinggal ---------- */
+  function versi() {
+    const sw = nav.serviceWorker; if (!sw) return; let punya = !!sw.controller, baru = false, cek = Date.now(); sw.addEventListener('controllerchange', () => { if (punya) baru = true; punya = true; });
+    const bebas = () => el('lembar')?.hidden !== false && !isian(document.activeElement);
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) { lencana(); if (baru && bebas()) { try { sessionStorage.setItem('ios.tab', document.querySelector('#tabs [aria-current]')?.dataset.tab || ''); } catch (e) {} location.reload(); } return; }
+      ikuti(); ketik(); if (Date.now() - cek > 15 * 6e4) { cek = Date.now(); sw.getRegistration().then((r) => r && r.update()).catch(() => {}); } // aplikasi terpasang jarang dimuat ulang, jadi versi baru dicari saat kembali dibuka
+    });
+    let t = ''; try { t = sessionStorage.getItem('ios.tab'); sessionStorage.removeItem('ios.tab'); } catch (e) {} if (t && t !== 'home') document.querySelector(`#tabs [data-tab="${t}"]`)?.click();
+  }
+
+  document.addEventListener('DOMContentLoaded', () => {
+    const pita = (id) => { const e = document.createElement('div'); e.id = id; e.setAttribute('aria-hidden', 'true'); document.body.append(e); return e; };
+    tirai = el('tirai'); if (tirai) warnaTirai = rgb(getComputedStyle(tirai).backgroundColor); atas = pita('pita-atas'); bawah = pita('pita-bawah'); warna();
+    if (tirai) new MutationObserver(ikuti).observe(tirai, { attributes: true, attributeFilter: ['style', 'hidden'] });
+    new MutationObserver(warna).observe(akar, { attributes: true, attributeFilter: ['data-gelap'] }); if (meta) new MutationObserver(warna).observe(meta, { attributes: true, attributeFilter: ['content'] });
+    window.visualViewport?.addEventListener('resize', ketik); visualViewport?.addEventListener('scroll', ketik);
+    // Tombol Cari atau Selesai menutup papan ketik, dan menggeser hasil pencarian juga menutupnya seperti di aplikasi asli
+    document.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.isComposing && isian(e.target) && e.target.tagName !== 'TEXTAREA') e.target.blur(); });
+    el('v-cari')?.addEventListener('touchmove', (e) => { const a = document.activeElement; if (isian(a) && !a.contains(e.target)) a.blur(); }, { passive: true });
+    // Tekan lama pada tombol dan gambar tidak memunculkan menu; tulisan biasa dan isian tetap bisa disalin
+    document.addEventListener('contextmenu', (e) => { if (e.target.closest?.('button,canvas,nav,.gr,#ptc,#gagang-lembar')) e.preventDefault(); });
+    if (typeof ACT !== 'undefined') ACT.lencana = async () => { try { await Notification.requestPermission(); } catch (e) {} lencana(); if (typeof segarLatar === 'function') segarLatar(); };
+    versi(); lencana();
+  });
+  return { hp, terpasang, warna, lencana, kotakLencana, caraPasang };
+})();

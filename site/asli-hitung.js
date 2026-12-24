@@ -1,0 +1,80 @@
+/* Dompet Asli: hitungan murni, tanpa layar dan tanpa simpanan, supaya bisa diuji.
+   Aturan uang: rupiah bulat, harga disimpan dalam sen (bilangan bulat), pembulatan setengah ke atas, perkalian memakai BigInt.
+   Catatan ditulis apa adanya seperti di hari jual beli. Pemecahan dan dividen tidak pernah mengubah catatan; keduanya dihitung ulang dari awal setiap kali,
+   jadi tidak mungkin terhitung dua kali. */
+const ASLI = (() => {
+  const BELI = 15, JUAL = 25, PAJAK = 1000, BUNGA = .03, HARI = 864e5, MAKS = 1e15; // biaya dan pajak per 10.000
+  const kali = (a, b, c) => Number((BigInt(a) * BigInt(b) * 2n + BigInt(c)) / (BigInt(c) * 2n)); // a × b ÷ c, dibulatkan
+  const tglSah = (t) => typeof t === 'string' && /^20\d\d-\d\d-\d\d$/.test(t) && !Number.isNaN(Date.parse(t)) && new Date(Date.parse(t)).toISOString().slice(0, 10) === t;
+  const bulatPos = (x, m) => Number.isSafeInteger(x) && x > 0 && x <= m;
+  const kotor = (q, h) => kali(q, h, 100), bayar = (q, h) => { const k = kotor(q, h); return k + kali(k, BELI, 10000); }, terima = (q, h) => { const k = kotor(q, h); return k - kali(k, JUAL, 10000); };
+
+  /* Memeriksa simpanan atau cadangan. Satu saja yang rusak, semuanya ditolak: lebih baik gagal terang-terangan daripada uangnya salah diam-diam. */
+  function bersih(j) {
+    if (!j || typeof j !== 'object' || j.v !== 1 || !Array.isArray(j.tx) || j.tx.length > 5000 || !(j.banding == null || j.banding === 'ihsg' || j.banding === 'deposito')) return null;
+    const id = new Set(), tx = [], awal = {};
+    for (const x of j.tx) {
+      if (!x || typeof x !== 'object' || typeof x.id !== 'string' || !/^[a-z0-9]{4,24}$/.test(x.id) || id.has(x.id) || typeof x.s !== 'string' || !/^[A-Z0-9]{2,8}$/.test(x.s) || !(x.a === 'beli' || x.a === 'jual') || !tglSah(x.t) || !bulatPos(x.q, 1e11) || !bulatPos(x.h, 1e10) || (x.q * x.h) / 100 > MAKS) return null;
+      id.add(x.id); tx.push({ id: x.id, s: x.s, a: x.a, t: x.t, q: x.q, h: x.h }); if (x.a === 'beli' && !(awal[x.s] <= x.t)) awal[x.s] = x.t;
+    }
+    if (tx.some((x) => x.a === 'jual' && !(awal[x.s] <= x.t))) return null; // menjual yang tidak pernah dibeli
+    return { v: 1, banding: j.banding || null, tx };
+  }
+
+  /* Pemecahan dan dividen satu saham sampai hari data. r: butir asli.json, sampai: hari terakhirnya, s: butir latest.json (dipakai untuk yang lebih baru saja). */
+  function fakta(r, sampai, s, hari) {
+    const baru = (d, l) => (!sampai || d > sampai || (d === sampai && !(l || []).some((x) => x[0] === d))) && d <= hari, p2 = ((s && s.pecah) || []).filter(([d, k]) => k > 0 && d <= hari).map(([d, k]) => [d, Math.round(k * 100), 100]);
+    const pecah = [...((r && r.p) || []).filter(([d]) => d <= hari), ...p2.filter(([d]) => baru(d, r && r.p))].sort((a, b) => (a[0] < b[0] ? -1 : 1));
+    const dv = [...((r && r.v) || []).filter(([d]) => d <= hari), ...((s && s.dv) || []).filter(([d, a]) => a > 0 && baru(d, r && r.v)).map(([d, a]) => [d, p2.reduce((x, [w, n, k]) => (w > d ? (x * n) / k : x), a)])].sort((a, b) => (a[0] < b[0] ? -1 : 1));
+    return { pecah, dv };
+  }
+
+  /* Satu saham, dari catatan pertama sampai hari data. indeks(t): nilai pembanding pada tanggal t, atau null. */
+  // Di hari yang sama urutannya mengikuti urutan mencatat. Kalau dengan begitu ada penjualan yang kelebihan, pembelian didahulukan
+  const jalan = (...a) => { const x = jalankan(2, ...a); return x.salah ? jalankan(3, ...a) : x; };
+  function jalankan(jual, tx, f, hari, sen, indeks) {
+    const U = { split: 0, dividen: 1, beli: 2, jual }, akhir = tx.reduce((a, x) => (x.t > a ? x.t : a), hari);
+    const l = [...f.pecah.map(([t, n, k]) => ({ t, a: 'split', n, k })), ...f.dv.map(([t, rp]) => ({ t, a: 'dividen', rp })), ...tx].filter((x) => x.t <= akhir).map((x, i) => [x, i]).sort(([x, i], [y, j]) => (x.t < y.t ? -1 : x.t > y.t ? 1 : U[x.a] - U[y.a] || i - j)).map((x) => x[0]);
+    const o = { q: 0, modal: 0, beli: 0, jual: 0, dasar: 0, dividen: 0, dvl: [], pecah: [], salah: null, unit: 0, kas: 0, banding: !!indeks };
+    for (const e of l) {
+      if (e.a === 'split') { if (!o.q) continue; const q = Number((BigInt(o.q) * BigInt(e.n)) / BigInt(e.k)); o.pecah.push({ t: e.t, dari: o.q, jadi: q, n: e.n, k: e.k }); o.q = q; } // pecahan selembar tidak dibagikan
+      else if (e.a === 'dividen') { if (!o.q) continue; const k = kali(o.q, Math.round(e.rp * 1e4), 1e4), b = k - kali(k, PAJAK, 10000); o.dividen += b; o.dvl.push({ t: e.t, q: o.q, rp: e.rp, b }); }
+      else { const ix = indeks ? indeks(e.t > hari ? hari : e.t) : null; if (!(ix > 0)) o.banding = false;
+        if (e.a === 'beli') { const b = bayar(e.q, e.h); o.q += e.q; o.modal += b; o.beli += b; if (ix > 0) o.unit += b / ix; }
+        else if (e.q > o.q) o.salah ??= { id: e.id, t: e.t, punya: o.q, q: e.q }; // tidak dihitung, dan ditandai di layar
+        else { const n = terima(e.q, e.h), m = e.q === o.q ? o.modal : kali(o.modal, e.q, o.q), b = e.q / o.q; o.jual += n; o.dasar += m; o.modal -= m; if (ix > 0) { o.kas += o.unit * b * ix; o.unit *= 1 - b; } o.q -= e.q; } } // pembanding dijual sebagian yang sama, di hari yang sama
+    }
+    o.adaHarga = sen > 0 || !o.q; o.nilai = !o.q ? 0 : sen > 0 ? terima(o.q, sen) : o.modal; // tanpa harga: sebesar modalnya, dan ditandai
+    o.terjual = o.jual - o.dasar; o.untung = o.nilai - o.modal + o.terjual + o.dividen; const kini = indeks ? indeks(hari) : null;
+    o.kembar = o.banding && kini > 0 ? Math.round(o.kas + o.unit * kini) : null; return o;
+  }
+
+  const indeksDeposito = (awal) => (t) => (1 + BUNGA) ** ((Date.parse(t) - Date.parse(awal)) / HARI / 365);
+  // Hari bursa tutup memakai penutupan terakhir sebelumnya. Hari data memakai angka yang sama dengan beranda. Sebelum riwayat mulai: tidak ada
+  const cari = (l, t) => { let a = 0, b = l.length - 1, k = -1; while (a <= b) { const m = (a + b) >> 1; if (l[m][0] <= t) { k = m; a = m + 1; } else b = m - 1; } return k < 0 ? null : l[k]; };
+  const indeksIHSG = (l, hari, kini) => (t) => { if (t >= hari) return kini; const x = cari(l, t); return x ? x[1] : null; };
+
+  /* B: { hari, saham: {KODE: butir latest}, riwayat: asli.json atau null, ihsg: nilai sekarang } */
+  const faktaDari = (B, s) => fakta(B.riwayat && B.riwayat.d[s], B.riwayat && B.riwayat.sampai, B.saham[s], B.hari);
+  function hitung(j, B) {
+    const kode = [...new Set(j.tx.map((x) => x.s))], indeks = j.banding === 'deposito' ? indeksDeposito('2020-01-01') : j.banding === 'ihsg' && B.riwayat && B.ihsg > 0 ? indeksIHSG(B.riwayat.ihsg, B.hari, B.ihsg) : null;
+    const l = kode.map((s) => { const x = B.saham[s]; return { s, ...jalan(j.tx.filter((t) => t.s === s), faktaDari(B, s), B.hari, x && x.p > 0 ? Math.round(x.p * 100) : 0, indeks) }; });
+    const t = {}; for (const k of ['modal', 'nilai', 'beli', 'jual', 'terjual', 'dividen', 'untung']) t[k] = l.reduce((a, x) => a + x[k], 0);
+    t.kembar = l.length && l.every((x) => x.kembar != null) ? l.reduce((a, x) => a + x.kembar, 0) : null; t.jadi = t.beli + t.untung; t.pct = t.beli ? (t.untung / t.beli) * 100 : 0;
+    t.salah = l.some((x) => x.salah); return { l: l.sort((a, b) => b.nilai - a.nilai || (a.s < b.s ? -1 : 1)), t };
+  }
+  // Berapa lembar yang dipegang pada tanggal t, sebelum catatan 'kecuali'
+  const punya = (j, B, s, t, kecuali) => jalan(j.tx.filter((x) => x.s === s && x.id !== kecuali && x.t <= t), faktaDari(B, s), t < B.hari ? t : B.hari, 0, null, t).q;
+  /* Sebelum disimpan: sesudah diubah, tidak boleh ada penjualan yang melebihi lembar yang dipegang hari itu */
+  const periksa = (j, B, s) => { const x = jalan(j.tx.filter((t) => t.s === s), faktaDari(B, s), B.hari, 0, null); return x.salah; };
+  const pasang = (j, x) => ({ ...j, tx: j.tx.some((t) => t.id === x.id) ? j.tx.map((t) => (t.id === x.id ? x : t)) : [...j.tx, x] }), buang = (j, id) => ({ ...j, tx: j.tx.filter((t) => t.id !== id) });
+
+  /* Harga penutupan yang sungguh terjadi pada tanggal t. Riwayat harga sudah dibagi menurut pemecahan sesudahnya, jadi dikalikan kembali. h: berkas data/l atau data/s */
+  function hargaHari(h, t, r) {
+    if (!h || !Array.isArray(h.c) || !Array.isArray(h.dt)) return null; let d = h.t0, k = -1, n = 0; const tuju = Math.floor(Date.parse(t) / HARI); for (let i = 0; i < h.c.length; i++) { if (i) d += h.dt[i - 1]; if (d > tuju) break; k = i; n = d; } if (k < 0) return null;
+    const hr = new Date(n * HARI).toISOString().slice(0, 10), F = [...((r && r.p) || []).map(([w, a, b]) => [w, a / b]), ...((r && r.r) || []).map(([w, a]) => [w, 1 / a])].reduce((a, [w, x]) => (w > hr ? a * x : a), 1), p = (h.c[k] / (h.q || 1)) * F;
+    const tk = p < 200 ? 1 : p < 500 ? 2 : p < 2000 ? 5 : p < 5000 ? 10 : 25, z = Math.round(p / tk) * tk, pas = Math.abs(p - z) <= Math.max(.02, .012 * F, r && r.r ? p * 1e-4 : 0); return { t: hr, p: pas ? z : Math.round(p), pas };
+  }
+  return { bersih, fakta, faktaDari, jalan, hitung, punya, periksa, pasang, buang, hargaHari, bayar, terima, kotor, kali, tglSah, cari, BUNGA };
+})();
+if (typeof module === 'object') module.exports = ASLI;

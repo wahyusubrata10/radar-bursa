@@ -1,0 +1,20 @@
+/* Menyatu dengan HP. Berlaku di atas app.css; yang khusus iPhone memakai [data-hp=ios]. */
+/* Pita tak terlihat yang dibaca iOS 26 untuk mewarnai bilah status dan bilah alamat. Latarnya dipotong ke huruf, dan tidak ada huruf, jadi tidak tampak. */
+#pita-atas,#pita-bawah{position:fixed;left:0;right:0;height:16px;z-index:99;pointer-events:none;-webkit-background-clip:text;background-clip:text}#pita-atas{top:0}#pita-bawah{bottom:0}
+
+/* tekan lama dan ketukan ganda */
+button,nav,summary,label,h1,h2,h3,canvas,.atas,.kepala,.dt,.loncat,.gr,#ptc,#gagang-lembar,.meter,.garisan,.lereng{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+input,textarea{-webkit-user-select:text;user-select:text}
+summary,label,.baris,.lereng input{touch-action:manipulation}.lereng input{touch-action:pan-y}
+
+/* papan ketik: isi terakhir tetap bisa digulir ke atasnya, dan pesan singkat muncul di atasnya */
+[data-ketik] .view .isi{padding-bottom:calc(var(--ketik) + 1.5rem)}[data-ketik] #toast{bottom:calc(var(--ketik) + 12px)}
+
+/* grafik penuh: tombol terbawah tidak menempel garis beranda */
+#lembar.saham.besar #isi{padding-bottom:calc(.8rem + var(--sab))}
+
+/* mendatar: halaman saham memakai lebar layar sampai batas sisi berkamera */
+@media (orientation:landscape) and (max-height:480px){#lembar.saham{max-width:calc(100vw - 2*max(14px,env(safe-area-inset-left,0px)));top:calc(var(--sat) + 6px)}#lembar.saham.besar #isi{padding-bottom:max(.5rem,var(--sab))}}
+
+.butir+.keterangan{margin-top:.8rem}
+@media (max-height:480px){[data-ketik] .loncat,[data-ketik] .aksi,[data-ketik] .bilah{position:static}}

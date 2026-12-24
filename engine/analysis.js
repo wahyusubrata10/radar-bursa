@@ -9,16 +9,16 @@
   A.rt = (p, mode) => { if (!ok(p)) return p; const t = A.tick(p); return mode === 'down' ? Math.floor(p / t) * t : mode === 'up' ? Math.ceil(p / t) * t : Math.round(p / t) * t; };
 
   // ---------- BEI trading rules ----------
-  // Auto rejection (Kep-00136/BEI/09-2026): transition 28 Sep–31 Dec 2026 = ARB 15% asymmetric; from 1 Jan 2027 symmetric.
+  // Batas gerak harian. Turun paling banyak 7% sejak 19 Okt 2026 sampai 30 Jun 2027 (cocok dengan harga harian sesudah tanggal itu); sebelumnya 15%.
+  // Sesudah 30 Jun 2027 aturannya belum diketahui, jadi tetap 7% sampai diperiksa lagi.
   A.arPct = (p, when) => {
-    const t = when || Date.now(); const sym = t >= Date.UTC(2027, 0, 1) - 7 * 3600e3;
-    const ara = p <= 200 ? 0.35 : p <= 5000 ? 0.25 : 0.2; const arb = sym ? ara : 0.15; return { ara, arb };
+    const t = when || Date.now();     const ara = p <= 200 ? 0.35 : p <= 5000 ? 0.25 : 0.2; const arb = t >= Date.UTC(2026, 9, 19) - 7 * 3600e3 ? 0.07 : 0.15; return { ara, arb };
   };
   A.limits = (prev, when) => {
     if (!ok(prev)) return null;
     if (prev <= 10) return { ara: prev + 1, arb: Math.max(1, prev - 1), araPct: (1 / prev) * 100, arbPct: (Math.min(1, prev - 1) / prev) * 100, nominal: true };
     const { ara, arb } = A.arPct(prev, when);
-    const hi = A.rt(prev * (1 + ara), 'down'), lo = Math.max(1, A.rt(prev * (1 - arb), 'up'));
+    const hi = A.rt(prev * (1 + ara), 'down'), lo = Math.max(1, Math.min(prev - 1, A.rt(prev * (1 - arb), 'up')));
     return { ara: hi, arb: lo, araPct: ara * 100, arbPct: arb * 100 };
   };
   A.fees = () => { const s = (R.D && R.D.settings) || {}; return { buy: (s.feeBuy ?? 0.15) / 100, sell: (s.feeSell ?? 0.25) / 100 }; };

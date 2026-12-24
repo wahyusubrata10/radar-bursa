@@ -91,7 +91,6 @@
 
   // ---- Yahoo Finance (free, delayed intraday; EOD after close) ----
   const YTF = { '1m': ['1m', '5d'], '5m': ['5m', '1mo'], '15m': ['15m', '1mo'], '1H': ['60m', '6mo'], D: ['1d', '2y'], D5: ['1d', '5y'], W: ['1wk', '5y'] };
-  let crumb = null;
   P.yahoo = {
     name: 'Yahoo Finance (gratis)', intradayStatus: 'delayed',
     ysym: (s) => (s.startsWith('Y:') ? s.slice(2) : s.startsWith('^') || s.includes('=') ? s : s + '.JK'),
@@ -114,27 +113,6 @@
       const cd = toCd(rows);
       const intraday = !['D', 'D5', 'W'].includes(tf); const open = D.marketOpen();
       return { cd, meta: { patched, name: m.longName || m.shortName || sym, price: m.regularMarketPrice, prevClose: m.chartPreviousClose ?? m.previousClose, asOf: m.regularMarketTime, delayMin: m.exchangeDataDelayedBy, source: 'Yahoo Finance', status: intraday || open ? 'delayed' : 'eod' } };
-    },
-    async fundamentals(sym) {
-      if (!crumb) { try { await D.get('https://fc.yahoo.com/', 'text'); } catch (e) {} crumb = (await D.get('https://query2.finance.yahoo.com/v1/test/getcrumb', 'text')).trim(); }
-      const mods = 'financialData,defaultKeyStatistics,summaryDetail,earnings,price';
-      let j; try { j = await D.get(`https://query2.finance.yahoo.com/v10/finance/quoteSummary/${this.ysym(sym)}?modules=${mods}&crumb=${encodeURIComponent(crumb)}`); }
-      catch (e) { crumb = null; throw e; }
-      const r = j.quoteSummary.result[0]; const fd = r.financialData || {}, ks = r.defaultKeyStatistics || {}, sd = r.summaryDetail || {}, pr = r.price || {};
-      const v = (x) => (x && typeof x === 'object' ? x.raw : x); const pc = (x) => (v(x) == null ? NaN : v(x) * 100); const nn = (x) => (v(x) == null ? NaN : v(x));
-      const cur = fd.financialCurrency || 'IDR'; const fx = cur === 'USD' ? await D.usdIdr() : 1;
-      const out = {
-        revGrowth: pc(fd.revenueGrowth), epsGrowth: pc(fd.earningsGrowth), epsQGrowth: pc(ks.earningsQuarterlyGrowth), roe: pc(fd.returnOnEquity), roa: pc(fd.returnOnAssets),
-        grossMargin: pc(fd.grossMargins), opMargin: pc(fd.operatingMargins), netMargin: pc(fd.profitMargins), der: nn(fd.debtToEquity), currentRatio: nn(fd.currentRatio),
-        ocf: nn(fd.operatingCashflow) * fx, fcf: nn(fd.freeCashflow) * fx, cash: nn(fd.totalCash) * fx, sharesOut: nn(ks.sharesOutstanding), floatShares: nn(ks.floatShares), marketCap: nn(sd.marketCap) || nn(pr.marketCap), pe: nn(sd.trailingPE), pb: nn(ks.priceToBook),
-        evEbitda: nn(ks.enterpriseToEbitda), divYield: pc(sd.dividendYield) || pc(sd.trailingAnnualDividendYield), beta: nn(sd.beta) || nn(ks.beta), currency: cur,
-        source: 'Yahoo Finance', status: 'eod',
-      };
-      out.fcfYield = out.fcf && out.marketCap ? (out.fcf / out.marketCap) * 100 : NaN;
-      const rev = nn(fd.totalRevenue) * fx; if (rev && out.opMargin && out.marketCap && out.pb > 0) { const eq = out.marketCap / out.pb; const inv = eq + (nn(fd.totalDebt) * fx || 0) - (nn(fd.totalCash) * fx || 0); if (inv > 0) out.roic = ((rev * out.opMargin) / 100 * 0.78 / inv) * 100; }
-      const q = r.earnings && r.earnings.financialsChart && r.earnings.financialsChart.quarterly;
-      if (q && q.length >= 3) { const e = q.slice(-3).map((x) => v(x.earnings)); const g1 = (e[1] - e[0]) / Math.abs(e[0] || 1), g2 = (e[2] - e[1]) / Math.abs(e[1] || 1); out.earningsAccel = e[2] > 0 && g2 > g1 && g2 > 0; out.quarterly = q.map((x) => ({ d: x.date, rev: v(x.revenue) * fx, earn: v(x.earnings) * fx })); }
-      return out;
     },
   };
   let usd = null; D.usdIdr = async () => { if (usd) return usd; try { const r = await P.yahoo.candles('IDR=X', 'D'); usd = r.meta.price || r.cd.c[r.cd.c.length - 1]; } catch (e) { usd = 16000; } return usd; };

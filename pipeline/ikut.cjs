@@ -45,7 +45,7 @@ async function main() {
   const baca = (f) => { try { return JSON.parse(fs.readFileSync(path.join(CACHE, f), 'utf8')); } catch (e) { return null; } }, kirim = (o) => { fs.mkdirSync(OUT, { recursive: true }); fs.writeFileSync(path.join(OUT, 'ikut.json'), JSON.stringify(o)); };
   const lama = baca('ikut.json'); if (lama && lama.v === 1 && Date.now() - lama.at < 20 * 36e5) { kirim(lama); return console.log('ikut: memakai hitungan hari ini'); }
   try {
-    const h = baca('harga5.json') || {}, perlu = [...Object.values(PASANG).map((x) => x[0]), '^JKSE', ...Object.values(PASANG).flatMap((x) => `${x[1]} ${x[2]}`.split(' ')).filter(Boolean).map((s) => s + '.JK')];
+    const h = require('./jaga.cjs').betulkanSimpanan(baca('harga5.json') || {}), perlu = [...Object.values(PASANG).map((x) => x[0]), '^JKSE', ...Object.values(PASANG).flatMap((x) => `${x[1]} ${x[2]}`.split(' ')).filter(Boolean).map((s) => s + '.JK')];
     let gagal = 0; for (const y of new Set(perlu)) { if (h[y] && !/[=]/.test(y)) continue; try { const r = (await get(`https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(y)}?range=5y&interval=1d&events=div%2Csplit`)).chart.result[0]; h[y] = { t: r.timestamp, c: r.indicators.quote[0].close }; } catch (e) { if (++gagal > 8) throw new Error('sumber menolak'); } }
     if (!h['^JKSE'] || !h['GC=F']) throw new Error('harga pokok tidak lengkap');
     const o = exports.ringkas(h, Date.now()); kirim(o); fs.mkdirSync(CACHE, { recursive: true }); fs.writeFileSync(path.join(CACHE, 'ikut.json'), JSON.stringify(o));

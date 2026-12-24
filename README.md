@@ -8,7 +8,7 @@ Aplikasi HP untuk membantu memilih saham Indonesia dan Amerika dengan bahasa seh
 2. `engine/` menghitung analisisnya, `pipeline/plain.cjs` menerjemahkannya ke bahasa awam.
 3. Hasilnya diterbitkan ke GitHub Pages bersama tampilan di `site/`.
 
-HP hanya menampilkan hasil jadi. Dompet mainan dan daftar pantauan disimpan di HP, tidak dikirim ke mana pun.
+HP hanya menampilkan hasil jadi. Dompet mainan, catatan saham asli, racikan, dan daftar pantauan disimpan di HP, tidak dikirim ke mana pun.
 
 ## Memasang di HP
 
@@ -34,5 +34,6 @@ Di repo ini buka Settings, Pages, lalu pada Source pilih "GitHub Actions". Setel
 
 - Harga bisa terlambat sekitar 10 menit, dan jadwal GitHub kadang mundur.
 - Yahoo Finance tidak punya layanan resmi untuk pemakaian seperti ini, jadi sumbernya bisa berubah sewaktu-waktu. Kalau gagal, data lama tetap tampil beserta tanggalnya.
-- Kalau sebuah saham dipecah (stock split), jumlah lembar di dompet mainan tidak ikut disesuaikan. Jual lalu beli lagi.
+- Saham yang sudah hilang dari bursa tidak ada di data, jadi hasil uji masa lalu sedikit terlalu bagus.
+- Kalender libur bursa ditulis di `site/app.js` (`LIBUR`) sampai akhir 2027. Perbarui tiap akhir tahun.
 - Nilai saham dihitung dengan rumus dari data masa lalu, bukan jaminan.
