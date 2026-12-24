@@ -4,7 +4,7 @@ const PILIH = (() => {
   /* ---------- Status ---------- */
   // kode alasan: [judul, kalimat]. Yang judulnya memuat angka ditulis di app.js (JUDUL)
   const SEBAB = {
-    downtrend: ['Downtrend', 'Struktur harga menurun, belum ada entry.'], setup: ['Belum ada setup teknikal', 'Level entry dan stop loss belum tersedia.'], likuid: ['Likuiditas rendah', 'Nilai transaksi harian di bawah minimum.'], target: ['Target terlalu dekat', 'Potensi profit habis untuk fee.'],
+    downtrend: ['Downtrend', 'Struktur harga sedang menurun.'], setup: ['Belum ada setup teknikal', 'Level entry dan stop loss belum tersedia.'], likuid: ['Likuiditas rendah', 'Nilai transaksi harian di bawah minimum.'], target: ['Target terlalu dekat', 'Potensi profit habis untuk fee.'],
     sl: ['Di bawah stop loss', 'Trading plan tidak valid di harga ini.'], laporan: ['Laporan keuangan tidak lengkap', 'Fundamental belum bisa dinilai.'], suspensi: ['Tidak diperdagangkan', 'Suspensi atau tanpa transaksi.'], lain: ['Belum lolos kriteria', 'Belum memenuhi semua kriteria.'], rr: ['Risk/reward kurang', ''], skor: ['Skor kurang', ''],
     atr: ['Hindari', 'Volatilitas tinggi, risiko drawdown besar.'], rugi: ['Hindari', 'Laba bersih negatif, risiko drawdown besar.'], utang: ['Hindari', 'Leverage tinggi, risiko drawdown besar.'], goreng: ['Hindari', 'Indikasi manipulasi harga (gorengan).'], fca: ['Hindari', 'Indikasi papan pemantauan khusus (FCA).'],
   };
