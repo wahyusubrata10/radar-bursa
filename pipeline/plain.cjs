@@ -89,7 +89,7 @@ const sepadan = (p, now) => hasil(p, bayar(p, now));
 const hasil = (p, harga) => { const c = harga * 1.0015, lose = 1 - (p.invalid * 0.9975) / c, win = (p.targets[0] * 0.9975) / c - 1; return { win, lose, rr: lose > 0 ? win / lose : NaN }; };
 exports.sepadan = sepadan;
 // Tiga ciri yang di harga 2023-2026 terbukti lebih sering jatuh lebih dari 15% (lihat diskusi/3-saham.md). Arah turun dan nilai rendah tidak terbukti, jadi cukup 'pantau'.
-const bahaya = (s) => { const f = s.f; return f.atrPct >= 6 ? 'Volatilitas tinggi' : f.netMargin < 0 || f.roe < 0 ? 'Laba bersih negatif' : f.der > 200 && s.sector !== 'Keuangan' ? 'Leverage tinggi' : null; };
+const bahaya = (s) => { const f = s.f; return f.atrPct >= 6 ? ['atr', 'Volatilitas tinggi'] : f.netMargin < 0 || f.roe < 0 ? ['rugi', 'Laba bersih negatif'] : f.der > 200 && s.sector !== 'Keuangan' ? ['utang', 'Leverage tinggi'] : null; };
 // Masuk di nilai 62, baru keluar di bawah 56: tanpa jarak ini putusan mudah berganti hanya karena nilai bergeser satu angka
 exports.verdict = (s, score, rr, rules, now = s.f.close, before = false) => {
   const f = s.f, p = s.plan;
@@ -98,28 +98,29 @@ exports.verdict = (s, score, rr, rules, now = s.f.close, before = false) => {
   if (!good) return { v: 'pantau' };
   return now > p.entry[1] ? { v: 'pantau', wait: 'turun' } : now < p.entry[0] ? { v: 'pantau', wait: 'naik' } : { v: 'menarik' };
 };
-// Satu sebab utama kenapa belum boleh beli, dengan angka. Urutannya dari yang paling menentukan.
+// Satu sebab utama kenapa belum boleh beli: [kode, kalimat]. Urutannya dari yang paling menentukan. Kodenya dipakai layar untuk judul status (site/pilih-hitung.js).
 const uang = (x) => (x >= 1e6 ? `Rp${n1(x / 1e6)} juta` : x < 1000 ? 'kurang dari Rp1 ribu' : `Rp${Math.round(x / 1000)} ribu`);
-exports.whyNot = (s, score, rr, rules, rep, st, now = s.f.close) => {
+exports.sebab = (s, score, rr, rules, rep, st, now = s.f.close) => {
   const f = s.f, p = s.plan; if (st.v === 'menarik') return null;
-  if (st.old) return 'Tidak diperdagangkan (suspensi).';
-  if (f.ppk) return 'Indikasi papan pemantauan khusus (full call auction).';
-  if (s.goreng && s.goreng.level === 'Tinggi') return 'Indikasi manipulasi harga (saham gorengan).';
-  const b = bahaya(s); if (b) return `${b}. Risiko drawdown besar lebih tinggi secara historis.`;
-  if (st.wait === 'turun') return 'Kriteria lain lolos, harga di atas area entry. Tunggu pullback.';
-  if (st.wait === 'naik') return 'Kriteria lain lolos, harga di bawah area entry.';
-  if (p.bias < 0) return 'Downtrend.';
-  if (score < 40) return `Skor ${score}, jauh di bawah minimum.`;
-  if (!(p.bias > 0) || !p.targets.length) return 'Belum ada setup teknikal, level entry belum tersedia.';
-  if (likuid(f) < 1e9) return 'Likuiditas di bawah minimum Rp1 miliar per hari.';
+  if (st.old) return ['suspensi', 'Tidak diperdagangkan (suspensi).'];
+  if (f.ppk) return ['fca', 'Indikasi papan pemantauan khusus (full call auction).'];
+  if (s.goreng && s.goreng.level === 'Tinggi') return ['goreng', 'Indikasi manipulasi harga (saham gorengan).'];
+  const b = bahaya(s); if (b) return [b[0], `${b[1]}. Risiko drawdown besar lebih tinggi secara historis.`];
+  if (st.wait === 'turun') return ['turun', 'Kriteria lain lolos, harga di atas area entry. Tunggu pullback.'];
+  if (st.wait === 'naik') return ['naik', 'Kriteria lain lolos, harga di bawah area entry.'];
+  if (p.bias < 0) return ['downtrend', 'Downtrend.'];
+  if (score < 40) return ['skor', `Skor ${score}, jauh di bawah minimum.`];
+  if (!(p.bias > 0) || !p.targets.length) return ['setup', 'Belum ada setup teknikal, level entry belum tersedia.'];
+  if (likuid(f) < 1e9) return ['likuid', 'Likuiditas di bawah minimum Rp1 miliar per hari.'];
   const h = hasil(p, now), win = h.win * 1e6, lose = h.lose * 1e6; // angka yang sama dengan timbangan di layar: memakai harga sekarang
-  if (!(sepadan(p, now).rr >= rr)) return win <= 0 ? 'Target terlalu dekat, profit habis untuk biaya transaksi.' : lose <= 0 ? 'Harga di bawah stop loss, plan tidak valid.' : `Risk/reward 1 : ${n1(win / lose)}, minimum 1 : ${n1(rr)}${rr > 1.3 ? ' pada kondisi pasar ini' : ''}. Per Rp1 juta: risiko ${uang(lose)}, potensi ${uang(win)}.`;
-  if (!adaLaporan(s)) return 'Laporan keuangan tidak lengkap.';
+  if (!(sepadan(p, now).rr >= rr)) return win <= 0 ? ['target', 'Target terlalu dekat, profit habis untuk biaya transaksi.'] : lose <= 0 ? ['sl', 'Harga di bawah stop loss, plan tidak valid.'] : ['rr', `Risk/reward 1 : ${n1(win / lose)}, minimum 1 : ${n1(rr)}${rr > 1.3 ? ' pada kondisi pasar ini' : ''}. Per Rp1 juta: risiko ${uang(lose)}, potensi ${uang(win)}.`];
+  if (!adaLaporan(s)) return ['laporan', 'Laporan keuangan tidak lengkap.'];
   const min = Math.max(62, rules.minScore), nm = { arah: 'tren', minat: 'akumulasi', usaha: 'fundamental', wajar: 'valuasi', cair: 'likuiditas' };
   const low = Object.keys(nm).filter((k) => rep[k] != null).sort((a, b) => rep[a] - rep[b])[0];
-  if (score < min) return `Skor ${score}, minimum ${min}${rules.minScore > 62 ? ' (pasar bearish)' : ''}. Komponen terlemah: ${nm[low]}.`;
-  return 'Belum memenuhi semua kriteria.';
+  if (score < min) return ['skor', `Skor ${score}, minimum ${min}${rules.minScore > 62 ? ' (pasar bearish)' : ''}. Komponen terlemah: ${nm[low]}.`];
+  return ['lain', 'Belum memenuhi semua kriteria.'];
 };
+exports.whyNot = (...a) => exports.sebab(...a)?.[1] ?? null;
 exports.stale = (day) => `Tidak ada transaksi sejak ${new Date(day + 'T00:00:00Z').toLocaleDateString('id-ID', { day: 'numeric', month: 'long', timeZone: 'UTC' })}. Harga bisa tidak aktual.`;
 
 const MEAN = {
