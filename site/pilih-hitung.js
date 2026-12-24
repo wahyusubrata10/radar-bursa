@@ -23,7 +23,7 @@ const PILIH = (() => {
   function susun(calon, modal, maks = 3) {
     for (let n = Math.min(maks, calon.length); n > 0; n--) {
       const j = jatah(modal, n), sek = new Set(), l = []; for (const x of calon) { if (sek.has(x.sec)) continue; const k = lot(x.one, x.rugi1, j.uang, j.risiko); if (!k) continue; sek.add(x.sec); l.push({ ...x, n: k, ikat: lot(x.one, x.rugi1, Infinity, j.risiko) === k ? 'risiko' : 'uang' }); if (l.length === n) break; }
-      if (l.length === n) { const total = l.reduce((a, x) => a + x.n * x.one, 0); return { l, jatah: j, total, sisa: modal - total }; }
+      if (l.length === n) { const total = Math.round(l.reduce((a, x) => a + x.n * x.one, 0)); return { l, jatah: j, total, sisa: modal - total }; }
     }
     return { l: [], jatah: jatah(modal, 1), total: 0, sisa: modal };
   }

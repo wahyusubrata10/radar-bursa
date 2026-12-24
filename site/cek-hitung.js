@@ -36,7 +36,7 @@ const CEK = (() => {
   const RE_NAIK = /(?:naik|cuan|profit|untung|terbang|potensi|gain|return|upside|target|tp\d?|\+)[^\d\n%.;]{0,18}(\d[\d.,]*)\s*(?:(?:-|–|sampai|s\/d)\s*(\d[\d.,]*))?\s*(?:%|persen)/g, KINERJA = /\b(?:laba|pendapatan|penjualan|revenue|omzet|eps|kinerja|kredit|dividen|dividend|yield|aset|produksi|turun|rugi|koreksi)\b[^.;\n]{0,28}$/;
   const KATA = { ' sepuluh': 10, ' dua puluh': 20, ' lima puluh': 50, ' seratus': 100 };
   function urai(teks, stocks) {
-    const T = String(teks).slice(0, 4000), t = T.toLowerCase(), BY = new Map(stocks.map((s) => [s.s, s])), asing = [], titik = [], ramai = T === T.toUpperCase();
+    const T = String(teks).slice(0, 4000).replace(/[^\S\n]+/g, ' ').replace(/ ?\n[ \n]*/g, '\n'), t = T.toLowerCase(), BY = new Map(stocks.map((s) => [s.s, s])), asing = [], titik = [], ramai = T === T.toUpperCase();
     // titik: [posisi awal, akhir, pemilik]. Indeks dan saham luar daftar ikut dicatat supaya targetnya tidak jatuh ke saham lain
     for (const m of T.matchAll(/(^|[^A-Za-z0-9])([$#]?)([A-Za-z]{1,4}(?:[.-][A-Za-z])?)(?![A-Za-z0-9])/g)) {
       const c = m[3].toUpperCase(), s = BY.get(c), i = m.index + m[1].length, besar = m[3] === c, sblm = T.slice(Math.max(0, i - 14), i), ssdh = t.slice(m.index + m[0].length, m.index + m[0].length + 16);
@@ -108,13 +108,14 @@ const CEK = (() => {
   }
 
   /* ---------- Ringkasan mingguan ---------- */
-  // pos: [{s, q, v: nilai sekarang, w: perubahan harga 5 hari, wt: perubahan termasuk dividen, beli: [{q,v}], jual: [{q,v}]}], transaksi hanya yang sesudah tanggal awal.
-  // Nilai awal dihitung dari lembar yang dipegang di tanggal awal, jadi pembelian dan penjualan di tengah minggu tidak terbaca sebagai untung atau rugi
+  // pos: [{s, q: lembar sekarang, h: nilai jual bersih per lembar sekarang, w: perubahan harga 5 hari (%), tx: [{t, a, q, v}] sesudah tanggal awal, dv: [[tanggal, rupiah bersih per lembar]] sesudah tanggal awal}]
+  // Semua lembar dalam satuan hari ini (sudah disesuaikan stock split). Nilai awal dihitung dari lembar yang dipegang di tanggal awal, jadi jual beli di tengah minggu tidak terbaca sebagai untung atau rugi
   function minggu(pos) {
     const baris = pos.map((x) => {
-      const jum = (l, k) => (l || []).reduce((a, y) => a + y[k], 0), q0 = Math.max(0, x.q - jum(x.beli, 'q') + jum(x.jual, 'q')), w = x.w || 0, awal = x.q > 0 ? (q0 * (x.v / x.q)) / (1 + w / 100) : 0, dv = awal * (((x.wt ?? w) - w) / 100), dasar = awal + jum(x.beli, 'v'), u = x.v + jum(x.jual, 'v') + dv - dasar;
-      return { s: x.s, u, p: dasar > 0 ? (u / dasar) * 100 : 0, dulu: dasar, baru: !q0 };
-    }).sort((a, b) => b.u - a.u), dulu = baris.reduce((a, x) => a + x.dulu, 0), u = baris.reduce((a, x) => a + x.u, 0); return { baris, u, pct: dulu > 0 ? (u / dulu) * 100 : null };
+      const tx = x.tx || [], jum = (a, k) => tx.reduce((o, y) => o + (y.a === a ? y[k] : 0), 0), dari = (d) => Math.max(0, x.q - tx.reduce((o, y) => o + (y.t >= d ? (y.a === 'beli' ? y.q : -y.q) : 0), 0)); // lembar di akhir hari sebelum d
+      const q0 = dari(''), awal = (q0 * x.h) / (1 + (x.w || 0) / 100), dv = (x.dv || []).reduce((o, [d, r]) => o + dari(d) * r, 0), dasar = awal + jum('beli', 'v'), u = x.q * x.h + jum('jual', 'v') + dv - dasar;
+      return { s: x.s, u, p: dasar > 0 ? (u / dasar) * 100 : 0, dulu: dasar, baru: !q0, habis: !x.q };
+    }).filter((x) => x.dulu > 0).sort((a, b) => b.u - a.u), dulu = baris.reduce((a, x) => a + x.dulu, 0), u = baris.reduce((a, x) => a + x.u, 0); return { baris, u, pct: dulu > 0 ? (u / dulu) * 100 : null };
   }
   return { ubah, faktor, posisi, urai, riwayatNaik, batasAra, periksa, tingkat, dividenNanti, kalender, minggu, FED };
 })();

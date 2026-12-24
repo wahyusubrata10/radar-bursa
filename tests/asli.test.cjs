@@ -103,7 +103,7 @@ test('stop loss: posisi habis lalu dibuka lagi tidak memakai yang lama', () => {
   assert.equal(sL({ ...x, tx: [a, jual('BBCA', '2026-09-01', 4, 6500), c] }, B()).h, 550000, 'dijual sebagian: tetap berlaku'); assert.equal(sL({ ...x, tx: [a, beli('BBCA', '2026-08-01', 5, 6100)] }, B()).h, 550000, 'tambah posisi: tetap berlaku'); assert.equal(A.hitung({ ...x, tx: [a, k, c] }, B()).l[0].buka, '2026-10-01');
 });
 test('hasil bila kena stop loss: sama dengan P/L sekarang bila harganya sama', () => {
-  const o = A.hitung(j([beli('BBCA', '2026-06-03', 10, 6000)]), B()).l[0]; assert.equal(A.hasilDi(o, 595000), o.untung); assert.equal(A.hasilDi(o, 550000), 5500000 - 13750 - 6009000);
+  const o = A.hitung(j([beli('BBCA', '2026-06-03', 10, 6000)]), B()).l[0]; assert.equal(A.hasilDi(o, 595000), o.nilai - o.modal); { const z = A.hitung(j([beli('BBCA', '2026-01-05', 100, 7000), { ...beli('BBCA', '2026-02-05', 100, 8000), id: 'jual01', a: 'jual' }, { ...beli('BBCA', '2026-06-03', 100, 5950), id: 'lagi01' }]), B()).l[0]; assert.ok(A.hasilDi(z, 505000) < 0); } assert.equal(A.hasilDi(o, 550000), 5500000 - 13750 - 6009000);
 });
 test('usulan stop loss: -10% dan -15% ke bawah sesuai fraksi, -15% yang terpilih, dan semuanya di bawah harga', () => {
   assert.deepEqual(A.usulStop(2990, { lantai: 2890, plan: 2870 }), [{ n: '−10%', h: 2690 }, { n: '−15%', h: 2540, awal: true }, { n: 'Support', h: 2890 }, { n: 'Trading plan', h: 2870 }]);

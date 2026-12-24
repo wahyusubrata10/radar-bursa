@@ -75,7 +75,7 @@ jobs:
           # Cabang yang belum ada (kode 2) berbeda dari jaringan yang gagal. Kalau gagal, langkah ini berhenti supaya riwayat tidak dimulai dari nol
           for i in 1 2 3; do k=0; git ls-remote --exit-code --heads origin catatan >/dev/null || k=$?; [ $k -eq 0 ] || [ $k -eq 2 ] && break; sleep 5; done
           if [ $k -eq 2 ]; then git worktree add --orphan -b catatan .catatan
-          elif [ $k -eq 0 ]; then git fetch --depth 1 origin catatan:refs/remotes/origin/catatan && git worktree add -B catatan .catatan origin/catatan
+          elif [ $k -eq 0 ]; then git fetch --depth 1 origin catatan:refs/remotes/origin/catatan; git worktree add -B catatan .catatan origin/catatan
           else echo "::warning::cabang catatan tidak terbaca"; exit 1; fi
           node pipeline/catat.cjs --catatan .catatan/catatan.jsonl
           cd .catatan && git add catatan.jsonl && (git diff --cached --quiet || (git commit -qm "Catatan $(date -u +%F)" && git push -q origin catatan))

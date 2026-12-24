@@ -19,7 +19,7 @@ const ASLI = (() => {
     }
     if (tx.some((x) => x.a === 'jual' && !(awal[x.s] <= x.t))) return null; // menjual yang tidak pernah dibeli
     // Stop loss hanya pengingat: yang rusak dilewati saja, catatan transaksinya tetap dipakai. Simpanan lama tidak punya medan ini
-    const sl = {}; if (j.sl && typeof j.sl === 'object' && !Array.isArray(j.sl)) for (const [s, x] of Object.entries(j.sl)) if (awal[s] && x && typeof x === 'object' && bulatPos(x.h, 1e10) && tglSah(x.at)) sl[s] = { h: x.h, at: x.at };
+    const sl = {}; if (j.sl && typeof j.sl === 'object' && !Array.isArray(j.sl)) for (const [s, x] of Object.entries(j.sl)) if (Object.hasOwn(awal, s) && x && typeof x === 'object' && bulatPos(x.h, 1e10) && tglSah(x.at)) sl[s] = { h: x.h, at: x.at };
     return { v: 1, banding: j.banding || null, tx, ...(Object.keys(sl).length ? { sl } : {}) };
   }
 
@@ -59,8 +59,8 @@ const ASLI = (() => {
     const h = Math.round(l.reduce((a, e) => e[2](a), x.h)); return h > 0 ? { h, at: x.at, ubah: l.length > 0 } : null;
   }
   const pasangStop = (j, s, x) => { const sl = { ...j.sl }; if (x) sl[s] = { h: x.h, at: x.at }; else delete sl[s]; const { sl: _, ...o } = j; return Object.keys(sl).length ? { ...o, sl } : o; };
-  // P/L seluruh catatan saham itu bila sisanya dijual di harga sen: sama dengan P/L sekarang, hanya nilai jualnya yang diganti
-  const hasilDi = (o, sen) => o.untung - o.nilai + terima(o.q, sen);
+  // P/L posisi terbuka bila dijual di harga sen, setelah fee. Laba transaksi lama dan dividen tidak ikut, supaya rugi yang sedang berjalan tidak tertutup
+  const hasilDi = (o, sen) => terima(o.q, sen) - o.modal;
   const tik = (x) => (x < 200 ? 1 : x < 500 ? 2 : x < 2000 ? 5 : x < 5000 ? 10 : 25), bawah = (x) => { const t = tik(x); return Math.floor(x / t + 1e-9) * t; }, dekat = (x) => { const t = tik(x); return Math.round(x / t) * t; };
   // Usulan dari harga sekarang p (rupiah). Yang pertama terpilih adalah yang bertanda awal. o: {lantai: batas bawah support, plan: stop loss trading plan}
   function usulStop(p, o = {}) {

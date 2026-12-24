@@ -1,7 +1,7 @@
 // Membuat data siap tampil: node pipeline/build.cjs [--demo] [--out site/data]
 const fs = require('fs'), path = require('path');
 const { sinyal } = require('./sinyal.cjs');
-const RB = require('./load.cjs'), yahoo = require('./yahoo.cjs'), P = require('./plain.cjs'), F = require('./fund.cjs'), { N, US } = require('./names.cjs'), { zones } = require('./zona.cjs'), PT = require('./peta.cjs'), TK = require('../site/teknikal.js'), J = require('./jaga.cjs');
+const RS = require('../site/kenapa.js'), RB = require('./load.cjs'), yahoo = require('./yahoo.cjs'), P = require('./plain.cjs'), F = require('./fund.cjs'), { N, US } = require('./names.cjs'), { zones } = require('./zona.cjs'), PT = require('./peta.cjs'), TK = require('../site/teknikal.js'), J = require('./jaga.cjs');
 const { D, E, A, M, I } = RB;
 const arg = (k, d) => { const i = process.argv.indexOf(k); return i < 0 ? d : process.argv[i + 1]; };
 const DEMO = process.argv.includes('--demo'); const OUT = path.resolve(arg('--out', path.join(__dirname, '..', 'site/data')));
@@ -133,7 +133,7 @@ async function market(mk) {
   const off = us ? 0 : 25200, ixDays = [...ix.cd.t, ...(ixLive ? [ixLive.t] : [])].map((t) => dayOf(t, off)); const behind = (s) => { const d = dayOf(s.live ? s.live.t : s.cd.t[s.cd.t.length - 1], off); return ixDays.filter((x) => x > d).length; };
   const out = all.map((s) => pack(s, mk, rules, behind(s))).sort((a, b) => b.sc - a.sc); const hist = all.map((s) => history(s, mk));
   if (ixLive) for (const k in ixLive) ix.cd[k].push(ixLive[k]); const c = ix.cd.c, n = c.length; const up = all.filter((s) => s.f.aboveEma50).length;
-  const res = { reg, rr: Math.max(1.3, rules.minRR), comp: M.regime.comp.map((x) => ({ k: x.k, s: x.s })), up, n: all.length, w0: dayOf(ix.cd.t[n - 6], us ? 0 : 25200), ix: { p: sig(c[n - 1]), d: r2((c[n - 1] / c[n - 2] - 1) * 100), m: r2((c[n - 1] / c[n - 22] - 1) * 100), sp: c.slice(-66).map(sig) }, adv: out.filter((s) => !s.old && s.d > 0).length, dec: out.filter((s) => !s.old && s.d < 0).length, day: dayOf(ix.cd.t[n - 1], us ? 0 : 25200), stocks: out, hist, ff: !!ff, macro: us ? null : M.data };
+  const res = { reg, rr: Math.max(1.3, rules.minRR), comp: M.regime.comp.map((x) => ({ k: x.k, s: x.s })), up, n: all.length, w0: dayOf(ix.cd.t[n - 6], us ? 0 : 25200), ix: { p: sig(c[n - 1]), d: r2((c[n - 1] / c[n - 2] - 1) * 100), m: r2((c[n - 1] / c[n - 22] - 1) * 100), sp: c.slice(-66).map(sig) }, adv: out.filter((s) => !s.old && s.d > 0).length, dec: out.filter((s) => !s.old && s.d < 0).length, day: dayOf(ix.cd.t[n - 1], us ? 0 : 25200), stocks: out, hist, ixr: us ? null : { t: ix.cd.t.map((t) => Math.floor((t + 25200) / 86400)), c: [...c] }, ff: !!ff, macro: us ? null : M.data };
   Object.assign(A, { tick: keep.tick, limits: keep.limits }); RB.RK = keep.RK;
   return res;
 }
@@ -151,6 +151,8 @@ async function market(mk) {
     world.push({ id: it.sym.slice(2).replace(/[^A-Z0-9]/gi, ''), n: t[0], t: t[1], u: it.unit, g: it.g === 'Komoditas' ? 'k' : 'm', p: sig(it.last), d: r2(it.p1d), m: r2(it.p1m), sp: c.slice(-66).map(sig), l: (it.linked || []).filter((x) => x.r >= 0.25 && nm[x.sym] && it.g === 'Komoditas').slice(0, 4).map((x) => x.sym) }); }
   const usd = kurs || 16000;
   const strip = (m) => m && { reg: m.reg, rr: m.rr, comp: m.comp, up: m.up, n: m.n, ix: m.ix, adv: m.adv, dec: m.dec, day: m.day, w0: m.w0, ff: m.ff };
+  // Risiko semua saham dihitung di sini, supaya HP tidak perlu meminta riwayat satu per satu (daftar permintaannya akan membuka isi portofolio)
+  for (const m of [id, us]) if (m) for (const h of m.hist) { const s = m.stocks.find((x) => x.s === h.s), t = [h.t0]; for (const x of h.dt) t.push(t[t.length - 1] + x); const v = RS.volHarian(h.c), b = m === id ? RS.betaSusut({ t, c: h.c }, id.ixr) : null; if (s && v != null) s.rk = [Math.round(v * 1e5) / 1e5, b == null ? null : Math.round(b * 1000) / 1000]; }
   const latest = { v: 2, demo: DEMO, at: Date.now(), usd, mood, cnt, id: strip(id), us: strip(us), stocks: [...id.stocks, ...(us ? us.stocks : [])], world, peta: { id: PT.map(id.stocks), us: us ? PT.map(us.stocks) : null } };
   fs.rmSync(OUT, { recursive: true, force: true }); fs.mkdirSync(path.join(OUT, 's'), { recursive: true });
   const js = JSON.stringify(latest, (k, v) => (typeof v === 'number' && !ok(v) ? null : v)); fs.writeFileSync(path.join(OUT, 'latest.json'), js);
