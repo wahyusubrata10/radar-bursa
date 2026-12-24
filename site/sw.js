@@ -1,6 +1,7 @@
 // Kerangka dari simpanan (instan), data dari internet dulu lalu simpanan bila gagal.
+importScripts('ingat.js');
 const V = 'yh-__BUILD__', DATA = 'yh-data';
-const SHELL = ['./', 'index.html', 'app.css', 'gerak.js', 'grafik.js', 'peta.js', 'alat.js', 'app.js', 'manifest.webmanifest', 'icons/icon-180.png', 'icons/icon-192.png', 'fonts/mona-sans.woff2'];
+const SHELL = ['./', 'index.html', 'app.css', 'gerak.js', 'grafik.js', 'peta.js', 'alat.js', 'ingat.js', 'fitur.js', 'app.js', 'manifest.webmanifest', 'icons/icon-180.png', 'icons/icon-192.png', 'fonts/mona-sans.woff2'];
 self.addEventListener('install', (e) => e.waitUntil(caches.open(V).then((c) => c.addAll(SHELL.map((u) => new Request(u, { cache: 'no-cache' })))).then(() => caches.open(DATA)).then((c) => c.add('data/latest.json').catch(() => {})).then(() => self.skipWaiting())));
 self.addEventListener('activate', (e) => e.waitUntil(caches.keys().then((k) => Promise.all(k.filter((x) => x.startsWith('yh-') && x !== V && x !== DATA).map((x) => caches.delete(x)))).then(() => self.clients.claim())));
 self.addEventListener('fetch', (e) => {
@@ -13,3 +14,18 @@ self.addEventListener('fetch', (e) => {
     return new Promise((ok) => { const t = setTimeout(() => ok(simpan('2')), 2500); net.then((r) => { clearTimeout(t); ok(r); }, () => { clearTimeout(t); ok(simpan('1')); }); }); })()); return; }
   e.respondWith(caches.match(e.request.mode === 'navigate' ? 'index.html' : e.request, { ignoreSearch: true, cacheName: V }).then((r) => r || fetch(e.request)));
 });
+
+// Pengingat di latar: Android membangunkan pekerja ini sesekali. Daftar pengingat dititipkan halaman di laci 'ingat' dan tidak pernah dikirim ke mana pun.
+const baca = async (c, f) => { const r = await c.match(new URL(f, self.registration.scope).href); return r ? r.json() : null; }, tulis = (c, f, v) => c.put(new URL(f, self.registration.scope).href, new Response(JSON.stringify(v)));
+async function cekHarga() {
+  const c = await caches.open('ingat'), d = await baca(c, 'daftar'); if (!d || !d.nyala || Notification.permission !== 'granted') return;
+  const r = await fetch(new URL('data/latest.json', self.registration.scope), { cache: 'no-cache' }); if (!r.ok) return; const simpan = r.clone(), j = await r.json(); if (!j || j.v !== 2 || !Array.isArray(j.stocks)) return;
+  await (await caches.open(DATA)).put(new URL('data/latest.json', self.registration.scope).href, simpan);
+  const { baru, sudah } = INGAT.baru(INGAT.cek(d, j.stocks), await baca(c, 'sudah')); if (baru.length) { const k = (await baca(c, 'kena')) || {}; for (const x of baru) if (x.id.startsWith('a:')) k[x.id] = { t: Date.now(), p: x.p }; for (const id in k) if (Date.now() - k[id].t > 60 * 864e5) delete k[id]; await tulis(c, 'kena', k); }
+  await tulis(c, 'sudah', sudah);
+  const o = { icon: 'icons/icon-192.png', lang: 'id' };
+  if (baru.length > 3) return self.registration.showNotification(`${baru.length} kabar tentang sahammu`, { ...o, body: baru.map((x) => x.judul).join('. '), tag: 'banyak' });
+  for (const x of baru) await self.registration.showNotification(x.judul, { ...o, body: x.isi, tag: x.id, data: { s: x.s } });
+}
+self.addEventListener('periodicsync', (e) => { if (e.tag === 'cek-harga') e.waitUntil(cekHarga()); });
+self.addEventListener('notificationclick', (e) => { e.notification.close(); const s = e.notification.data && e.notification.data.s; e.waitUntil((async () => { const l = await self.clients.matchAll({ type: 'window' }); if (l[0]) { await l[0].focus(); if (s) l[0].postMessage({ buka: s }); return; } await self.clients.openWindow(new URL(s ? `./#s=${s}` : './', self.registration.scope)); })()); });

@@ -46,6 +46,10 @@ jobs:
       - run: node pipeline/uji.cjs
         continue-on-error: true
         timeout-minutes: 5
+      # Komoditas mana yang benar-benar menggerakkan saham mana, dihitung sekali sehari
+      - run: node pipeline/ikut.cjs
+        continue-on-error: true
+        timeout-minutes: 3
       # Berita: hanya judul dan tautan. Kalau sumbernya mati, situs tetap terbit tanpa berita
       - run: node pipeline/berita.cjs
         continue-on-error: true

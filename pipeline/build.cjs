@@ -73,6 +73,8 @@ function pack(s, mk, rules, behind) {
   const G = {}; for (const [k, a] of [['pe', 'pe'], ['pb', 'pb'], ['roe', 'roe'], ['der', 'der'], ['div', 'divYield'], ['rev', 'revGrowth'], ['eps', 'epsGrowth'], ['nm', 'netMargin'], ['mc', 'marketCap']]) if (ok(f[a])) G[k] = k === 'mc' ? Math.round(f[a]) : r2(f[a]);
   o.f = G; o.hi = sig(q(f.hi52)); o.lo = sig(q(f.lo52));
   const piv = s.F && s.F.st ? s.F.st.piv : [], Z = zones(s.cd, piv, I.atr(s.cd.h, s.cd.l, s.cd.c, 14), s.cd.c.length - 1, { tick: A.tick }), at = [...Z.inside, ...Z.sup].find((z) => z.lo <= now), up = Z.res.find((z) => z.lo > now);
+  // Riwayat dividen dua tahun (tanggal bursa tanpa hak dividen, jumlah per lembar), terbaru di depan
+  const dv = (DIV[mk === 'us' ? s.sym : s.sym + '.JK'] || []).filter((x) => x[1] > 0).sort((a, b) => b[0] - a[0]).slice(0, 8).map(([t, a]) => [dayOf(t, mk === 'us' ? 0 : 25200), +a.toPrecision(5)]); if (dv.length) o.dv = dv;
   o.x = { rs: Math.round(f.rsRating) || 0, at: r2(f.atrPct), m3: r2(f.perf3m), lt: at ? r2(Math.max(0, now / at.hi - 1) * 100) : null, ap: up ? r2((up.lo / now - 1) * 100) : null, rv: r2(f.rvol), ak: f.accumScore, ds: f.distScore }; o.sg = sinyal(f);
   return o;
 }
