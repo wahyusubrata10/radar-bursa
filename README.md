@@ -1,6 +1,6 @@
 # Fin Sabana
 
-Aplikasi HP untuk membantu memilih saham Indonesia dan Amerika dengan bahasa sehari-hari. Berjalan di iPhone dan Android dari satu alamat web, gratis.
+Aplikasi HP untuk membantu memilih saham Indonesia dan Amerika dengan istilah pasar baku dan keterangan singkat. Berjalan di iPhone dan Android dari satu alamat web, gratis.
 
 ## Cara kerja
 
