@@ -30,9 +30,11 @@ const DCAH = ((ASLI) => {
     const vol = h.vol || []; for (const b of bln) { const a = awalBulan(b), z = awalBulan(b + 1); let i = cari(t, a - 1) + 1, m = cari(it, a - 1) + 1; const hs = it[m] < z ? it[m] : t[i] < z ? t[i] : a; while (i < t.length && t[i] < z && !(vol.length ? vol[i] > 0 : true)) i++; ac.push([hs, 3, b]); if (t[i] < z) ac.push([Math.max(hs, t[i]), 4, i]); } // setoran di hari bursa pertama; pembelian di hari pertama sahamnya diperdagangkan
     ac.sort((x, y) => x[0] - y[0] || x[1] - y[1]); return { ix, t, sen, saham: true, bln, ac };
   }
-  const hariSetor = (D, b) => { const i = cari(D.ix.t, awalBulan(b) - 1) + 1; return D.ix.t[Math.min(i, D.ix.t.length - 1)]; };
+  // Hari dan pembanding yang dipakai berulang disimpan di bahan, supaya layar tetap lancar saat nominal digeser
+  const ingat = (D, k, f) => { const m = (D.ingat ||= new Map()); let v = m.get(k); if (v === undefined) m.set(k, (v = f())); return v; };
+  const hariSetor = (D, b) => ingat(D, b, () => { const i = cari(D.ix.t, awalBulan(b) - 1) + 1; return D.ix.t[Math.min(i, D.ix.t.length - 1)]; });
   // Hari penilaian: hari bursa terakhir di bulan ke-H, atau hari data terakhir
-  const hariAkhir = (D, i, H) => { const z = awalBulan(D.bln[i + H - 1] + 1) - 1, a = D.ix.t[cari(D.ix.t, z)]; return D.saham ? Math.max(a, D.t[Math.max(0, cari(D.t, z))]) : a; };
+  const hariAkhir = (D, i, H) => ingat(D, `z${i + H}`, () => { const z = awalBulan(D.bln[i + H - 1] + 1) - 1, a = D.ix.t[cari(D.ix.t, z)]; return D.saham ? Math.max(a, D.t[Math.max(0, cari(D.t, z))]) : a; });
 
   /* Satu jalan pembelian saham. i: urutan bulan mulai di D.bln, H: jumlah bulan, M: setoran per bulan. sekali: seluruh M x H disetor di bulan pertama.
      langkah: catat [hari, lembar, kas] tiap kali berubah, untuk grafik */
@@ -51,8 +53,8 @@ const DCAH = ((ASLI) => {
   }
   /* Pembanding yang tidak mengenal lot: IHSG + dividen dan deposito. tumbuh(hari): nilai satu rupiah yang disetor di hari pertama data */
   const tumbuhIx = (D) => (d) => D.ix.g[Math.max(0, cari(D.ix.t, d))], tumbuhDep = (d) => (1 + ASLI.BUNGA) ** (d / 365);
-  const unit = (D, i, H, M, f, sekali) => { if (sekali) return (M * H) / f(hariSetor(D, D.bln[i])); let u = 0; for (let k = 0; k < H; k++) u += M / f(hariSetor(D, D.bln[i + k])); return u; };
-  const banding = (D, i, H, M, f, sekali) => Math.round(unit(D, i, H, M, f, sekali) * f(hariAkhir(D, i, H)));
+  const kaliSetor = (D, i, H, f, sekali) => { const z = f(hariAkhir(D, i, H)); if (sekali) return (H * z) / f(hariSetor(D, D.bln[i])); let u = 0; for (let k = 0; k < H; k++) u += z / f(hariSetor(D, D.bln[i + k])); return u; }; // nilai akhir per satu rupiah setoran bulanan
+  const banding = (D, i, H, M, f, sekali) => Math.round(M * ingat(D, `${f === tumbuhDep ? 'd' : 'x'}${i},${H}${sekali ? 's' : ''}`, () => kaliSetor(D, i, H, f, sekali)));
 
   /* Semua cara untuk satu bulan mulai */
   function hitung(D, i, H, M) { const ti = tumbuhIx(D), dca = D.saham ? saham(D, i, H, M).nilai : banding(D, i, H, M, ti), sekali = D.saham ? saham(D, i, H, M, true).nilai : banding(D, i, H, M, ti, true); return { b: D.bln[i], setor: M * H, dca, sekali, ihsg: D.saham ? banding(D, i, H, M, ti) : null, deposito: banding(D, i, H, M, tumbuhDep) }; }
@@ -64,8 +66,8 @@ const DCAH = ((ASLI) => {
   /* Deret untuk grafik: N titik yang berjarak sama menurut waktu. Titik terakhirnya sama dengan angka hasil */
   function deret(D, i, H, M, N = 241) {
     const a = hariSetor(D, D.bln[i]), z = hariAkhir(D, i, H), ti = tumbuhIx(D), t = Array.from({ length: N }, (_, k) => a + ((z - a) * k) / (N - 1)), setoran = D.bln.slice(i, i + H).map((b) => hariSetor(D, b)), o = { t, a, z, setor: t.map((d) => M * setoran.filter((h) => h <= d).length) };
-    const jalur = (sekali) => { const x = saham(D, i, H, M, sekali, true), L = x.langkah; let k = -1; const v = t.map((d) => { while (k + 1 < L.length && L[k + 1][0] <= d) k++; const [, q, kas] = L[Math.max(0, k)]; return (q * D.sen[Math.max(0, cari(D.t, d))] * (1 - 25 / 10000)) / 100 + kas; }); v[N - 1] = x.nilai; return [v, x]; };
-    const garis = (f, sekali) => { const v = t.map((d) => { const h = Math.floor(d); let u = 0; if (sekali) u = (M * H) / f(setoran[0]); else for (const s of setoran) if (s <= d) u += M / f(s); return u * f(h); }); v[N - 1] = banding(D, i, H, M, f, sekali); return v; };
+    let hs = null; const hariT = () => (hs ||= t.map((d) => D.sen[Math.max(0, cari(D.t, d))])); const jalur = (sekali) => { const x = saham(D, i, H, M, sekali, true), L = x.langkah; let k = -1; const sen = hariT(), v = t.map((d, n) => { while (k + 1 < L.length && L[k + 1][0] <= d) k++; const [, q, kas] = L[Math.max(0, k)]; return (q * sen[n] * (1 - 25 / 10000)) / 100 + kas; }); v[N - 1] = x.nilai; return [v, x]; };
+    const garis = (f, sekali) => { const beli = setoran.map((s) => M / f(s)); let n = 0, u = 0; const v = t.map((d) => { const h = Math.floor(d); while (n < beli.length && setoran[n] <= d) u += beli[n++]; return (sekali ? (M * H) / f(setoran[0]) : u) * f(h); }); v[N - 1] = banding(D, i, H, M, f, sekali); return v; };
     if (D.saham) { [o.dca, o.rinci] = jalur(false); [o.sekali] = jalur(true); o.ihsg = garis(ti); } else { o.dca = garis(ti); o.sekali = garis(ti, true); } o.deposito = garis(tumbuhDep); return o;
   }
   /* Return per tahun yang memperhitungkan kapan tiap setoran masuk (XIRR), persen. null bila tidak ada jawabannya */

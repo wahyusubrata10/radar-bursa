@@ -58,3 +58,7 @@ test('grafik berakhir tepat di angka hasil, dan total setoran naik sesuai jumlah
 test('XIRR: satu setoran setahun, dua setoran, dan rugi', () => {
   assert.ok(Math.abs(D.irr([0], 1e6, 365, 11e5) - 10) < 1e-6); assert.ok(Math.abs(D.irr([0, 365], 100, 730, 121 + 110) - 10) < 1e-6); assert.ok(Math.abs(D.irr([0], 100, 730, 81) + 10) < 1e-6); assert.equal(D.irr([0], 100, 365, 0), null);
 });
+test('simpanan hitungan: hasil bahan yang dipakai berulang sama dengan bahan baru, dan garisnya berakhir di angka yang sama', () => {
+  const baru = () => D.siap(berkas(HARGA), { v: [['2024-02-15', 50]] }, T.map((t, i) => [t, 7000 + i * 100])), d = baru();
+  for (const M of [5e5, 2e6, 5e5]) for (const H of [1, 3, 2]) for (let i = 0; i + H <= d.bln.length; i++) { const x = D.hitung(d, i, H, M); assert.deepEqual(x, D.hitung(baru(), i, H, M)); const g = D.deret(d, i, H, M, 41); for (const k of ['dca', 'sekali', 'ihsg', 'deposito']) assert.ok(Math.abs(g[k].at(-1) - x[k]) <= 1, `${k} ${i} ${H} ${M}: ${g[k].at(-1)} ${x[k]}`); }
+});
