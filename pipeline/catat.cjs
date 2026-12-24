@@ -1,6 +1,6 @@
 // Rekam jejak: mencatat saran tiap hari bursa lalu menilainya dengan harga sesudahnya. Saran yang sudah lewat tidak pernah diubah.
 // node pipeline/catat.cjs [--out site/data] [--catatan catatan.jsonl]
-const fs = require('fs'), path = require('path'); const { nasib } = require('./nasib.cjs');
+const fs = require('fs'), path = require('path'); const { nasib, BELI } = require('./nasib.cjs');
 const ok = Number.isFinite, SELESAI = ['target', 'rugi', 'habis', 'lewat'], r2 = (x) => (ok(x) ? Math.round(x * 100) / 100 : null), rp = (x) => (ok(x) ? +x.toPrecision(7) : null);
 const hariKe = (s) => Math.floor(Date.parse(s + 'T00:00:00Z') / 864e5), baca = (f) => { try { return JSON.parse(fs.readFileSync(f, 'utf8')); } catch (e) { return null; } };
 const tulis = (f, t) => { fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f + '.baru', t); fs.renameSync(f + '.baru', f); };
@@ -22,6 +22,7 @@ exports.nilai = (x, b, ihsg) => {
   // Pemecahan saham mengubah semua harga lama: sesuaikan rencana bila harga hari itu sekarang tercatat jauh berbeda
   const kali = b.t[k] === d && ok(b.c[k]) ? b.c[k] / x.p : 1, f = kali > 1.4 || kali < 0.7 ? kali : 1;
   const z = nasib(b, k + 1, { lo: x.lo * f, hi: x.hi * f, cut: x.cut * f, t1: x.t1 * f }); const o = { r: z.hasil, a: ok(z.akhir) ? rp(z.akhir / f) : null, pct: ok(z.pct) ? r2(z.pct) : null };
+  if (z.dv > 0) o.ph = r2(z.pct - ((z.dv * 0.9) / (z.beli * BELI)) * 100); // return harga saja: IHSG tidak memuat dividen, jadi pembandingnya juga tanpa dividen
   const tg = (i) => new Date(b.t[i] * 864e5).toISOString().slice(0, 10); if (z.k !== undefined) { o.k = tg(z.k); o.h = z.hari; const g = z.j !== undefined && x.mk !== 'us' ? gerakIhsg(ihsg, tg(z.j), o.k) : null; if (g != null) o.ix = g; } return { ...o, tetap: SELESAI.includes(z.hasil) && !z.tunda };
 };
 // Menilai semua saran. Hasil yang sudah pasti disimpan di catatan supaya tidak berubah walau riwayat harganya kelak diubah atau hilang.
@@ -30,13 +31,13 @@ exports.rekam = (hari, ambil, ihsg) => {
   const sibuk = {}, daftar = [], n = { target: 0, rugi: 0, habis: 0, jalan: 0, tunggu: 0, lewat: 0, kosong: 0 }, simpan = {};
   for (const x of urut) {
     if (sibuk[x.s] && x.d <= sibuk[x.s]) continue; // saran yang sama muncul berhari-hari: dihitung sekali sampai selesai
-    let z = x.r ? { r: x.r, a: x.a, pct: x.pct, k: x.k, ix: x.ix, h: x.h } : null; if (!z) { const b = x.s in simpan ? simpan[x.s] : (simpan[x.s] = ambil(x.s)); z = exports.nilai(x, b, ihsg); if (z && z.tetap) { x.r = z.r; x.a = z.a; x.pct = z.pct; for (const q of ['k', 'ix', 'h']) if (z[q] !== undefined) x[q] = z[q]; } }
+    let z = x.r ? { r: x.r, a: x.a, pct: x.pct, k: x.k, ix: x.ix, h: x.h, ph: x.ph } : null; if (!z) { const b = x.s in simpan ? simpan[x.s] : (simpan[x.s] = ambil(x.s)); z = exports.nilai(x, b, ihsg); if (z && z.tetap) { x.r = z.r; x.a = z.a; x.pct = z.pct; for (const q of ['k', 'ix', 'h', 'ph']) if (z[q] !== undefined) x[q] = z[q]; } }
     if (!z) { n.kosong++; continue; } n[z.r]++; if (z.r === 'lewat') continue;
-    sibuk[x.s] = SELESAI.includes(z.r) ? z.k : '9999'; daftar.push({ day: x.d, s: x.s, p: x.p, lo: x.lo, hi: x.hi, cut: x.cut, t1: x.t1, hasil: z.r, akhir: z.a, pct: z.pct, ...(z.k ? { k: z.k, h: z.h } : {}), ...(z.ix != null ? { ix: z.ix } : {}) });
+    sibuk[x.s] = SELESAI.includes(z.r) ? z.k : '9999'; daftar.push({ day: x.d, s: x.s, p: x.p, lo: x.lo, hi: x.hi, cut: x.cut, t1: x.t1, hasil: z.r, akhir: z.a, pct: z.pct, ...(z.k ? { k: z.k, h: z.h } : {}), ...(z.ix != null ? { ix: z.ix } : {}), ...(z.ph != null ? { ph: z.ph } : {}) });
   }
   // Ringkasan hanya dari sinyal yang sudah selesai, semua sinyal, bukan yang dipilih
   const tuntas = daftar.filter((x) => SELESAI.includes(x.hasil) && ok(x.pct)), rata = (l) => (l.length ? r2(l.reduce((a, b) => a + b, 0) / l.length) : null), untung = tuntas.filter((x) => x.pct > 0), rugi = tuntas.filter((x) => x.pct <= 0), jum = (l) => l.reduce((a, x) => a + Math.abs(x.pct), 0), adaIx = tuntas.filter((x) => ok(x.ix));
-  const stat = { n: tuntas.length, menang: untung.length, rata: rata(tuntas.map((x) => x.pct)), untung: rata(untung.map((x) => x.pct)), rugi: rata(rugi.map((x) => x.pct)), pf: jum(rugi) > 0 ? r2(jum(untung) / jum(rugi)) : null, ihsg: rata(adaIx.map((x) => x.ix)), rataIx: rata(adaIx.map((x) => x.pct)), nIx: adaIx.length, hari: rata(tuntas.map((x) => x.h).filter(ok)) };
+  const stat = { n: tuntas.length, menang: untung.length, rata: rata(tuntas.map((x) => x.pct)), untung: rata(untung.map((x) => x.pct)), rugi: rata(rugi.map((x) => x.pct)), pf: jum(rugi) > 0 ? r2(jum(untung) / jum(rugi)) : null, ihsg: rata(adaIx.map((x) => x.ix)), rataIx: rata(adaIx.map((x) => x.ph ?? x.pct)), nIx: adaIx.length, hari: rata(tuntas.map((x) => x.h).filter(ok)) };
   return { v: 1, stat, tanpa: hari.filter((x) => !x.s.length).length, mulai: hari.length ? hari[0].day : null, hari: hari.length, n: n.target + n.rugi + n.habis + n.jalan, ...n, daftar: daftar.reverse().slice(0, 60) };
 };
 

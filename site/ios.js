@@ -16,13 +16,16 @@ const IOS = (() => {
   let atas = null, bawah = null, tirai = null, raf = 0, diam = 0, akhir = '', warnaTirai = [4, 16, 14];
   const rgb = (s) => { s = s.trim(); if (s[0] === '#') { const n = parseInt(s.slice(1), 16); return [n >> 16, (n >> 8) & 255, n & 255]; } return (s.match(/[\d.]+/g) || [255, 255, 255]).slice(0, 3).map(Number); };
   const hex = (c) => '#' + c.map((v) => Math.round(v).toString(16).padStart(2, '0')).join('').toUpperCase();
+  let dK = '', dR = null; const dasar = () => { const k = akar.hasAttribute('data-gelap') ? 'g' : 't'; if (k !== dK || !dR) { const s = getComputedStyle(akar).getPropertyValue('--dasar').trim(); if (!s) return rgb('#FFFFFF'); dK = k; dR = rgb(s); } return dR; }; // dibaca sekali per tema: getComputedStyle tiap bingkai menahan animasi lembar
   function warna() { // warna yang benar-benar tampak di baris paling atas, termasuk gelapnya latar saat lembar terbuka atau ditarik
-    const d = rgb(getComputedStyle(akar).getPropertyValue('--dasar') || '#FFFFFF'), a = !tirai || tirai.hidden ? 0 : Math.max(0, Math.min(1, +getComputedStyle(tirai).opacity || 0)), x = hex(d.map((v, i) => v + (warnaTirai[i] - v) * a));
+    const d = dasar(), a = !tirai || tirai.hidden ? 0 : Math.max(0, Math.min(1, +getComputedStyle(tirai).opacity || 0)), x = hex(d.map((v, i) => v + (warnaTirai[i] - v) * a));
     if (meta && meta.content !== x) meta.content = x; if (atas && atas.dataset.w !== x) { atas.dataset.w = x; atas.style.backgroundColor = x; } const b = hex(d); if (bawah && bawah.dataset.w !== b) { bawah.dataset.w = b; bawah.style.backgroundColor = b; }
     return x;
   }
   const ikuti = () => { diam = 0; if (raf) return; const f = () => { const x = warna(); diam = x === akhir ? diam + 1 : 0; akhir = x; raf = diam < 24 ? requestAnimationFrame(f) : 0; }; raf = requestAnimationFrame(f); }; // berhenti sendiri setelah warnanya tetap
   warna();
+  // Data diminta sejak kepala halaman dibaca, tidak menunggu puluhan skrip. Dipakai sekali oleh load() di app.js
+  let awal = fetch('data/latest.json', { cache: 'no-cache', signal: AbortSignal.timeout ? AbortSignal.timeout(15000) : undefined }); awal.catch(() => {}); const dataAwal = () => { const x = awal; awal = null; return x; };
 
   /* ---------- papan ketik ---------- */
   const ketik = () => { const v = visualViewport; if (!v || v.scale > 1.01) return; const kb = Math.round(innerHeight - v.height - v.offsetTop), on = kb > 80; akar.toggleAttribute('data-ketik', on); akar.style.setProperty('--ketik', (on ? kb : 0) + 'px'); };
@@ -78,5 +81,5 @@ const IOS = (() => {
     if (typeof ACT !== 'undefined') ACT.lencana = async () => { try { await Notification.requestPermission(); } catch (e) {} lencana(); if (typeof segarLatar === 'function') segarLatar(); };
     versi(); lencana();
   });
-  return { hp, terpasang, warna, lencana, kotakLencana, caraPasang, versiKata };
+  return { dataAwal, hp, terpasang, warna, lencana, kotakLencana, caraPasang, versiKata };
 })();

@@ -18,7 +18,7 @@ exports.nasib = (b, mulai, p, { tahan = exports.TAHAN, antre = exports.ANTRE } =
     if (ok(beli)) { j = q; break; }
   }
   if (j < 0) return lihat < antre ? { hasil: 'tunggu' } : { hasil: 'lewat' };
-  let cut = p.cut, t1 = p.t1, dapat = 0; const jadi = (hasil, k, x, hari) => ({ hasil, j, k, beli, akhir: x, hari, pct: ((x * JUAL + dapat * 0.9) / (beli * BELI) - 1) * 100 }), bagi = (q) => { const d = (b.dv && b.dv[q]) || 0; if (d > 0) { cut -= d; t1 -= d; dapat += d; } };
+  let cut = p.cut, t1 = p.t1, dapat = 0; const jadi = (hasil, k, x, hari) => ({ hasil, j, k, beli, akhir: x, hari, pct: ((x * JUAL + dapat * 0.9) / (beli * BELI) - 1) * 100, dv: dapat }), bagi = (q) => { const d = (b.dv && b.dv[q]) || 0; if (d > 0) { cut -= d; t1 -= d; dapat += d; } };
   let hari = 0, k = j, akhir = j;
   for (; k < n; k++) {
     if (k > j) bagi(k); if (!ada(k)) continue; hari++; akhir = k;

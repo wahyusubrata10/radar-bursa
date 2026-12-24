@@ -25,6 +25,10 @@ test('klaim: penulisan harga yang lazim terbaca', () => {
   eq.deepEqual(C.urai('BBCA laba naik 30%', L).naik, []); eq.deepEqual(C.urai('Aku mau BELI motor', L).kode, []); eq.deepEqual(C.urai('saham BELI target 700', L).kode, ['BELI']); eq.equal(C.urai('Return tidak dijamin', L).tanda.length, 0); eq.ok(C.urai('BBCA target enam ribu', L).buram);
   const u = C.urai('GOTO target 90.000 dalam 1 bulan', L); eq.equal(C.tingkat(u, C.periksa(u, L[1])).k, 'tinggi');
 });
+test('excess return dihitung harga lawan harga: dividen tidak dipakai mengungguli IHSG', () => {
+  const T = require('../pipeline/catat.cjs'), H = 864e5, t0 = Date.UTC(2027, 0, 4) / H, t = [...Array(30)].map((_, i) => t0 + i), c = t.map((_, i) => (i < 10 ? 100 : 95)), b = T.pasangDividen({ t, o: c, h: c, l: c, c }, [[new Date((t0 + 10) * H).toISOString().slice(0, 10), 5]]), ix = t.map((x) => [new Date(x * H).toISOString().slice(0, 10), 1000]);
+  const r = T.rekam([{ day: '2027-01-04', s: [{ s: 'AAAA', mk: 'id', d: '2027-01-04', p: 100, lo: 98, hi: 102, cut: 97, t1: 120 }] }], () => b, ix); eq.equal(r.daftar[0].hasil, 'habis'); eq.ok(Math.abs(r.stat.rata + .9) < .05, r.stat.rata); eq.ok(Math.abs(r.stat.rataIx + 5.4) < .05, r.stat.rataIx);
+});
 test('ex-date tidak dibaca sebagai kerugian', () => {
   eq.equal(C.posisi(S('A', { d: 0, w: -8.6, m: -8.6, tr: [0, .4, .4] }), { d: 0, w: 0, m: 0 }, { d: 0, w: 0, m: 0 }).turun, null);
   const I = require('../site/ingat.js'), s = [{ s: 'A', p: 930, day: '2026-12-22', dv: [['2026-12-22', 60]] }], x = { s: 'A', cut: 950, t1: 1200 }; eq.equal(I.cek({ milik: [{ ...x, at: Date.parse('2026-12-21') }] }, s).length, 0); eq.equal(I.cek({ milik: [{ ...x, at: Date.parse('2026-12-22') }] }, s).length, 1); // sudah disesuaikan saat aplikasi dibuka
