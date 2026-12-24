@@ -44,3 +44,14 @@ test('rapor sinyal: dihitung dari sinyal yang selesai, dibandingkan dengan IHSG 
   eq.equal(r.stat.n, 3); eq.equal(r.stat.nIx, 2); eq.equal(r.stat.menang, 3); eq.equal(r.stat.pf, null); eq.ok(r.stat.ihsg > 0 && r.stat.ihsg < 3); eq.equal(r.tanpa, 1); eq.equal(T.gerakIhsg([], 'a', 'b'), null); eq.equal(T.gerakIhsg(ix, '2027-01-05', '2028-01-01'), null); eq.equal(T.gerakIhsg([['2027-01-04', 100], ['2027-01-05', 110]], '2027-01-05', '2027-01-05'), 10);
   eq.equal(T.rekam([{ day: '2027-01-04', s: [] }], () => null).stat.rata, null);
 });
+
+test('klaim: target tidak hilang di balik indeks, komoditas, atau kata kinerja', () => {
+  const L = [{ s: 'BBCA', n: 'Bank Central Asia', p: 5950, mk: 'id' }, { s: 'ANTM', n: 'Aneka Tambang', p: 2900, mk: 'id' }], u = (t) => C.urai(t, L), m = (t, s = 'BBCA') => u(t).milik[s];
+  eq.deepEqual(m('ANTM terdorong harga emas, target 10.000 dalam 1 bulan', 'ANTM'), { target: [10000], naik: [], waktu: 21 }); eq.deepEqual(m('BBCA outperform IHSG, target 20.000').target, [20000]); eq.deepEqual(m('BBCA sekarang 5.950 rupiah, bisa ke 20.000').target, [20000]);
+  eq.deepEqual(m('BBCA sudah turun banyak, saatnya naik 80% minggu ini').naik, [80]); eq.deepEqual(m('BBCA laba Rp1,5 triliun naik 20%').naik, []); eq.deepEqual(m('Target BBCA 9.000').target, [9000]); eq.equal(m('hari ini BBCA target 7.000 dalam 1 bulan').waktu, 21);
+  for (const t of ['BBCA ikut IHSG yang menuju 9.000', 'ANTM terdorong emas target 10.000']) eq.ok(u(t).buram, t); eq.ok(!u('IHSG menuju 9.000. BBCA menarik').buram);
+  eq.ok(u('BBCA bisa dijamin cuan').tanda.some((x) => x.k === 'jamin')); for (const t of ['BBCA tidak bisa dijamin cuan', 'BBCA belum pasti cuan']) eq.ok(!u(t).tanda.length, t);
+});
+test('tidak ada lookbehind di berkas HP: iOS di bawah 16.4 gagal memuatnya', () => {
+  const fs = require('fs'), d = __dirname + '/../site/'; for (const f of fs.readdirSync(d).filter((x) => x.endsWith('.js'))) eq.ok(!/\(\?<[=!]/.test(fs.readFileSync(d + f, 'utf8')), f);
+});
