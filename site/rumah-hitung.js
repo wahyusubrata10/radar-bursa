@@ -1,0 +1,47 @@
+/* Hari ini: hitungan tanpa layar, supaya bisa diuji. Uangnya dihitung ASLI.hitung (asli-hitung.js); di sini tidak ada rumus uang baru. */
+const RUMAH = (() => {
+  const A = typeof ASLI === 'object' ? ASLI : require('./asli-hitung.js'), HARI = 864e5, ke = (t) => Math.round(Date.parse(t) / HARI);
+
+  // Hari bursa sampai hari data: tanggal IHSG dari asli.json, disambung tanggal terakhir di latest.json (th). Kalau ada celah di antaranya, th saja
+  function tanggal(ihsg, th, hari) {
+    const a = (ihsg || []).map((x) => x[0]).filter((t) => t <= hari), b = [...new Set([...(th || []), hari])].filter((t) => t <= hari).sort(); if (!a.length || a.at(-1) < b[0]) return b;
+    return [...a, ...b.filter((t) => t > a.at(-1))];
+  }
+  /* Harga penutupan rupiah saham x pada tanggal T[i], dari x.sp: penutupan sebulan terakhir di latest.json, yang terakhir pada x.day.
+     sp sudah dibagi menurut pemecahan sesudahnya, jadi dikembalikan ke harga yang terjadi hari itu. f: fakta saham itu, r: butir asli.json */
+  function riwayat(x, T, f, r) {
+    const n = T.filter((t) => t <= x.day), k = Math.min(n.length, (x.sp || []).length), tgl = n.slice(-k), c = (x.sp || []).slice(-k); if (!k || !(x.p > 0) || Math.abs(c.at(-1) / x.p - 1) > .01) return () => null;
+    const h = { t0: ke(tgl[0]), dt: tgl.slice(1).map((t, i) => ke(t) - ke(tgl[i])), c, q: 1 }, F = { p: f.pecah, r: (r && r.r) || [] }; return (t) => { if (t >= x.day) return x.p; const z = A.hargaHari(h, t, F); return z ? z.p : null; };
+  }
+  /* P/L total (berjalan, terealisasi, dan dividen, setelah fee) di tiap hari bursa. Garis nol = modal. Setoran dan pembelian baru tidak menaikkan garis;
+     split dan dividen ditangani ASLI.hitung. Titik terakhir selalu sama dengan P/L di layar. Hari yang harganya tidak ada memotong garis di sebelah kirinya. */
+  function garis(j, B, th, n = 22) {
+    if (!j.tx.length) return []; const T = tanggal(B.riwayat && B.riwayat.ihsg, th, B.hari), kode = [...new Set(j.tx.map((x) => x.s))], awal = j.tx.reduce((a, x) => (x.t < a ? x.t : a), '9'), P = {}, S = { v: 1, banding: null };
+    for (const s of kode) { const x = B.saham[s]; if (x) P[s] = riwayat(x, T, A.faktaDari(B, s), B.riwayat && B.riwayat.d[s]); }
+    const o = []; let i = T.length - 1; for (; i >= 0 && o.length < n; i--) {
+      const t = T[i], akhir = t === B.hari, saham = {}; for (const s of kode) if (P[s]) saham[s] = { ...B.saham[s], p: akhir ? B.saham[s].p : P[s](t) };
+      const h = A.hitung({ ...S, tx: akhir ? j.tx : j.tx.filter((x) => x.t <= t) }, { ...B, hari: t, saham }); if (h.l.some((x) => x.q > 0 && !x.adaHarga && P[x.s])) break;
+      o.push([t, h.t.untung]); if (t < awal) break; // satu titik nol sebelum pembelian pertama
+    }
+    return o.reverse();
+  }
+
+  /* Label status di kepala. w: waktu WIB sebagai Date yang dibaca lewat UTC. o: { contoh, luring, telat, buka: tanggal buka lagi bila hari ini libur, data: "23 Des", jam: "10.15" bila datanya dari hari ini } */
+  const SESI = (h) => (h === 5 ? [[540, 690], [840, 960]] : [[540, 720], [810, 960]]); // sesi reguler BEI, sampai penutupan 16.00
+  function status(w, o) {
+    if (o.contoh) return ['Data contoh', true]; if (o.luring) return [`Offline, data ${o.data}`, true]; if (o.telat) return [`Data terlambat, ${o.data}`, true]; if (o.buka) return [`Libur, buka ${o.buka}`, false];
+    const m = w.getUTCHours() * 60 + w.getUTCMinutes(), [a, b] = SESI(w.getUTCDay()), d = o.jam ? `data ${o.jam}` : `data ${o.data}`;
+    if ((m >= a[0] && m < a[1]) || (m >= b[0] && m < b[1])) return [`Buka, ${d}`, false]; if (m >= a[1] && m < b[0]) return [`Istirahat, ${d}`, false]; return [`Tutup, ${o.final ? 'closing' : 'data'} ${o.data}`, false];
+  }
+
+  /* Tindakan diurutkan menurut u (kecil = mendesak). Yang pertama menjadi kartu, sisanya baris. u >= 9 hanya keterangan, tidak pernah menjadi kartu.
+     Saham yang sama di dompet yang sama hanya sekali; alert tidak diulang untuk saham yang sudah disebut lebih mendesak. */
+  const U = { stop: 1, tahan: 2, target: 3, alert: 4, tanpa: 5, lolos: 6, tunggu: 7, lain: 9 };
+  function urut(l) {
+    const a = l.map((x, i) => [x, i]).sort(([x, i], [y, j]) => U[x.j] - U[y.j] || i - j).map((x) => x[0]), lihat = new Set(), sebut = new Set(), o = [];
+    for (const x of a) { const k = `${x.s}|${x.d || ''}`; if (lihat.has(k) || (x.j !== 'stop' && !x.d && sebut.has(x.s))) continue; lihat.add(k); sebut.add(x.s); o.push(x); }
+    const utama = o[0] && U[o[0].j] < 9 ? o[0] : null; return { utama, sisa: o.filter((x) => x !== utama && U[x.j] !== U.lolos && U[x.j] !== U.tunggu) };
+  }
+  return { tanggal, riwayat, garis, status, urut };
+})();
+if (typeof module === 'object') module.exports = RUMAH;

@@ -52,14 +52,6 @@ function statusRiil(x) {
   const b = BY[x.s]; if (!b) return ['lain', 'Harga tidak tersedia']; if (b.old) return ['lain', 'Tidak diperdagangkan']; if (!x.sl) return ['tanpa', 'Tanpa stop loss']; const h = x.sl.h / 100; if (b.p >= h) return ['', ''];
   return ['sell', final(b) ? `Closing ${num(b.p)}, stop loss ${num(h)}. Exit lewat aplikasi sekuritas.` : `Last ${num(b.p)}, stop loss ${num(h)}. Tunggu closing, exit jika tetap di bawah.`];
 }
-// Bagian posisi riil di Hari ini. tugas: kartu yang perlu tindakan, dipasang paling atas
-function riilBeranda() {
-  const o = { n: 0, tugas: [], tanpa: 0, lain: 0, tahan: '', html: '' }; if (!asliAda()) return o; muatRiwayat();
-  if (kurangRiwayat()) { o.tahan = RWgagal ? 'Posisi riil belum bisa dihitung' : 'Memuat posisi riil'; o.html = `<section class="bagian"><div class="kepala"><h2>Portofolio riil</h2>${RWgagal ? '<button class="tautan" data-act="asliulang">Coba lagi</button>' : ''}</div><p class="keterangan">${RWgagal ? 'Data historis belum bisa dimuat.' : 'Memuat data historis.'}</p></section>`; return o; }
-  const { l, t } = ASLI.hitung(AS, bahan()), P = l.filter((x) => x.q > 0).map((x) => [x, ...statusRiil(x)]), sisa = P.filter((x) => x[1] !== 'sell'); if (!P.length) return o; o.n = P.length; o.tanpa = P.filter((x) => x[1] === 'tanpa').length; o.lain = P.filter((x) => x[1] === 'lain').length;
-  o.tugas = P.filter((x) => x[1] === 'sell').map(([x, , p]) => `<button class="tugas" data-act="aslipos" data-kode="${x.s}" style="--w:var(--m1)"><b>${x.s} (riil): di bawah stop loss</b><span>${p}</span></button>`);
-  o.html = `<section class="bagian"><div class="kepala"><h2>Portofolio riil</h2><span class="nilai">${rp(t.nilai)}<small class="${kls(t.pct)}">${pct(t.pct)}</small></span></div>${sisa.slice(0, 5).map(([x, , p]) => { const u = (x.untung / (x.beli || 1)) * 100; return `<button class="pg" data-act="aslipos" data-kode="${x.s}"><b class="kode">${x.s}</b>${p ? `<span class="diam kecil">${p}</span>` : garisan({ cut: x.sl.h / 100 }, BY[x.s].p, { polos: true })}<span class="${kls(u)}">${pct(u)}</span></button>`; }).join('')}${sisa.length > 5 ? `<button class="tautan" data-act="kemode" data-k="asli">${sisa.length - 5} posisi lain</button>` : ''}</section>`; return o;
-}
 const posisiRiil = (s) => (asliAda() && !kurangRiwayat() && AS.tx.some((t) => t.s === s) ? ASLI.hitung(AS, bahan()).l.find((x) => x.s === s && x.q > 0) || null : null);
 const punyaRiil = (s) => { const x = posisiRiil(s.s); if (!x) return ''; const [k, p] = statusRiil(x); return `<button class="milik ${k === 'sell' ? k : ''}" data-act="aslipos" data-kode="${s.s}"><b>Posisi riil ${lotKata(x.q)}, ${x.untung < 0 ? 'rugi' : 'untung'} ${rp(Math.abs(x.untung))}.</b>${p ? ` ${p.replace(/\.?$/, '.')}` : ''}</button>`; };
 function posAsli(s) {

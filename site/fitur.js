@@ -19,7 +19,6 @@ async function periksaAlarm() {
   if (!PRE && (latarBisa() || DORONG.bisa())) { if (asliAda()) await muatRiwayat(); const t = await titip(), c = [...INGAT.cek(t, DATA.stocks), ...AH.cek(t.teknikal, DATA)]; await kotak('./sudah', INGAT.baru(c, (await kotak('./sudah')) || {}).sudah); }
   if (ubah) { home(); dompet(); if (!isOpen) toast(kini.length > 1 ? `${kini.length} alert terpicu` : `${kini[0].s} ${kini[0].j} ke ${num(kini[0].p)}`); }
 }
-const kabarAlarm = () => AL.filter((a) => a.kena && !a.baca && BY[a.s]).map((a) => [a.s, `${a.j === 'turun' ? 'Turun' : 'Naik'} ke ${num(a.p)}. Alert di ${num(a.h)} terpicu.`, 'penting']);
 const bacaAlarm = (c) => { let u = 0; for (const a of AL) if (a.s === c && a.kena && !a.baca) { a.baca = true; u = 1; } if (u) { simpanAL(); home(); } };
 let LATAR = 'mati';
 async function cekLatar() {
@@ -52,7 +51,7 @@ function kataIngat() {
   const s = BY[IS], e = $('#ihk'), b = $('#ihb'); if (!s || !e) return null; const h = bacaHarga($('#ih').value, s.mk), j = h < s.p ? 'turun' : 'naik', g = Math.abs(h / s.p - 1) * 100, sama = AL.some((a) => a.s === IS && !a.kena && a.h === h), salah = !h ? 'Isi harga alert.' : h === s.p ? 'Sama dengan last price. Pilih level lain.' : g > 90 && h > s.p * 3 || h < s.p * .1 ? 'Terlalu jauh dari last price.' : sama ? 'Alert di harga ini sudah ada.' : '';
   e.textContent = salah || `Terpicu jika harga ${j === 'turun' ? '≤' : '≥'} ${num(h)}, ${j} ${F1.format(g)}% dari last price.`; b.disabled = !!salah; $$('[data-hargaingat]').forEach((k) => k.setAttribute('aria-pressed', +k.dataset.hargaingat === h)); return salah ? null : { h, j };
 }
-function pasangIngat() { const x = kataIngat(); if (!x) return; AL = alarmUtuh(store.get('ingat', [])); if (AL.length >= 60) return toast('Maksimum 60 alert. Hapus sebagian dulu.'); const t = Date.now(); AL.unshift({ id: t.toString(36), s: IS, j: x.j, h: x.h, at: t }); const oke = simpanAL(); buzz(10); dompet(); ingatSheet(IS); toast(oke ? `Alert ${IS} di ${num(x.h)} aktif` : PENUH); }
+function pasangIngat() { const x = kataIngat(); if (!x) return; AL = alarmUtuh(store.get('ingat', [])); if (AL.length >= 60) return toast('Maksimum 60 alert. Hapus sebagian dulu.'); const t = Date.now(); AL.unshift({ id: t.toString(36), s: IS, j: x.j, h: x.h, at: t }); const oke = simpanAL(); buzz(10); dompet(); home(); ingatSheet(IS); toast(oke ? `Alert ${IS} di ${num(x.h)} aktif` : PENUH); }
 function hapusIngat(id) { const dulu = AL.slice(); AL = AL.filter((a) => a.id !== id); simpanAL(); dompet(); home(); segarDaftar(); toast('Alert dihapus', 'Batalkan', () => { AL = dulu; simpanAL(); dompet(); home(); segarDaftar(); }); }
 
 /* ---------- Bandingkan ---------- */
