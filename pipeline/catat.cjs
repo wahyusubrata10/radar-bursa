@@ -12,7 +12,7 @@ exports.muat = (teks) => { const o = { hari: [], rusak: [] }; for (const x of te
 exports.tambah = (hari, b) => { const lama = hari.find((x) => x.day === b.day); if (lama) for (const n of b.s) { const o = lama.s.find((x) => x.s === n.s && x.d === n.d); if (o && o.r) Object.assign(n, o); } return [...hari.filter((x) => x.day !== b.day), b].sort((x, y) => (x.day < y.day ? -1 : 1)); };
 
 // Harga harian dari berkas s/*.json (v2). Lilin hari berjalan belum selesai, jadi tidak dipakai menilai.
-exports.lilin = (h) => { if (!h || h.v !== 2 || !Array.isArray(h.c) || !h.c.length) return null; const q = h.q || 1, t = [h.t0]; for (const x of h.dt) t.push(t[t.length - 1] + x); const n = h.c.length - (h.open ? 1 : 0), f = (a) => a.slice(0, n).map((x) => (x == null ? NaN : x / q)); return { t: t.slice(0, n), o: f(h.o), h: f(h.h), l: f(h.l), c: f(h.c), v: h.vol ? h.vol.slice(0, n) : undefined }; };
+exports.lilin = (h) => { if (!h || h.v !== 2 || !Array.isArray(h.c) || !h.c.length) return null; const q = h.q || 1, t = [h.t0]; for (const x of h.dt) t.push(t[t.length - 1] + x); const n = h.c.length - (+h.open || 0), f = (a) => a.slice(0, n).map((x) => (x == null ? NaN : x / q)); return { t: t.slice(0, n), o: f(h.o), h: f(h.h), l: f(h.l), c: f(h.c), v: h.vol ? h.vol.slice(0, n) : undefined }; };
 // Dividen dari latest.json ditaruh di indeks harinya, supaya dihitung dengan aturan yang sama seperti backtest (nasib.cjs)
 exports.pasangDividen = (b, dv) => { if (!b || !dv || !dv.length) return b; const o = {}; for (const [d, a] of dv) { const i = b.t.findIndex((t) => t >= hariKe(d)); if (i >= 0 && a > 0) o[i] = (o[i] || 0) + a; } return { ...b, dv: o }; };
 // ihsg: [[tanggal, penutupan]]. Pembanding: IHSG dari penutupan sebelum hari beli sampai hari jual

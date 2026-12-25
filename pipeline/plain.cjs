@@ -121,6 +121,7 @@ exports.sebab = (s, score, rr, rules, rep, st, now = s.f.close) => {
   return ['lain', 'Belum memenuhi semua kriteria.'];
 };
 exports.whyNot = (...a) => exports.sebab(...a)?.[1] ?? null;
+exports.tahan = (day) => `Volume belum lengkap. Skor dan plan memakai closing ${new Date(day + 'T00:00:00Z').toLocaleDateString('id-ID', { day: 'numeric', month: 'long', timeZone: 'UTC' })}.`;
 exports.stale = (day) => `Tidak ada transaksi sejak ${new Date(day + 'T00:00:00Z').toLocaleDateString('id-ID', { day: 'numeric', month: 'long', timeZone: 'UTC' })}. Harga bisa tidak aktual.`;
 
 const MEAN = {

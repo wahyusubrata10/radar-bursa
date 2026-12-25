@@ -1,0 +1,67 @@
+const test = require('node:test'), eq = require('node:assert/strict'), fs = require('fs'), os = require('os'), path = require('path'), { execFileSync } = require('child_process'), C = require('../pipeline/cadangan.cjs'), Y = require('../pipeline/yahoo.cjs');
+const wib = (s) => Date.parse(s + '+07:00'), KINI = wib('2026-12-28T11:00:00');
+const hal = ({ kode = 'BBCA.JK', p = '5,950', pc = '5,975', o = '5,950', r = '5,950 - 6,050', jam = '10:45:55', tgl = '28/12/2026' } = {}) => `<h2 class="a">BNK CENTRAL ASIA</h2><h2 class="b">${p}</h2><span>Last updated:&nbsp;${jam} WIB | ${tgl}&nbsp;| Data is</span><div type="chart" menutype="stocks" code="${kode}" title="x"></div>${[['PRICE PREV. CLOSE', pc], ['PRICE OPEN', o], ['PRICE DAY RANGE', r], ['52 - WEEK RANGE', '4,740 - 8,175']].map(([a, b]) => `<span class="t">${a}</span>\n <span class="u">\n ${b}  </span>`).join('')}<h2>999</h2>`;
+const riwayat = (hari, c, s = 'BBCA.JK') => ({ meta: { symbol: s, regularMarketTime: wib(hari.at(-1) + 'T16:14:00') / 1000, regularMarketPrice: c.at(-1) }, timestamp: hari.map((d) => wib(d + 'T09:00:00') / 1000), events: {}, indicators: { quote: [{ open: [...c], high: c.map((x) => x + 50), low: c.map((x) => x - 50), close: [...c], volume: c.map(() => 100) }] } });
+const H = ['2026-12-21', '2026-12-22', '2026-12-23'], x0 = C.urai(hal(), 'BBCA.JK', KINI), tutup = (r) => r.indicators.quote[0].close, tgl = (r) => r.timestamp.map((t) => new Date((t + 25200) * 1000).toISOString().slice(0, 10));
+
+test('halaman dibaca lengkap, dan ditolak bila saham atau angkanya tidak cocok', () => {
+  eq.deepEqual(x0, { p: 5950, pc: 5975, o: 5950, h: 6050, l: 5950, t: wib('2026-12-28T10:45:55') / 1000, hari: '2026-12-28' });
+  eq.equal(C.urai(hal({ kode: '.JKSE', p: '5,189.205', pc: '5,186.45', o: '5,197.614', r: '5,189.205 - 5,241.207' }), '.JKSE', KINI).p, 5189.205);
+  for (const [n, h] of [['saham lain', hal({ kode: 'BBRI.JK' })], ['last di luar rentang', hal({ p: '7,000' })], ['tanpa angka', hal({ p: 'N/A' })], ['nol', hal({ p: '0' })], ['jam di masa depan', hal({ jam: '15:00:00' })], ['tanpa jam', hal().replace('Last updated', 'x')], ['kosong', ''], ['bukan teks', null], ['rentang mustahil', hal({ r: '50 - 6,050', o: '50' })]]) eq.equal(C.urai(h, 'BBCA.JK', KINI), null, n);
+  const k = C.urai(hal({ p: '5,975', o: '0', r: '0 - 0' }), 'BBCA.JK', KINI); eq.equal(k.o, null); eq.equal(k.p, 5975);
+});
+test('harga cadangan ditempel sesudah riwayat hanya bila closing sebelumnya bertemu', () => {
+  const r = C.bekukan(riwayat(H, [5800, 5900, 5975]), KINI), z = C.sambung(r, x0); eq.equal(z.n, 1); eq.equal(z.cek, true); eq.deepEqual(tutup(z.r), [5800, 5900, 5975, 5950]); eq.equal(z.r.indicators.quote[0].volume.at(-1), 0); eq.equal(tutup(r).length, 3, 'simpanan tidak ikut berubah');
+  eq.deepEqual([C.sambung(C.bekukan(riwayat(H, [5800, 5900, 3000]), KINI), x0)].map((q) => [q.n, q.cek]), [[0, false]]); // aksi korporasi
+  eq.deepEqual([C.sambung(r, null)].map((q) => [q.n, q.cek]), [[0, false]]);
+  const sama = C.sambung(r, C.urai(hal({ tgl: '23/12/2026' }), 'BBCA.JK', KINI)); eq.deepEqual([sama.n, sama.cek], [0, true]); // bursa libur: simpanan sudah lengkap
+  const belum = C.sambung(r, C.urai(hal({ p: '5,975', o: '0', r: '0 - 0' }), 'BBCA.JK', KINI)); eq.deepEqual([belum.n, belum.cek], [0, true]);
+});
+test('hari yang terlewat diisi dari cadangan kemarin, dibetulkan dengan closing yang tertulis hari ini', () => {
+  const r = C.bekukan(riwayat(['2026-12-21', '2026-12-22'], [5800, 5900]), KINI);
+  const z = C.sambung(r, x0, [['2026-12-23', 5900, 5950, 5875, 5925, 0]]); eq.equal(z.n, 2); eq.deepEqual(tutup(z.r), [5800, 5900, 5975, 5950]); eq.equal(z.r.indicators.quote[0].high[2], 5975); eq.deepEqual(tgl(z.r).slice(-2), ['2026-12-23', '2026-12-28']);
+  eq.equal(C.sambung(r, x0, [['2026-12-23', 5900, 5950, 5875, 5925, 1]]).n, 0, 'closing pasti yang tidak bertemu berarti aksi korporasi');
+  eq.equal(C.sambung(r, x0, [['2026-12-23', 5000, 5000, 5000, 5000, 0]]).n, 0); eq.equal(C.sambung(r, x0).n, 0, 'hari terlewat tidak ditebak');
+});
+test('simpanan hanya memuat hari yang sudah selesai', () => {
+  const r = riwayat([...H, '2026-12-28'], [1, 2, 3, 4].map((x) => x * 100)); eq.equal(C.bekukan(r, KINI).timestamp.length, 3); eq.equal(C.bekukan(r, wib('2026-12-28T16:45:00')).timestamp.length, 4); eq.equal(C.bekukan(r, KINI).meta.regularMarketPrice, undefined);
+});
+test('Yahoo macet bila IHSG tertinggal lebih dari satu jam sesi; istirahat siang tidak dihitung', () => {
+  const x = (j, h = '2026-12-28') => ({ o: 1, hari: h, t: wib(`${h}T${j}:00`) / 1000 }), a = (s) => wib(s) / 1000;
+  eq.equal(C.macet(a('2026-12-28T10:20:00'), x('10:45')), false); eq.equal(C.macet(a('2026-12-28T09:20:00'), x('10:45')), true); eq.equal(C.macet(a('2026-12-23T16:00:00'), x('09:50')), false); eq.equal(C.macet(a('2026-12-23T16:00:00'), x('10:45')), true);
+  eq.equal(C.macet(a('2026-12-28T11:50:00'), x('13:45')), false); eq.equal(C.macet(a('2026-12-28T11:50:00'), x('15:00')), true); eq.equal(C.macet(a('2026-12-23T16:00:00'), x('16:00', '2026-12-23')), false); eq.equal(C.macet(a('2026-12-23T16:00:00'), null), false);
+});
+const penjaga = (cache, ambil, hal2, kini = KINI) => { const minta = []; return [C.buat({ cache, ambil, kini: () => kini, lihat: async (s) => { minta.push(s); return hal2[s] || null; } }), minta]; }, baru = () => fs.mkdtempSync(path.join(os.tmpdir(), 'cad-')), bungkus = (r) => ({ chart: { result: [r] } }), mati = async () => { throw new Error('mati'); };
+const IX = '^JKSE', ix = (hari, c) => riwayat(hari, c, IX), px = { p: 5200, pc: 5189, o: 5190, h: 5210, l: 5180, hari: '2026-12-28', t: wib('2026-12-28T10:45:00') / 1000 };
+test('Yahoo sehat: cadangan hanya ditanya sekali, jawaban Yahoo tidak disentuh', async () => {
+  const d = baru(), r = { [IX]: ix([...H, '2026-12-28'], [5000, 5100, 5189, 5199]), 'BBCA.JK': riwayat([...H, '2026-12-28'], [5800, 5900, 5975, 5950]) }; r[IX].meta.regularMarketTime = wib('2026-12-28T10:40:00') / 1000;
+  const [P, minta] = penjaga(d, async (s) => bungkus(r[s]), { [IX]: px }); await P.siap(); for (const s in r) eq.equal((await P.harian(s, s)).chart.result[0], r[s]); eq.deepEqual(minta, [IX]); eq.deepEqual(P.tempel, {}); eq.equal(P.macet, false); P.simpan();
+  // Jalan berikutnya Yahoo mati: riwayat dari simpanan, harga dari cadangan. Komoditas berhenti di closing terakhir
+  const [Q, m2] = penjaga(d, mati, { [IX]: px, 'BBCA.JK': x0 }); await Q.siap(); const j = await Q.harian('u', 'BBCA.JK'); await Q.harian('u', IX); eq.deepEqual(tutup(j.chart.result[0]), [5800, 5900, 5975, 5950]); eq.deepEqual(Q.tempel, { 'BBCA.JK': 1, [IX]: 1 }); eq.deepEqual(m2, [IX, 'BBCA.JK']); await eq.rejects(Q.harian('u', 'XXXX.JK'), /mati/); Q.simpan();
+  // Cadangan ikut mati: tidak ada yang disebut segar
+  const [R] = penjaga(d, mati, {}); await R.siap(); await R.harian('u', 'BBCA.JK'); await R.harian('u', IX); eq.equal(R.segar.size, 0); eq.equal(R.lama.size, 2);
+  // Besoknya masih mati: hari kemarin diambil dari catatan cadangan
+  const besok = { ...x0, hari: '2026-12-29', pc: 5960, p: 6000, o: 5975, h: 6000, l: 5950, t: wib('2026-12-29T10:45:00') / 1000 }, [T] = penjaga(d, mati, { [IX]: { ...px, hari: '2026-12-29' }, 'BBCA.JK': besok }, wib('2026-12-29T11:00:00')); await T.siap(); eq.deepEqual(tutup((await T.harian('u', 'BBCA.JK')).chart.result[0]), [5800, 5900, 5975, 5960, 6000]); eq.equal(T.tempel['BBCA.JK'], 2);
+  // Simpanan yang terlalu tua tidak dipakai
+  const [V] = penjaga(d, mati, { 'BBCA.JK': besok }, wib('2027-02-28T11:00:00')); await eq.rejects(V.harian('u', 'BBCA.JK'), /mati/);
+});
+test('Yahoo macet setengah hari: harga siangnya dibuang, diganti cadangan', async () => {
+  const r = { [IX]: ix([...H, '2026-12-28'], [5000, 5100, 5189, 5185]), 'BBCA.JK': riwayat([...H, '2026-12-28'], [5800, 5900, 5975, 5800]) }; r[IX].meta.regularMarketTime = wib('2026-12-28T09:15:00') / 1000;
+  const [P] = penjaga(baru(), async (s) => bungkus(r[s]), { [IX]: px, 'BBCA.JK': x0 }); await P.siap(); eq.equal(tutup((await P.harian(IX, IX)).chart.result[0]).at(-1), 5200); eq.equal(P.macet, true); eq.deepEqual(tutup((await P.harian('BBCA.JK', 'BBCA.JK')).chart.result[0]), [5800, 5900, 5975, 5950]);
+});
+test('bursa libur dan Yahoo mati: tidak ada permintaan per saham', async () => {
+  const d = baru(), r = { [IX]: ix(H, [5000, 5100, 5189]), 'BBCA.JK': riwayat(H, [5800, 5900, 5975]) }, lama = { ...px, hari: '2026-12-23', t: wib('2026-12-23T16:00:00') / 1000 }, k = wib('2026-12-25T11:00:00'), [P] = penjaga(d, async (s) => bungkus(r[s]), { [IX]: lama }, k); await P.siap(); for (const s in r) await P.harian(s, s); P.simpan();
+  const [Q, m] = penjaga(d, mati, { [IX]: lama }, k); await Q.siap(); for (const s in r) await Q.harian(s, s); eq.deepEqual(m, [IX]); eq.equal(Q.segar.size, 2); eq.deepEqual(Q.tempel, {});
+});
+test('pengambil berhenti sesudah delapan kegagalan, dan halaman yang berubah bentuk dianggap gagal', async () => {
+  let n = 0; const L = C.pengambil({ jeda: 0, kini: () => KINI, f: async () => { n++; return new Response('<html>halaman baru</html>'); } }); for (let i = 0; i < 12; i++) eq.equal(await L('BBCA.JK'), null); eq.equal(n, 8);
+  const M = C.pengambil({ jeda: 0, kini: () => KINI, f: async (u) => { eq.match(u, /quote\/\.JKSE$/); return new Response(hal({ kode: '.JKSE' })); } }); eq.equal((await M('^JKSE')).p, 5950);
+});
+test('percobaan ulang bergantian di dua alamat Yahoo; sumber lain tidak diubah', () => {
+  const u = 'https://query1.finance.yahoo.com/v8/x?a=query1'; eq.equal(Y.lain(u, 0), u); eq.equal(Y.lain(u, 1), 'https://query2.finance.yahoo.com/v8/x?a=query1'); eq.equal(Y.lain('https://query2.finance.yahoo.com/a', 1), 'https://query1.finance.yahoo.com/a'); eq.equal(Y.lain('https://news.google.com/rss', 1), 'https://news.google.com/rss');
+});
+test('sekring: Yahoo yang mati cepat ditinggal, dan langkah berikutnya hanya mencoba sekali', () => {
+  const t = path.join(baru(), 'mati'), jalan = (n, f) => execFileSync('node', ['-e', `let k=0;globalThis.setTimeout=((s)=>(f,ms)=>s(f,0))(setTimeout);globalThis.fetch=async()=>{k++;${f}};const Y=require(${JSON.stringify(path.join(__dirname, '../pipeline/yahoo.cjs'))});(async()=>{let g=0;for(let i=0;i<${n};i++)await Y.get('https://query1.finance.yahoo.com/a').catch(()=>g++);await Y.get('https://news.google.com/b').then(()=>0,()=>0);console.log(k,g,Y.mati())})()`], { env: { ...process.env, YAHOO_TANDA: t } }).toString().trim().split('\n').at(-1), buruk = "throw new TypeError('x')", baik = "return new Response('{}')";
+  eq.equal(jalan(10, buruk), '20 10 true'); eq.ok(fs.existsSync(t)); eq.equal(jalan(10, buruk), '5 10 true'); eq.equal(jalan(3, baik), '4 0 false'); eq.ok(!fs.existsSync(t));
+  fs.writeFileSync(t, String(Date.now() - 36e5)); eq.equal(jalan(2, "return new Response('',{status:404})"), '3 2 false');
+});

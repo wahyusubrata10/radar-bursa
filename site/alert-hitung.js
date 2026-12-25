@@ -23,7 +23,7 @@ const AH = (() => {
 
   /* ---------- deret dari riwayat harga. d: {t, c, vol, open}, tahan: [tanggal ex-date dan split] ---------- */
   const deret = (d, tahan = [], tk = typeof TK === 'undefined' ? null : TK) => {
-    const N = d.c.length - (d.open ? 1 : 0), potong = (a) => (a.length === N ? a : a.slice(0, N)), t = potong(d.t), c = potong(d.c), w = potong(d.vol), off = new Set(tahan.map(nomor)), m50 = tk.sma(c, 50), m200 = tk.sma(c, 200), bulat = (x, k) => (ada(x) ? Math.round(x * k) / k : NaN); // lilin hari berjalan tidak pernah ikut
+    const N = d.c.length - (+d.open || 0), potong = (a) => (a.length === N ? a : a.slice(0, N)), t = potong(d.t), c = potong(d.c), w = potong(d.vol), off = new Set(tahan.map(nomor)), m50 = tk.sma(c, 50), m200 = tk.sma(c, 200), bulat = (x, k) => (ada(x) ? Math.round(x * k) / k : NaN); // lilin hari berjalan tidak pernah ikut
     const r = tk.rsi(c).map((x) => bulat(x, 10)), v = [], b = [], atap = []; let s = 0; const antre = []; // antre: indeks calon tertinggi 55 hari, dari besar ke kecil
     for (let i = 0; i < N; i++) {
       v.push(i >= 20 && s > 0 ? bulat(w[i] / (s / 20), 100) : NaN); s += w[i]; if (i >= 20) s -= w[i - 20];

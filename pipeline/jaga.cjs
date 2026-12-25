@@ -36,6 +36,7 @@ exports.betulkanSimpanan = (m) => { for (const s in m || {}) if (s.endsWith('.JK
 // Lilin hari ini baru sah sesudah bursa tutup. Sebelum itu dibuang, supaya tidak ada angka setengah hari yang disebut "penutupan"
 const ZONA = { id: 'Asia/Jakarta', us: 'America/New_York' }, TUTUP = 16 * 60 + 30;
 const setempat = (ms, pasar) => { const p = Object.fromEntries(new Intl.DateTimeFormat('en-CA', { timeZone: ZONA[pasar], year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', weekday: 'short', hourCycle: 'h23' }).formatToParts(new Date(ms)).map((x) => [x.type, x.value])); return { tgl: `${p.year}-${p.month}-${p.day}`, menit: +p.hour * 60 + +p.minute, kerja: !/Sat|Sun/.test(p.weekday) }; };
+exports.setempat = setempat;
 exports.potongHariIni = (x, pasar = 'id', kini = Date.now()) => { const s = setempat(kini, pasar); if (!Array.isArray(x.t) || s.menit >= TUTUP) return x; let n = x.t.length; while (n && setempat(x.t[n - 1] * 1000, pasar).tgl >= s.tgl) n--; if (n === x.t.length) return x; const o = { ...x }; for (const k of ['t', 'o', 'h', 'l', 'c', 'v']) if (Array.isArray(x[k])) o[k] = x[k].slice(0, n); return o; };
 // Simpanan harian: diambil lagi sesudah 18 jam, atau begitu bursa tutup di hari kerja
 exports.segar = (at, pasar = 'id', kini = Date.now()) => { if (!(kini - at < 18 * 36e5)) return false; const s = setempat(kini, pasar); return !(s.kerja && s.menit >= TUTUP && at < kini - (s.menit - TUTUP) * 6e4); };

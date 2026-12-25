@@ -4,7 +4,7 @@ Aplikasi HP untuk membantu memilih saham Indonesia dan Amerika dengan istilah pa
 
 ## Cara kerja
 
-1. GitHub Actions mengambil harga dari Yahoo Finance pada jam bursa.
+1. GitHub Actions mengambil harga dari Yahoo Finance pada jam bursa. Kalau Yahoo mati atau macet, harga BEI diambil dari CNBC Indonesia (`pipeline/cadangan.cjs`).
 2. `engine/` menghitung analisisnya, `pipeline/plain.cjs` menulisnya dengan istilah pasar dan keterangan singkat.
 3. Hasilnya diterbitkan ke GitHub Pages bersama tampilan di `site/`.
 
@@ -90,7 +90,7 @@ HP membuat kunci pengirimnya sendiri di Pengaturan, bagian Alert. Kode aktivasin
 
 - Harga bisa terlambat sekitar 10 menit, dan jadwal GitHub kadang mundur.
 - Jadwal bawaan GitHub tidak bisa diandalkan, jadi `jaga.yml` (`pipeline/jadwal.cjs`) berantai di hari bursa (05.00 WIB sampai data penutupan masuk) dan memicu `update.yml` tiap 25 menit, plus satu kali sesudah closing BEI dan AS. Tiap giliran paling lama sekitar 10 menit di runner kecil; di luar jam itu langsung selesai. Kalau data tetap telat satu jam sesi atau lebih, aplikasi menulis "Telat" di kepala dan di kartu stop loss.
-- Yahoo Finance tidak punya layanan resmi untuk pemakaian seperti ini, jadi sumbernya bisa berubah sewaktu-waktu. Kalau gagal, data lama tetap tampil beserta tanggalnya.
+- Yahoo Finance tidak punya layanan resmi untuk pemakaian seperti ini, jadi sumbernya bisa berubah sewaktu-waktu. Kalau gagal, riwayat simpanan (`.cache/harian.json`) disambung dengan harga hari itu dari halaman saham CNBC Indonesia. Volumenya tidak ada, jadi skor dan plan tetap dari closing terakhir yang lengkap, dan tidak ada saham "Lolos kriteria" bila sudah lebih dari satu sesi. Saham AS dan komoditas memakai closing terakhir. Kalau dua-duanya gagal, situs lama tetap tayang dan aplikasi menulis "Telat".
 - Saham yang sudah hilang dari bursa tidak ada di data, jadi hasil uji masa lalu sedikit terlalu bagus.
 - Kalender libur bursa ditulis di `site/app.js` (`LIBUR`), dan jadwal The Fed di `site/cek-hitung.js` (`FED`), sampai akhir 2027. Perbarui tiap akhir tahun.
 - Nilai saham dihitung dengan rumus dari data masa lalu, bukan jaminan.

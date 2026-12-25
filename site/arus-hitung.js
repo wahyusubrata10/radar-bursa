@@ -13,7 +13,7 @@ const ARUS = (() => {
   /* d: {t: [hari], h, l, c, vol, q: pembagi harga, open: 1 bila lilin terakhir belum selesai}, dv: [[tanggal ex-date, dividen per lembar]].
      Hasil per hari: v nilai transaksi, a tekanan x nilai, f money flow 20 hari, i intensity, p return 20 hari termasuk dividen (persen) */
   function deret(d, dv = []) {
-    d = urai(d); const n = d.c.length - (d.open ? 1 : 0), q = d.q || 1, t = d.t.slice(0, n), c = [], v = [], a = [], f = [], it = [], p = [], bagi = new Array(n).fill(0);
+    d = urai(d); const n = d.c.length - (+d.open || 0), q = d.q || 1, t = d.t.slice(0, n), c = [], v = [], a = [], f = [], it = [], p = [], bagi = new Array(n).fill(0);
     // Ex-date di hari tanpa transaksi berlaku di hari bursa berikutnya
     for (const [w, x] of dv || []) { const h = hariKe(w); if (!(x > 0) || h <= t[0] || h > t[n - 1]) continue; bagi[t.findIndex((y) => y >= h)] += x; }
     let sa = 0, sv = 0, sn = 0;
