@@ -15,7 +15,7 @@ const rtg = (a, b) => (a === b ? num(a) : `${num(a)}–${num(b)}`);
 const big = (x) => { const a = Math.abs(x); return a >= 1e12 ? `Rp${(a >= 1e14 ? F0 : F1).format(x / 1e12)} triliun` : a >= 1e9 ? `Rp${F1.format(x / 1e9)} miliar` : a >= 1e6 ? `Rp${F1.format(x / 1e6)} juta` : rp(x); };
 const pct = (x, d = 1) => (x == null ? '–' : (Math.abs(x) < (d ? 0.05 : 0.5) ? '' : x > 0 ? '+' : '−') + (d ? F1 : F0).format(Math.abs(x)) + '%');
 const cls = (x) => (x == null || Math.abs(x) < 0.05 ? 'fl' : x > 0 ? 'up' : 'dn');
-const day = (s) => new Date(s + 'T00:00:00Z').toLocaleDateString('id-ID', { day: 'numeric', month: 'short', timeZone: 'UTC' });
+const day = (s) => { const t = Date.parse(s + 'T00:00:00Z'); return new Date(t).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', ...(Date.now() - t > 300 * 864e5 ? { year: 'numeric' } : {}), timeZone: 'UTC' }); }; // lebih dari 300 hari lalu: dengan tahun
 const wib = () => new Date(Date.now() + 7 * 36e5).toISOString().slice(0, 10), hari = (d) => (d === wib() ? 'hari ini' : day(d));
 // Jam hanya ditulis bila datanya dari hari bursa yang sama; sebelum bursa buka, yang tampil harga penutupan kemarin
 // jalan: jam harga cadangan yang belum closing. Selama terisi, tidak ada yang boleh disebut closing

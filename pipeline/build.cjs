@@ -120,9 +120,10 @@ async function market(mk) {
   }, D.settings.concurrency);
   const good = rows.filter((x) => x && !x.error && x.cd.c.length > 120); const failed = uni.filter((u) => !good.some((g) => g.sym === u.sym)).map((u) => u.sym);
   log(`${mk}: ${good.length}/${uni.length} saham${failed.length ? ', gagal ' + failed.join(' ') : ''}`);
-  if (good.length < uni.length * 0.7) throw new Error(`Data ${mk} terlalu sedikit (${good.length}/${uni.length})`);
+  // Cukup tidaknya data diukur dari saham acuan saja: emiten tambahan yang gagal diambil tidak boleh menahan penerbitan
+  const inti = uni.filter((u) => us || !TB.has(u.sym)).length, dapat = good.filter((x) => !x.tb); if (dapat.length < inti * 0.7) throw new Error(`Data ${mk} terlalu sedikit (${dapat.length}/${inti})`);
   // Harga lama tidak boleh terbit dengan jam baru. Kalau dua sumber sama-sama tidak menjawab, situs yang sekarang dibiarkan tayang dan HP menulis "Telat"
-  if (!us && !DEMO) { const g = good.filter((x) => SUMBER.segar.has(JK(x.sym))).length, n = good.filter((x) => x.sb).length; log(`sumber harga: ${n} memakai harga cadangan, ${g - n} lengkap, ${good.length - g} tidak terbaru${SUMBER.macet ? '; Yahoo macet' : ''}`); if (!SUMBER.segar.has('^JKSE') || g < uni.length * 0.7) throw new Error('harga BEI terbaru tidak didapat dari dua sumber'); }
+  if (!us && !DEMO) { const g = good.filter((x) => SUMBER.segar.has(JK(x.sym))).length, n = good.filter((x) => x.sb).length; log(`sumber harga: ${n} memakai harga cadangan, ${g - n} lengkap, ${good.length - g} tidak terbaru${SUMBER.macet ? '; Yahoo macet' : ''}`); if (!SUMBER.segar.has('^JKSE') || dapat.filter((x) => SUMBER.segar.has(JK(x.sym))).length < inti * 0.7) throw new Error('harga BEI terbaru tidak didapat dari dua sumber'); }
   const fund = await fundamentals(good, us); for (const g of good) g.fund = fund(g.sym);
   const keep = { tick: A.tick, limits: A.limits, RK: RB.RK, Mdata: M.data };
   if (us) { A.tick = () => 1; A.limits = () => null; RB.RK = null; M.data = null; } else { M.data = null; }

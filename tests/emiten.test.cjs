@@ -36,3 +36,18 @@ test('riwayat pendek dari sumber digabung dengan simpanan, kecuali tidak bersamb
 });
 test('Papan Akselerasi memakai batas 10%', () => { const x = R.simpan(deret(30, { c: (i) => (i === 29 ? 220 : 200) }), KINI); eq.equal(R.baris('PACK', x, E, null, '2026-02-13', {}).ar, 1); eq.equal(R.baris('AAAA', x, E, null, '2026-02-13', {}).ar, 0); });
 test('kode di luar bentuk yang sah tidak pernah menjadi alamat permintaan', () => { const d = fs.mkdtempSync(path.join(require('os').tmpdir(), 'sm-')); fs.writeFileSync(path.join(d, 'semesta.json'), JSON.stringify({ d: ['FUTR', '../x', 'BBCA', 'abcd'] })); eq.deepEqual(SM.tambahan(d, inti).map((x) => x.s), ['FUTR']); fs.rmSync(d, { recursive: true }); });
+test('riwayat hanya diambil sekali per closing, bukan setiap jalan di jam bursa', () => {
+  const W = (s) => Date.parse(s + '+07:00'), t = (s) => W(s) / 1000, h = (at, lilin) => ({ at: W(at), cd: { t: [t(lilin + 'T09:00:00')] } }), c = (hari, kini) => R.closing(hari, W(kini));
+  eq.equal(c('2026-12-28', '2026-12-28T10:00:00').hari, '2026-12-25'); eq.equal(c('2026-12-28', '2026-12-28T16:26:00').hari, '2026-12-25'); eq.equal(c('2026-12-28', '2026-12-28T16:31:00').hari, '2026-12-28'); eq.equal(c('2026-12-23', '2026-12-25T23:00:00').hari, '2026-12-23');
+  const b = (x, hari, kini) => R.basi(x, c(hari, kini), W(kini)); // simpanan sesudah closing Rabu 23, Senin pagi: diambil sekali karena Jumat libur, lalu tidak lagi
+  eq.equal(b(undefined, '2026-12-28', '2026-12-28T10:00:00'), true); eq.equal(b(h('2026-12-28T10:00:00', '2026-12-23'), '2026-12-28', '2026-12-28T10:25:00'), false); eq.equal(b(h('2026-12-28T10:00:00', '2026-12-23'), '2026-12-28', '2026-12-28T16:26:00'), false);
+  eq.equal(b(h('2026-12-28T10:00:00', '2026-12-23'), '2026-12-28', '2026-12-28T16:40:00'), true); // sesudah closing: ambil
+  eq.equal(b(h('2026-12-28T16:35:00', '2026-12-23'), '2026-12-28', '2026-12-28T17:20:00'), true); eq.equal(b(h('2026-12-28T16:35:00', '2026-12-28'), '2026-12-28', '2026-12-28T17:20:00'), false); eq.equal(b(h('2026-12-28T20:40:00', '2026-12-23'), '2026-12-28', '2026-12-28T22:00:00'), false);
+});
+test('anggota lama yang datanya gagal diambil dipertahankan, dan jumlah tambahan dibatasi', () => {
+  const b = { v: 2e9, v60: 1e9, tx: 20, n: 300, diam: 0 }; eq.deepEqual(SM.pilih({ AAAA: b }, ['ZZZZ', 'BBCA'], ['BBCA']), ['AAAA', 'ZZZZ']);
+  const banyak = Object.fromEntries(Array.from({ length: 400 }, (_, i) => ['A' + String.fromCharCode(65 + (i % 26), 65 + ((i / 26) | 0), 65), { ...b, v: 2e9 + i }])); eq.equal(SM.pilih(banyak, [], []).length, SM.MAKS);
+});
+test('kode BEI yang sama dengan saham AS memakai akhiran .JK dan kembali ke simbol Yahoo yang benar', () => {
+  eq.equal(SM.kode('COIN.JK'), 'COIN.JK'); eq.equal(SM.kode('BBCA.JK'), 'BBCA'); eq.equal(SM.jk('COIN.JK'), 'COIN.JK'); eq.equal(SM.jk('BBCA'), 'BBCA.JK'); eq.ok(SM.DAFTAR['COIN.JK'] && !SM.DAFTAR.COIN);
+});

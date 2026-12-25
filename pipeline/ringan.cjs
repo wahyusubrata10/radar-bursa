@@ -30,8 +30,10 @@ exports.baris = (s, x, e, h, hari, f) => {
   if (n > 15) { const td = { ...cd, vol: cd.v }, tr = TK.deret(td), i = n - 1, j = (a) => (a && ok(a[i]) ? r2((cd.c[i] / a[i] - 1) * 100) : null); o.x = { m3: bal(63), ri: r2(tr.rsi[i]), d5: j(tr.m50), d2: j(tr.m200) }; if (!tr.m50[i]) delete o.x.d5; if (!tr.m200[i]) delete o.x.d2; const at = I.atr(cd.h, cd.l, cd.c, 14)[i]; if (at > 0) o.x.at = r2((at / cd.c[i]) * 100); const vh = RS.volHarian(cd.c); if (vh != null) o.rk = [Math.round(vh * 1e5) / 1e5, null]; } else o.x = {};
   return o; };
 exports.rasio = (raw, p, usd, dv) => { const v = raw && F.derive(raw, { price: p, fx: raw.cur === 'IDR' ? 1 : raw.cur === 'USD' ? usd : NaN }); if (!v) return {}; const sejak = new Date(Date.now() - 365 * HARI).toISOString().slice(0, 10); v.divYield = dv ? (tanpaDobel(dv.filter((x) => x[0] >= sejak)).reduce((a, x) => a + x[1], 0) / p) * 100 : NaN; const G = {}; for (const [k, a] of [['pe', 'pe'], ['pb', 'pb'], ['roe', 'roe'], ['der', 'der'], ['div', 'divYield'], ['rev', 'revGrowth'], ['eps', 'epsGrowth'], ['nm', 'netMargin'], ['mc', 'marketCap']]) if (ok(v[a])) G[k] = k === 'mc' ? Math.round(v[a]) : r2(v[a]); return G; };
-// Kapan closing terakhir selesai (16.20 WIB hari itu), supaya riwayat hanya diambil sekali per hari bursa
-exports.tutup = (hari) => Date.parse(hari + 'T09:20:00Z');
+// Closing terakhir yang sudah lewat, supaya riwayat hanya diambil sekali per hari bursa. Selama jam bursa itu berarti hari kerja sebelumnya. 16.30 WIB, sama dengan jaga.potongHariIni; lebih awal dari itu lilin hari ini dibuang
+exports.closing = (hari, kini) => { const t = (d) => Date.parse(d + 'T09:30:00Z'); let d = hari; while (t(d) > kini || [0, 6].includes(new Date(d + 'T00:00:00Z').getUTCDay())) d = new Date(Date.parse(d) - HARI).toISOString().slice(0, 10); return { hari: d, t: t(d) }; };
+// Perlu diambil lagi: belum pernah sejak closing itu, atau sudah tetapi lilin hari itu belum ada di sumbernya (dicoba lagi paling cepat 40 menit, sampai 4 jam sesudah closing)
+exports.basi = (h, C, kini) => !h || h.at < C.t || (h.at < C.t + 4 * 36e5 && kini - h.at > 24e5 && h.cd.t.length > 0 && dayOf(h.cd.t.at(-1), WIB) < C.hari);
 
 async function main() {
   const arg = (k, d) => { const i = process.argv.indexOf(k); return i < 0 ? d : process.argv[i + 1]; }, OUT = path.resolve(arg('--out', path.join(__dirname, '..', 'site/data'))), CACHE = process.env.YH_CACHE || path.join(__dirname, '..', '.cache'), mulai = Date.now(), BATAS = mulai + +arg('--batas', 110) * 1000;
@@ -39,12 +41,12 @@ async function main() {
   const L = JSON.parse(fs.readFileSync(path.join(OUT, 'latest.json'), 'utf8')); if (L.demo) return console.log('ringan: data contoh, dilewati');
   const { get } = require('./yahoo.cjs'), hari = L.id.day, penuh = new Set(L.stocks.filter((s) => s.mk === 'id').map((s) => s.s)), inti = D.BASE_UNIVERSE.map((u) => u.sym);
   // Daftar emiten dan harga terbarunya: satu permintaan. Kata kedua hanya untuk emiten yang namanya tanpa Tbk, sekali sehari
-  const dulu = baca('daftar.json') || { at: 0, d: {} }; let kini = {}, segar = false;
+  const simpanan = baca('daftar.json'), dulu = { at: +simpanan?.at || 0, d: simpanan?.d || {} }; let kini = {}, segar = false;
   try { kini = SM.cari(await get('https://query1.finance.yahoo.com/v1/finance/lookup?query=Tbk&type=equity&count=1000&start=0')); segar = Object.keys(kini).length > 500; if (segar && !(mulai - dulu.at < 20 * 36e5)) { try { kini = { ...SM.cari(await get('https://query1.finance.yahoo.com/v1/finance/lookup?query=PT&type=equity&count=1000&start=0')), ...kini }; dulu.at = mulai; } catch (e) {} } } catch (e) { console.log('ringan: daftar emiten gagal:', e.message); }
   if (segar) for (const s in kini) dulu.d[s] = { n: kini[s].n, sek: kini[s].sek, lihat: mulai }; tulis('daftar.json', dulu);
   const E = {}; for (const s of new Set([...Object.keys(SM.DAFTAR), ...Object.keys(dulu.d)])) if (!penuh.has(s)) { const a = SM.DAFTAR[s], b = dulu.d[s]; E[s] = a ? { n: a.n, k: a.k, sek: a.sek } : { n: b.n, k: '', sek: b.sek }; }
   // Riwayat: yang belum punya didahulukan, lalu yang belum memuat closing terakhir, dari yang simpanannya paling tua
-  const H = baca('ringan.json') || {}, batas = Math.min(exports.tutup(hari), mulai), ambil = Object.keys(E).filter((s) => !H[s] || H[s].at < batas).sort((a, b) => (H[a]?.at || 0) - (H[b]?.at || 0)); let dapat = 0, gagal = 0, run = 0;
+  const H = baca('ringan.json') || {}, C = exports.closing(hari, mulai), ambil = Object.keys(E).filter((s) => exports.basi(H[s], C, mulai)).sort((a, b) => (H[a]?.at || 0) - (H[b]?.at || 0)); let dapat = 0, gagal = 0, run = 0;
   await D.pool(ambil, async (s) => { if (run >= 6 || Date.now() > BATAS) return; try { const r = (await get(`https://query1.finance.yahoo.com/v8/finance/chart/${JK(s)}?range=2y&interval=1d&events=div%2Csplit`)).chart.result[0]; H[s] = exports.gabung(H[s], exports.simpan(r, Date.now())); dapat++; run = 0; } catch (e) { gagal++; if (e.status === 404) { if (!H[s]) H[s] = { at: Date.now(), cd: { t: [], o: [], h: [], l: [], c: [], v: [] }, dv: [], sp: [] }; } else run++; } }, 4);
   tulis('ringan.json', H);
   // Laporan keuangan dicicil: paling banyak 60 emiten sekali jalan, diulang tiap dua minggu
@@ -54,7 +56,7 @@ async function main() {
   const l = [], stat = {}; fs.mkdirSync(path.join(OUT, 's'), { recursive: true });
   for (const s in E) { const x = H[s]; if (!x || !x.cd.c.length) continue; try { const b = exports.baris(s, x, E[s], kini[s], hari, FU[s] && exports.rasio(FU[s].v, x.cd.c.at(-1), L.usd, x.dv)); const h = lilin({ sym: s, cd: x.cd }, 'id'); fs.writeFileSync(path.join(OUT, 's', s + '.json'), JSON.stringify(h)); l.push(b); stat[s] = exports.likuid(x.cd); } catch (e) { console.log('ringan:', s, e.message); } }
   for (const s of L.stocks) if (s.mk === 'id') stat[s.s] = { v: s.val, v60: s.val, tx: 20, n: 999, diam: s.old ? 9 : 0 };
-  const lama = baca('semesta.json') || { d: SM.awal(inti) }, baru = l.length > 300 ? SM.pilih(stat, [...lama.d, ...penuh], inti) : lama.d; tulis('semesta.json', { at: mulai, d: baru });
+  const sm = baca('semesta.json'), lama = { d: Array.isArray(sm?.d) ? sm.d : SM.awal(inti) }, calon = SM.pilih(stat, [...lama.d, ...penuh], inti), baru = l.length > 300 && calon.length >= lama.d.length / 2 ? calon : lama.d; // daftar yang mendadak susut separuh berarti datanya yang bermasalah tulis('semesta.json', { at: mulai, d: baru });
   l.sort((a, b) => b.val - a.val); fs.writeFileSync(path.join(OUT, 'lain.json'), JSON.stringify({ v: 1, at: mulai, d: l }));
   const A0 = new Set(lama.d), B0 = new Set(baru); console.log(`ringan: ${l.length}/${Object.keys(E).length} emiten, riwayat ${dapat} diambil ${gagal} gagal sisa ${Math.max(0, ambil.length - dapat - gagal)}, laporan ${lp}, dianalisis penuh berikutnya ${inti.length}+${baru.length} (masuk: ${baru.filter((s) => !A0.has(s)).join(' ') || '-'}; keluar: ${lama.d.filter((s) => !B0.has(s)).join(' ') || '-'}), ${((Date.now() - mulai) / 1000).toFixed(0)} detik`);
 }
