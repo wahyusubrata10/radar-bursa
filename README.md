@@ -30,6 +30,14 @@ Setiap perubahan di `main` membuat tanda versi baru. Aplikasi yang sudah terpasa
 - Estimasi 12 bulan ke depan mengulang ex-date 12 bulan terakhir, setelah pajak 10%. Dividen tahun lalu yang ex-date-nya maju tahun ini tidak dihitung dua kali.
 - Analisis ex-date butuh minimal empat ex-date. Membeli di cum-date demi dividen secara historis kalah dari saham lain, dan itu ditulis di layarnya.
 
+## Seasonality
+
+`pipeline/musim.cjs` menulis return per bulan sampai 20 tahun ke `data/m/<KODE>.json`, diunduh HP hanya saat lembarnya dibuka. Harga bulanan diminta ke Yahoo sekali sebulan, lima tahun terakhir memakai simpanan harga harian. Bulan berjalan tidak masuk statistik. Tiap pembaruan menguji apakah bulan terbaik di paruh pertama tetap unggul di paruh kedua, dan hasilnya ditulis di lembar.
+
+## Market movers
+
+Menu Pasar, bagian Movers. Kontributor IHSG adalah estimasi dari market cap penuh, sedangkan IHSG memakai free float, jadi jumlahnya ditampilkan di samping perubahan IHSG yang sebenarnya. Nilai transaksi dan status ARA/ARB dihitung `pipeline/movers.cjs` dengan aturan `engine/analysis.js`.
+
 ## Alert teknikal
 
 Syarat (breakout 55 hari, RVOL, RSI 14, tembus MA50/MA200) dinilai dari closing, saat menyeberang, satu kali per kejadian. `pipeline/alert.cjs` menyisipkan status 6 closing terakhir semua saham ke `latest.json`; HP dan `site/sw.js` mencocokkannya sendiri dengan `site/alert-hitung.js`, rumus yang sama dengan grafik riwayat pemicu di layar. Hari ex-date, stock split, dan hari tanpa transaksi tidak memicu.
