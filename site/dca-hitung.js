@@ -3,7 +3,7 @@
    Berkas harga sudah dibagi menurut split sesudahnya, jadi dikalikan kembali lebih dulu. */
 'use strict';
 const DCAH = ((ASLI) => {
-  const HARI = 864e5, LOT = 100, DIV_IHSG = .03, PAJAK = .1, NET_IHSG = DIV_IHSG * (1 - PAJAK); // dividen IHSG: asumsi 3% per tahun, dibelikan ulang sesudah pajak 10%
+  const HARI = 864e5, LOT = 100, DIV_IHSG = .035, PAJAK = .1, NET_IHSG = DIV_IHSG * (1 - PAJAK); // dividen IHSG: asumsi 3,5% per tahun (saham BEI di aplikasi 3,3 sampai 4,3% pada 2023 sampai 2026), dibelikan ulang sesudah pajak 10%
   const ke = (t) => Math.floor(Date.parse(t) / HARI), tgl = (d) => new Date(d * HARI).toISOString().slice(0, 10), bulanKe = (d) => { const x = new Date(d * HARI); return x.getUTCFullYear() * 12 + x.getUTCMonth(); }, awalBulan = (b) => Date.UTC(Math.floor(b / 12), b % 12, 1) / HARI;
   const tik = (p) => (p < 200 ? 1 : p < 500 ? 2 : p < 2000 ? 5 : p < 5000 ? 10 : 25);
   const cari = (t, h) => { let a = 0, b = t.length - 1, k = -1; while (a <= b) { const m = (a + b) >> 1; if (t[m] <= h) { k = m; a = m + 1; } else b = m - 1; } return k; }; // hari terakhir pada atau sebelum h

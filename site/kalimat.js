@@ -274,6 +274,7 @@ if (typeof document !== 'undefined') (() => {
     const g = R.longgar; el.innerHTML = `<div class="kosong"><b>${p.length ? 'Tidak ada saham yang memenuhi semua kriteria' : R.abai.some((x) => x.q) ? 'Belum bisa dicari' : 'Tidak ditemukan'}</b>${g ? `Hasil terdekat: tanpa "${esc(g.t)}".` : p.length ? 'Ubah kriteria.' : 'Coba kode seperti BBCA, nama emiten, atau contoh di bawah.'}</div>${g ? `<div style="padding:.6rem var(--tepi)"><button class="pil emas lebar" data-lepaskata="${g.i}">Lepas "${esc(g.t)}", dapat ${g.n} saham</button></div>` : ''}${p.length ? '' : `<div style="padding-inline:var(--tepi)">${contoh()}</div>`}`; return true;
   };
   const isiKotak = (t) => { ketuk = false; $('#q').value = ui.q = t; $('#q').blur(); $('#v-cari').scrollTop = 0; listStocks(); };
+  ACT.hapuskueri = () => { buzz(5); isiKotak(''); };
   document.addEventListener('focusin', (e) => { if (e.target.id !== 'q' || ui.q.trim() || !DATA) return; ketuk = true; listStocks(); });
   document.addEventListener('focusout', (e) => { if (e.target.id === 'q' && ketuk) { ketuk = false; if (!ui.q.trim()) listStocks(); } });
   document.addEventListener('mousedown', (e) => { if (e.target.closest('#paham [data-kalimat]')) e.preventDefault(); }); // kotak jangan lepas dulu, supaya contohnya tidak hilang sebelum ketukannya selesai

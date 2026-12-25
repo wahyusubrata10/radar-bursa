@@ -42,10 +42,10 @@ test('suspensi: setoran tetap masuk kas, dibelikan saat sahamnya diperdagangkan 
   assert.equal(D.saham(D.siap(berkas(HARGA, [1, 1, 0, 1, 1, 1, 1]), null, IH), 0, 2, 5e5).beli, 2, 'hari pertama tanpa transaksi: beli di hari berikutnya');
 });
 test('setoran di bawah harga 1 lot menunggu sampai cukup', () => { const x = D.saham(D.siap(berkas(HARGA), null, IH), 0, 3, 6e4); assert.equal(x.beli, 1); assert.equal(x.q, 200); assert.equal(x.kas, 180000 - 160240); });
-test('IHSG memakai asumsi dividen 3% dipotong pajak 10%, deposito 3% net per tahun', () => {
-  const t = ['2024-01-02', '2024-01-31', '2024-12-31', '2025-01-01'], ih = [[t[0], 1000], [t[1], 1000], [t[2], 1100], [t[3], 1100]], d = D.siap(null, null, ih); assert.equal(D.NET_IHSG, .027); const x = D.hitung(d, 0, 13, 1e6);
+test('IHSG memakai asumsi dividen 3,5% dipotong pajak 10%, deposito 3% net per tahun', () => {
+  const t = ['2024-01-02', '2024-01-31', '2024-12-31', '2025-01-01'], ih = [[t[0], 1000], [t[1], 1000], [t[2], 1100], [t[3], 1100]], d = D.siap(null, null, ih); assert.ok(Math.abs(D.NET_IHSG - .0315) < 1e-12); const x = D.hitung(d, 0, 13, 1e6);
   // 366 hari dari 2 Jan 2024 sampai 1 Jan 2025 = 365 hari sesudah hari pertama
-  assert.equal(D.ke(t[3]) - D.ke(t[0]), 365); assert.equal(D.hitung(d, 0, 1, 1e6).deposito, Math.round(1e6 * 1.03 ** (29 / 365))); assert.equal(x.sekali, Math.round(13e6 * 1.1 * 1.027)); assert.equal(D.hitung(d, 0, 1, 1e6).ihsg, null, 'IHSG tidak dibandingkan dengan dirinya sendiri');
+  assert.equal(D.ke(t[3]) - D.ke(t[0]), 365); assert.equal(D.hitung(d, 0, 1, 1e6).deposito, Math.round(1e6 * 1.03 ** (29 / 365))); assert.equal(x.sekali, Math.round(13e6 * 1.1 * 1.0315)); assert.equal(D.hitung(d, 0, 1, 1e6).ihsg, null, 'IHSG tidak dibandingkan dengan dirinya sendiri');
 });
 test('bulan mulai: bulan yang riwayatnya tidak utuh dilewati, dan jumlah periodenya benar', () => {
   assert.equal(D.bulanSah([D.ke('2024-01-15'), D.ke('2024-05-02')]).length, 4); assert.equal(D.bulanSah([D.ke('2024-01-03'), D.ke('2024-05-02')]).length, 5);

@@ -9,14 +9,14 @@ const JANGKA = exports.JANGKA = 1096, CAKUP = .95, TUA = 560;
 
 /* Laba 12 bulan: laporan tahunan, angka trailing, lalu jumlah empat kuartal yang benar-benar berurutan. Tiap tanggal buku dipakai sekali.
    Hasil [[hari berlaku, tanggal buku, nilai]] menurut tanggal buku */
-exports.laba12 = (d, k) => {
+exports.laba12 = (d, k, am) => {
   const m = new Map(), q = d['quarterly' + k] || [], isi = (t, jeda, x) => { if (!m.has(t)) m.set(t, [ke(t) + jeda, t, x]); };
-  for (const [t, x] of d['annual' + k] || []) isi(t, LAG.annual, x); for (const [t, x] of d['trailing' + k] || []) isi(t, LAG.trailing, x);
+  for (const [t, x] of d['annual' + k] || []) isi(t, am ? LAG.quarterly : LAG.annual, x); for (const [t, x] of d['trailing' + k] || []) isi(t, LAG.trailing, x);
   for (let i = 3; i < q.length; i++) { const a = q.slice(i - 3, i + 1), rapat = a.every((x, j) => !j || Math.abs(ke(x[0]) - ke(a[j - 1][0]) - 91) < 12); if (rapat) isi(q[i][0], LAG.quarterly, a.reduce((s, x) => s + x[1], 0)); }
   return [...m.values()].sort((a, b) => (a[1] < b[1] ? -1 : 1));
 };
 // Pos neraca (ekuitas, jumlah saham): tahunan didahulukan kalau tanggalnya sama
-exports.neraca = (d, k) => { const m = new Map(); for (const p of ['annual', 'quarterly']) for (const [t, x] of d[p + k] || []) if (!m.has(t)) m.set(t, [ke(t) + LAG[p], t, x]); return [...m.values()].sort((a, b) => (a[1] < b[1] ? -1 : 1)); };
+exports.neraca = (d, k, am) => { const m = new Map(); for (const p of ['annual', 'quarterly']) for (const [t, x] of d[p + k] || []) if (!m.has(t)) m.set(t, [ke(t) + LAG[am ? 'quarterly' : p], t, x]); return [...m.values()].sort((a, b) => (a[1] < b[1] ? -1 : 1)); };
 
 /* Nilai per lembar yang diketahui publik, berubah hanya pada hari berlakunya: [[hari, tanggal buku, nilai per lembar]].
    Laporan paling akhir yang sudah ada di sumber berarti sudah terbit, jadi berlaku paling lambat hari ini (kini) */
@@ -33,7 +33,7 @@ exports.pita = (l, n, kosong) => {
 /* o: { s, raw: laporan mentah, t: [hari], c: [harga penutupan apa adanya], kal: [hari bursa], fx: null atau (hari) => kurs, kali: pengali lembar (split sesudah laporan terakhir), terbit: hari saham baru terbit atau 0 } */
 exports.susun = (o) => {
   const { raw, t, c } = o, d = (raw && raw.d) || {}, akhir = t.at(-1), dari = akhir - JANGKA, kal = o.kal.filter((h) => h >= dari && h <= akhir), dasar = { v: 1, s: o.s, h: tgl(akhir) }, gagal = (x) => ({ ...dasar, pe: { x }, pb: { x } });
-  const NI = d.annualNetIncomeCommonStockholders ? 'NetIncomeCommonStockholders' : 'NetIncome', L = exports.laba12(d, NI), B = exports.neraca(d, 'StockholdersEquity'), S = exports.neraca(d, 'OrdinarySharesNumber');
+  const NI = d.annualNetIncomeCommonStockholders ? 'NetIncomeCommonStockholders' : 'NetIncome', L = exports.laba12(d, NI, o.am), B = exports.neraca(d, 'StockholdersEquity', o.am), S = exports.neraca(d, 'OrdinarySharesNumber', o.am);
   if (!L.length || !B.length || !S.length || akhir - ke(L.at(-1)[1]) > TUA) return gagal('laporan');
   // Saham baru terbit sesudah laporan terakhir: harganya sudah turun, jumlah sahamnya belum bertambah. Sesudah dilaporkan, jumlah barunya berlaku sejak hari terbitnya
   if (o.terbit >= dari) { const k = S.findIndex((x) => ke(x[1]) >= o.terbit); if (k < 0) return gagal('terbit'); S[k][0] = Math.min(S[k][0], o.terbit); }
@@ -65,7 +65,7 @@ function main() {
       const cur = raw && raw.cur, asing = am ? cur !== 'USD' : cur !== 'IDR' && cur !== 'USD', p = am ? x.pecah : Object.values((r.ev && r.ev.splits) || {}).filter((q) => q.numerator > 0 && q.denominator > 0).map((q) => [tgl(Math.floor((q.date + 25200) / 86400)), q.numerator / q.denominator]);
       if (!raw || asing) { m[x.s] = { v: 1, s: x.s, h: tgl(d.t.at(-1)), pe: { x: raw ? 'valuta' : 'laporan' }, pb: { x: raw ? 'valuta' : 'laporan' } }; continue; }
       const A = x.s === 'BRK-B' ? 1500 : 1; // laporannya menghitung saham kelas A: 1 kelas A = 1.500 kelas B
-      const o = m[x.s] = exports.susun({ s: x.s, raw, t: d.t, c: d.c, kal: am ? kal.us : kal.id, fx: !am && cur === 'USD' ? fx : null, kali: exports.belumPecah(x.s, raw.d, p, lihat) * A, terbit: kali.length ? ke(kali.at(-1)[0]) : 0 }); for (const k in ada) if (!o[k].x) ada[k]++;
+      const o = m[x.s] = exports.susun({ s: x.s, am, raw, t: d.t, c: d.c, kal: am ? kal.us : kal.id, fx: !am && cur === 'USD' ? fx : null, kali: exports.belumPecah(x.s, raw.d, p, lihat) * A, terbit: kali.length ? ke(kali.at(-1)[0]) : 0 }); for (const k in ada) if (!o[k].x) ada[k]++;
     }
     if (Object.keys(m).length < L.stocks.length * .6) throw new Error('saham yang terhitung terlalu sedikit'); tulis(m); fs.mkdirSync(SIMPAN, { recursive: true }); fs.writeFileSync(path.join(SIMPAN, 'band.json'), JSON.stringify(m));
     console.log(`band: ${Object.keys(m).length} saham, PER ${ada.pe}, PBV ${ada.pb}, ${((Date.now() - mulai) / 1000).toFixed(1)} detik`);
