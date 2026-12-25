@@ -7,7 +7,9 @@ const IOS = (() => {
   if (hp) akar.dataset.hp = 'ios';
 
   // Satu skrip gagal diunduh (sinyal putus di kunjungan pertama): muat ulang satu kali, tidak dibiarkan macet setengah jadi
-  addEventListener('error', (e) => { if (e.target?.tagName !== 'SCRIPT') return; try { if (sessionStorage.getItem('yh.ulang')) return; sessionStorage.setItem('yh.ulang', '1'); } catch (x) { return; } setTimeout(() => location.reload(), 1200); }, true);
+  // Sesudah dimuat ulang sekali masih ada berkas yang gagal: jangan berhenti di kerangka kosong tanpa penjelasan
+  const belumLengkap = () => addEventListener('load', () => { const k = document.querySelector('.isi.kerangka'); if (!k) return; k.classList.remove('kerangka'); k.innerHTML = '<section class="bagian"><h2>Aplikasi belum terunduh lengkap</h2><p class="keterangan" style="margin:.35rem 0 .9rem">Koneksi terputus saat memuat. Catatan Anda aman di perangkat ini.</p><button class="pil">Coba lagi</button></section>'; k.querySelector('button').onclick = () => location.reload(); });
+  addEventListener('error', (e) => { if (e.target?.tagName !== 'SCRIPT') return; try { if (sessionStorage.getItem('yh.ulang')) return belumLengkap(); sessionStorage.setItem('yh.ulang', '1'); } catch (x) { return; } setTimeout(() => location.reload(), 1200); }, true);
 
   /* ---------- warna sejak gambar pertama ---------- */
   const t0 = simpanan('tema') || 'auto', u0 = simpanan('ukuran'); akar.toggleAttribute('data-gelap', t0 === 'dark' || (t0 === 'auto' && matchMedia('(prefers-color-scheme:dark)').matches)); if (u0 === 'lega' || u0 === 'rapat') akar.dataset.ukuran = u0;
