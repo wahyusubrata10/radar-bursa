@@ -1,0 +1,18 @@
+# Sekali pakai: memeriksa apakah unduhan resmi KSEI bisa dijangkau dari sini dan seperti apa bentuk berkasnya. Dihapus sesudah terjawab
+name: Periksa sumber KSEI
+on:
+  push:
+    paths: ['.github/workflows/periksa-ksei.yml']
+permissions:
+  contents: read
+jobs:
+  periksa:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - run: |
+          curl -sS -m 40 -o h.html -w "halaman %{http_code} %{size_download} %{time_total}\n" https://web.ksei.co.id/archive_download/holding_composition || true
+          grep -oE 'href="[^"]*[Dd]ownload[^"]*"' h.html | sort -u | head -30 || true
+          u=$(grep -oE 'https?://[^"]*\.zip|/[^"]*\.zip' h.html | head -1); case "$u" in /*) u="https://web.ksei.co.id$u";; esac; echo "berkas: $u"
+          [ -n "$u" ] && curl -sS -m 60 -o b.zip -w "zip %{http_code} %{size_download}\n" "$u" && unzip -l b.zip && unzip -p b.zip | head -c 3000 && echo && unzip -p b.zip | grep -E 'BBCA|BBRI' | head -3 && unzip -p b.zip | wc -l
+          true
