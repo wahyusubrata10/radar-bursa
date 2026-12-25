@@ -51,16 +51,19 @@ const tindakanKini = () => { const { good, wait } = bahanT(); return daftarTinda
 const WARNA_T = { stop: 'merah', target: 'hijau', lolos: 'tanda', alert: 'tanda', tanpa: 'tanda', tunggu: 'tanda' };
 function blokTindakan({ utama: x, sisa }, R, wait) {
   const nR = R ? R.P.length : 0, n = nR + W.pos.length, aman = (R ? R.P.filter((p) => !p[1]).length : 0) + W.pos.filter((p) => p.plan && !advice(p)[0]).length, satu = aman === 1 && [...(R ? R.P.filter((p) => !p[1]).map(([y]) => y.s) : []), ...W.pos.filter((p) => p.plan && !advice(p)[0]).map((p) => p.s)][0], sesuai = satu ? `${satu} ${nR ? '' : '(simulasi) '}sesuai plan.` : aman ? `${aman === n && n > 1 ? `Semua ${n}` : aman} posisi ${nR ? '' : 'simulasi '}sesuai plan.` : '', adaAlert = [x, ...sisa].some((y) => y && y.j === 'alert');
-  const kartu = x ? `<div class="rm-ak ${WARNA_T[x.j] || ''}"><h1>${esc(x.t)}</h1><p>${esc(x.k)}${x.surat ? ` <q>${esc(x.surat)}</q>` : ''}</p>${x.a ? `<button ${x.o}>${x.a}</button>` : ''}</div>`
+  const kartu = x ? `<div class="rm-ak ${WARNA_T[x.j] || ''}"><h1>${esc(x.t)}</h1><p>${esc(x.k)}${x.surat ? ` <q>${esc(x.surat)}</q>` : ''}</p>${['stop', 'target', 'alert'].includes(x.j) && kataTunda() ? `<p class="rm-tunda">${kataTunda()}</p>` : ''}${x.a ? `<button ${x.o}>${x.a}</button>` : ''}</div>`
     : `<div class="rm-ak"><h1>Tidak ada tindakan</h1><p>${[sesuai, wait.length ? `${wait.length} saham menunggu area entry, alert aktif.` : 'Tidak ada sinyal entry baru.'].filter(Boolean).join(' ')}</p></div>`;
   return `${kartu}${sisa.slice(0, 3).map(barisT).join('')}${sisa.length > 3 ? `<button class="rm-b" data-act="semuatindakan"><span>${sisa.length - 3} tindakan lain</span><b>Lihat semua</b></button>` : ''}${adaAlert ? '<button class="rm-b" data-act="tandaibaca"><span>Alert terpicu</span><b>Tandai dibaca</b></button>' : ''}${x && sesuai ? `<p class="keterangan kecil rm-cat">${sesuai}</p>` : ''}`;
 }
 
 /* ---------- status bursa ---------- */
-function statusBursa() {
-  const d = DATA, w = new Date(Date.now() + 7 * 36e5), h = hariData(), b = bukaLagi(), sama = new Date(d.at + 7 * 36e5).toISOString().slice(0, 10) === h && h === wib();
-  return RUMAH.status(w, { contoh: d.demo, luring: offline, telat: missed(h) > 0, buka: b && day(b), data: day(h), jam: sama ? jam(d.at).replace(' WIB', '') : '', final: d.at >= Date.parse(h + 'T09:00:00Z') });
+function bahanStatus() {
+  const d = DATA, a = new Date(d.at + 7 * 36e5), h = hariData(), b = bukaLagi(), sama = a.toISOString().slice(0, 10) === h && h === wib();
+  return [new Date(Date.now() + 7 * 36e5), { contoh: d.demo, luring: offline, telat: missed(h) > 0, buka: b && day(b), data: day(h), jam: sama ? jam(d.at).replace(' WIB', '') : '', menit: sama ? a.getUTCHours() * 60 + a.getUTCMinutes() : null, final: d.at >= Date.parse(h + 'T09:00:00Z') }];
 }
+const statusBursa = () => RUMAH.status(...bahanStatus());
+// Dipasang di kartu yang bergantung pada harga segar (stop loss, target, alert)
+const kataTunda = () => { const n = RUMAH.tunda(...bahanStatus()); return n ? `Harga tertunda ${RUMAH.lama(n)}, bisa sudah berubah.` : ''; };
 const pasangStatus = () => { const e = $('#stt'); if (!e || !DATA) return; const [t, p] = statusBursa(); if (e.firstChild.textContent !== t) e.firstChild.textContent = t; e.classList.toggle('penting', p); };
 setInterval(() => { if (!document.hidden) pasangStatus(); }, 6e4); document.addEventListener('visibilitychange', () => { if (!document.hidden) pasangStatus(); });
 

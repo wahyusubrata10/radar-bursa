@@ -5,8 +5,8 @@ on:
     branches: [main]
   workflow_dispatch:
   schedule:
-    # Jam bursa Indonesia (09.00-16.15 WIB), kira-kira tiap 30 menit. Jam GitHub memakai UTC.
-    - cron: '17,47 2-10 * * 1-5'
+    # Jam bursa Indonesia (09.00-16.15 WIB). Jam GitHub memakai UTC dan sering telat, jadi pemicu utamanya jaga.yml; ini hanya pelapis.
+    - cron: '17 2-10 * * 1-5'
     # Setelah bursa Amerika tutup
     - cron: '23 22 * * 1-5'
 
@@ -33,7 +33,16 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: node --test tests/*.test.cjs
+      # Uji menahan penerbitan kode baru. Pembaruan data tidak ikut tertahan bila kode yang sama sudah pernah lolos dan terbit lewat push
+      - name: Uji
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          node --test tests/*.test.cjs && exit 0
+          [ "$GITHUB_EVENT_NAME" != push ] || exit 1
+          n=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/update.yml/runs?event=push&status=success&head_sha=$GITHUB_SHA" --jq .total_count)
+          [ "${n:-0}" -gt 0 ] || exit 1
+          echo "::warning::Uji gagal, tetapi kode ini sudah lolos saat diterbitkan. Data tetap diperbarui"
       # Laporan keuangan disimpan beberapa hari supaya tidak membebani sumber data
       - uses: actions/cache/restore@v4
         with:
@@ -133,4 +142,10 @@ jobs:
         continue-on-error: true
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh api -X PUT "repos/$GITHUB_REPOSITORY/actions/workflows/update.yml/enable"
+        run: for w in update jaga; do gh api -X PUT "repos/$GITHUB_REPOSITORY/actions/workflows/$w.yml/enable"; done
+      # Hidupkan penjaga jadwal. Di luar jam bursa ia langsung selesai; kalau sudah berjalan, yang ini hanya mengantre
+      - if: always() && github.event_name != 'workflow_dispatch'
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X POST "repos/$GITHUB_REPOSITORY/actions/workflows/jaga.yml/dispatches" -f ref=main

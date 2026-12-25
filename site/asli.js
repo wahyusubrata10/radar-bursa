@@ -46,7 +46,7 @@ function dompetAsli() {
   ${ada && !tahan ? DIVIDEN.bagian(l) : ''}
   ${ada && !tahan ? bandingAsli(t) : ''}
   ${!tahan && habis.length ? `<section class="bagian"><div class="kepala"><h2>Posisi ditutup</h2></div><div class="penuh">${habis.map(baris).join('')}</div></section>` : ''}
-  ${pantauDompet()}${PRE || !ada ? '' : '<section class="bagian"><button class="tautan" data-act="export">Simpan cadangan</button></section>'}</div>`; if (!tahan) gambarRisiko(LR, t.nilai); DIVIDEN.pasang();
+  ${pantauDompet()}${barisCadangan()}</div>`; if (!tahan) gambarRisiko(LR, t.nilai); DIVIDEN.pasang();
 }
 // Hanya stop loss yang dipasang sendiri yang memicu tindakan. Hasil: [sell | tanpa | lain | '', kalimat]
 function statusRiil(x) {

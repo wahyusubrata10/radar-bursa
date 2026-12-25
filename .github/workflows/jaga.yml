@@ -1,0 +1,32 @@
+name: Penjaga jadwal
+
+# Jadwal GitHub bisa telat atau dilewati. Alur ini berantai selama jam bursa (08.00-16.45 WIB) dan memicu pembaruan data tiap 25 menit.
+# Banyak jam mulai supaya rantainya hampir pasti hidup sebelum bursa buka. Yang jatuh di luar jam jaga selesai dalam hitungan detik.
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '7,27,47 22,23 * * 0-5'
+    - cron: '3,13,23,33,43,53 0-9 * * 1-5'
+
+permissions:
+  contents: read
+  actions: write
+
+# Satu berjalan, satu menunggu. Yang lebih dari itu dibuang GitHub sendiri
+concurrency:
+  group: jaga
+  cancel-in-progress: false
+
+jobs:
+  jaga:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-slim
+    timeout-minutes: 14
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node pipeline/jadwal.cjs
+        env:
+          GH_TOKEN: ${{ github.token }}

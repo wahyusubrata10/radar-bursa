@@ -28,9 +28,18 @@ const RUMAH = (() => {
 
   /* Label status di kepala. w: waktu WIB sebagai Date yang dibaca lewat UTC. o: { contoh, luring, telat, buka: tanggal buka lagi bila hari ini libur, data: "23 Des", telat: ada hari bursa yang terlewat, kalimatnya ada di bawah kepala, jam: "10.15" bila datanya dari hari ini } */
   const SESI = (h) => (h === 5 ? [[540, 690], [840, 960]] : [[540, 720], [810, 960]]); // sesi reguler BEI, sampai penutupan 16.00
+  // Menit sesi reguler antara dua waktu WIB di hari yang sama; istirahat siang tidak dihitung. Harga Yahoo sendiri sudah telat sekitar 10 menit
+  const TUNDA = 60, menitSesi = (dari, ke, h) => SESI(h).reduce((a, [x, y]) => a + Math.max(0, Math.min(ke, y) - Math.max(dari, x)), 0);
+  /* Berapa menit sesi yang lewat tanpa data baru. 0 kalau masih wajar (di bawah satu jam). o.menit: menit WIB waktu data bila datanya dari hari ini.
+     Sesudah 17.20 harga penutupan seharusnya sudah masuk; kalau belum, dihitung tertunda juga */
+  function tunda(w, o) {
+    if (o.contoh || o.luring || o.telat || o.buka || o.final && o.menit != null) return 0; const m = w.getUTCHours() * 60 + w.getUTCMinutes(), n = menitSesi(o.menit == null ? 0 : o.menit, m, w.getUTCDay());
+    return n >= TUNDA ? n : m >= 1040 && n > 0 ? Math.max(TUNDA, n) : 0;
+  }
+  const lama = (n) => (n < 120 ? `${Math.round(n / 60)} jam` : `${Math.floor(n / 60)} jam`);
   function status(w, o) {
     if (o.contoh) return ['Data contoh', true]; if (o.luring) return [`Offline, data ${o.data}`, true]; if (o.telat) return [`Data ${o.data}`, true]; if (o.buka) return [`Libur, buka ${o.buka}`, false];
-    const m = w.getUTCHours() * 60 + w.getUTCMinutes(), [a, b] = SESI(w.getUTCDay()), d = o.jam ? `data ${o.jam}` : `data ${o.data}`;
+    if (tunda(w, o)) return [`Telat, data ${o.jam || o.data}`, true]; const m = w.getUTCHours() * 60 + w.getUTCMinutes(), [a, b] = SESI(w.getUTCDay()), d = o.jam ? `data ${o.jam}` : `data ${o.data}`;
     if ((m >= a[0] && m < a[1]) || (m >= b[0] && m < b[1])) return [`Buka, ${d}`, false]; if (m >= a[1] && m < b[0]) return [`Istirahat, ${d}`, false]; return [`Tutup, ${o.final ? 'closing' : 'data'} ${o.data}`, false];
   }
 
@@ -43,6 +52,6 @@ const RUMAH = (() => {
     for (const x of a) { const k = `${x.s}|${x.d || ''}`; if (lihat.has(k) || (x.j !== 'stop' && !x.d && sebut.has(x.s))) continue; lihat.add(k); sebut.add(x.s); o.push(x); }
     const utama = o[0] && U[o[0].j] < 9 ? o[0] : null; return { utama, sisa: o.filter((x) => x !== utama && U[x.j] !== U.lolos && U[x.j] !== U.tunggu) };
   }
-  return { tanggal, riwayat, garis, status, urut };
+  return { tanggal, riwayat, garis, status, tunda, lama, urut };
 })();
 if (typeof module === 'object') module.exports = RUMAH;

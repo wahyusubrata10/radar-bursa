@@ -33,8 +33,8 @@ test('tanggal bursa: IHSG disambung hari terbaru, dan celah tidak pernah ditutup
 });
 test('status bursa', () => {
   const s = (t, o = {}) => R.status(new Date(t + 'Z'), { data: '23 Des', final: true, ...o })[0]; // jamnya WIB
-  assert.equal(s('2026-12-23T08:59'), 'Tutup, closing 23 Des'); assert.equal(s('2026-12-23T09:00', { jam: '09.05' }), 'Buka, data 09.05'); assert.equal(s('2026-12-23T12:10', { jam: '12.05' }), 'Istirahat, data 12.05'); assert.equal(s('2026-12-23T13:30'), 'Buka, data 23 Des'); assert.equal(s('2026-12-23T16:00'), 'Tutup, closing 23 Des'); assert.equal(s('2026-12-23T16:00', { final: false }), 'Tutup, data 23 Des');
-  assert.equal(s('2026-12-18T11:45'), 'Istirahat, data 23 Des', 'Jumat istirahat 11.30 sampai 14.00'); assert.equal(s('2026-12-18T13:45'), 'Istirahat, data 23 Des'); assert.equal(s('2026-12-25T10:00', { buka: '28 Des' }), 'Libur, buka 28 Des');
+  assert.equal(s('2026-12-23T08:59'), 'Tutup, closing 23 Des'); assert.equal(s('2026-12-23T09:06', { jam: '09.05', menit: 545, final: false }), 'Buka, data 09.05'); assert.equal(s('2026-12-23T12:10', { jam: '12.05', menit: 725, final: false }), 'Istirahat, data 12.05'); assert.equal(s('2026-12-24T09:30'), 'Buka, data 23 Des', 'data kemarin masih wajar di awal sesi'); assert.equal(s('2026-12-23T16:30', { menit: 985 }), 'Tutup, closing 23 Des'); assert.equal(s('2026-12-23T16:10', { final: false, menit: 950 }), 'Tutup, data 23 Des');
+  assert.equal(s('2026-12-18T11:45', { menit: 690 }), 'Istirahat, data 23 Des', 'Jumat istirahat 11.30 sampai 14.00'); assert.equal(s('2026-12-18T13:45', { menit: 690 }), 'Istirahat, data 23 Des'); assert.equal(s('2026-12-25T10:00', { buka: '28 Des' }), 'Libur, buka 28 Des');
   assert.deepEqual(R.status(new Date(0), { luring: true, buka: '28 Des', data: '23 Des' }), ['Offline, data 23 Des', true]); assert.deepEqual(R.status(new Date(0), { telat: true, data: '18 Des' }), ['Data 18 Des', true]);
 });
 test('urutan tindakan: stop loss, alert, tanpa stop loss, menunggu entry', () => {
@@ -42,4 +42,12 @@ test('urutan tindakan: stop loss, alert, tanpa stop loss, menunggu entry', () =>
   assert.deepEqual(n(R.urut([x('W', 'tunggu'), x('T', 'tanpa', 'riil'), x('A', 'alert'), x('S', 'stop', 'riil')])), ['S', ['Aalert', 'Ttanpa']]); assert.deepEqual(n(R.urut([x('W', 'tunggu'), x('A', 'alert')])), ['A', []]); assert.deepEqual(n(R.urut([x('W', 'tunggu')])), ['W', []]);
   assert.deepEqual(n(R.urut([x('S', 'alert'), x('S', 'stop', 'riil'), x('S', 'stop', 'sim'), x('S', 'tunggu')])), ['S', ['Sstop']], 'saham yang sama tidak diulang, dompet yang berbeda tetap disebut'); assert.deepEqual(n(R.urut([x('L', 'lain', 'riil')])), [null, ['Llain']], 'keterangan tidak pernah menjadi kartu'); assert.deepEqual(n(R.urut([])), [null, []]);
   assert.deepEqual(n(R.urut([x('S', 'stop', 'sim'), x('T', 'tanpa', 'riil'), x('R', 'stop', 'riil')])), ['R', ['Ttanpa', 'Sstop']], 'uang riil di depan simulasi');
+});
+test('data tertunda dihitung dari menit sesi, istirahat siang tidak ikut', () => {
+  const u = (t, o = {}) => R.tunda(new Date(t + 'Z'), { data: '23 Des', final: false, ...o });
+  assert.equal(u('2026-12-23T09:59', { menit: 545 }), 0); assert.equal(u('2026-12-23T11:17', { menit: 557 }), 120); assert.equal(u('2026-12-23T13:40', { menit: 715 }), 0, 'istirahat 12.00 sampai 13.30'); assert.equal(u('2026-12-18T14:10', { menit: 680 }), 0, 'Jumat');
+  assert.equal(u('2026-12-23T09:40'), 0, 'data kemarin, baru 40 menit buka'); assert.equal(u('2026-12-23T10:00'), 60); assert.equal(u('2026-12-23T08:30'), 0);
+  assert.equal(u('2026-12-23T16:30', { menit: 950 }), 0, 'closing belum masuk, masih wajar'); assert.equal(u('2026-12-23T17:20', { menit: 950 }), 60); assert.equal(u('2026-12-23T20:00', { menit: 985, final: true }), 0); assert.equal(u('2026-12-23T20:00', { final: true }), 330, 'closing kemarin sesudah bursa hari ini tutup');
+  for (const o of [{ luring: true }, { buka: '28 Des' }, { telat: true }, { contoh: true }]) assert.equal(u('2026-12-23T15:00', o), 0); assert.equal(R.lama(60), '1 jam'); assert.equal(R.lama(170), '2 jam');
+  assert.deepEqual(R.status(new Date('2026-12-23T15:00Z'), { data: '23 Des', jam: '09.17', menit: 557, final: false }), ['Telat, data 09.17', true]);
 });
