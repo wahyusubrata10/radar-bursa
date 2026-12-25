@@ -33,7 +33,7 @@ const PUTAR = (() => {
   const campur = (a, b, f) => { if (a === b || f <= 0) return a; const x = rgb(a), y = rgb(b); return `rgb(${x.map((v, k) => Math.round(v + (y[k] - v) * f)).join(',')})`; };
   // Dipanggil peta.js untuk tiap petak. Di antara dua minggu warnanya berbaur; saham yang belum tercatat dibiarkan kosong
   const isian = (l, w, tahap) => { if (!siap() || p >= M.akhir) return null; const a = Math.floor(p), f = p - a, v = (k) => (l.length > 1 ? rataDi(l, k) : nilaiDi(l[0], k)), wr = (x) => (x == null ? cat().naung : w.p[tahap(x)]); return f < .01 ? wr(v(a)) : campur(wr(v(a)), wr(v(a + 1)), f); };
-  const keping = () => (ui.pmk === 'us' && DATA.us ? '' : `<button class="keping" data-act="kelebar" id="dk-lb" ${M && M.b ? '' : 'hidden'}>${kataLebar()}</button>`), kataLebar = () => { const m = siapkan('id'); if (!m || !m.b || !M) return ''; const v = m.b.a200[m.b.di[M.mk === 'id' ? i() : m.akhir]]; return `${v == null ? 'n/a' : v + '%'} saham di atas MA200`; };
+  const keping = () => (ui.pmk === 'us' && DATA.us ? '' : `<button class="keping" data-act="kelebar" id="dk-lb" ${M && M.b ? '' : 'hidden'}>${kataLebar()}</button>`), kataLebar = () => { const m = siapkan('id'); if (!m || !m.b || !M) return ''; const v = m.b.a200[m.b.di[M.mk === 'id' ? i() : m.akhir]]; return `${v == null ? 'n/a' : v + '%'} saham > MA200`; };
 
   /* ---------- dok waktu ---------- */
   const cat = () => { if (C) return C; const c = getComputedStyle(document.documentElement), v = (k) => c.getPropertyValue('--' + k).trim(); C = { hu: parseFloat(c.fontSize) / 16 || 1 }; for (const k of ['dasar', 'naung', 'ink', 'redup', 'garis', 'naik', 'turun', 'matahari', 'air']) C[k] = v(k); return C; };
