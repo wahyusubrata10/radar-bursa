@@ -77,7 +77,7 @@ const KALKU = (() => {
   /* Merapikan angka saat diketik. dulu: isi sebelumnya, bulat: tanpa desimal, titik: yang baru masuk memuat titik (atau tempelan).
      Titik yang diketik sendiri bisa berarti desimal (papan ketik Inggris) atau ribuan. Dibiarkan dulu: dengan tiga angka di belakangnya menjadi ribuan, selain itu desimal */
   function rapikan(t, dulu = '', bulat = false, titik = true) {
-    t = String(t).replace(/[^\d.,]/g, ''); if (dulu.startsWith(t)) titik = false; if (bulat) return kelompok(t.replace(/\D/g, '').slice(0, 15).replace(/^0+(?=\d)/, ''));
+    t = String(t).replace(/[^\d.,]/g, ''); if (dulu.startsWith(t)) titik = false; if (bulat) return kelompok(t.replace(/\D/g, '').slice(0, 13).replace(/^0+(?=\d)/, ''));
     const k = t.indexOf(','); if (k >= 0) return `${kelompok(t.slice(0, k).replace(/\D/g, '').slice(0, 11).replace(/^0+(?=\d)/, '') || '0')},${t.slice(k + 1).replace(/\D/g, '').slice(0, 2)}`;
     const i = t.lastIndexOf('.'), ekor = i < 0 ? '' : t.slice(i + 1), bebas = dulu.includes('.') && dulu !== kelompok(dulu.replace(/\./g, '')), depan = t.slice(0, Math.max(0, i)).replace(/\./g, '').replace(/^0+(?=\d)/, '');
     if (i > 0 && ekor.length < 3 && (bebas || titik)) return `${kelompok(depan.slice(0, 11))}.${ekor}`; return kelompok(t.replace(/\./g, '').slice(0, 11).replace(/^0+(?=\d)/, ''));

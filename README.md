@@ -30,6 +30,10 @@ Setiap perubahan di `main` membuat tanda versi baru. Aplikasi yang sudah terpasa
 - Estimasi 12 bulan ke depan mengulang ex-date 12 bulan terakhir, setelah pajak 10%. Dividen tahun lalu yang ex-date-nya maju tahun ini tidak dihitung dua kali.
 - Analisis ex-date butuh minimal empat ex-date. Membeli di cum-date demi dividen secara historis kalah dari saham lain, dan itu ditulis di layarnya.
 
+## Kalkulator saham
+
+ARA/ARB, average, P/L net, position size, recovery, dan rights issue. Hitungannya di `site/kalku-hitung.js`, memakai fee, fraksi harga, dan jumlah lot dari berkas hitungan lain. ARB 7% berlaku sampai 30 Juni 2027: sesudah itu ubah `ARB` dan `SAMPAI` di sana serta `A.arPct` di `engine/analysis.js`. Ujinya gagal bila keduanya berbeda.
+
 ## Alert teknikal
 
 Syarat (breakout 55 hari, RVOL, RSI 14, tembus MA50/MA200) dinilai dari closing, saat menyeberang, satu kali per kejadian. `pipeline/alert.cjs` menyisipkan status 6 closing terakhir semua saham ke `latest.json`; HP dan `site/sw.js` mencocokkannya sendiri dengan `site/alert-hitung.js`, rumus yang sama dengan grafik riwayat pemicu di layar. Hari ex-date, stock split, dan hari tanpa transaksi tidak memicu.
