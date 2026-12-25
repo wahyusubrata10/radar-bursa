@@ -62,6 +62,10 @@ jobs:
       - run: node pipeline/band.cjs
         continue-on-error: true
         timeout-minutes: 1
+      # Seasonality: return per bulan sampai 20 tahun. Yahoo ditanya sekali sebulan. Kalau gagal, lembarnya menulis bahwa riwayat belum tersedia
+      - run: node pipeline/musim.cjs
+        continue-on-error: true
+        timeout-minutes: 3
       # Komoditas mana yang benar-benar menggerakkan saham mana, dihitung sekali sehari
       - run: node pipeline/ikut.cjs
         continue-on-error: true

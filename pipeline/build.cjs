@@ -1,7 +1,7 @@
 // Membuat data siap tampil: node pipeline/build.cjs [--demo] [--out site/data]
 const fs = require('fs'), path = require('path');
 const { sinyal } = require('./sinyal.cjs'), { tanpaDobel } = require('../site/dividen-hitung.js');
-const RS = require('../site/kenapa.js'), RB = require('./load.cjs'), yahoo = require('./yahoo.cjs'), P = require('./plain.cjs'), F = require('./fund.cjs'), { N, US } = require('./names.cjs'), { zones } = require('./zona.cjs'), PT = require('./peta.cjs'), TK = require('../site/teknikal.js'), J = require('./jaga.cjs');
+const RS = require('../site/kenapa.js'), RB = require('./load.cjs'), yahoo = require('./yahoo.cjs'), P = require('./plain.cjs'), F = require('./fund.cjs'), { N, US } = require('./names.cjs'), { zones } = require('./zona.cjs'), PT = require('./peta.cjs'), MV = require('./movers.cjs'), TK = require('../site/teknikal.js'), J = require('./jaga.cjs');
 const { D, E, A, M, I } = RB;
 const arg = (k, d) => { const i = process.argv.indexOf(k); return i < 0 ? d : process.argv[i + 1]; };
 // Data contoh ikut tanggal hari ini. --kini mengunci tanggalnya, supaya uji sebelum terbit tidak bisa berubah hasil karena berganti hari
@@ -77,6 +77,7 @@ function pack(s, mk, rules, behind) {
   if (!old && p.bias > 0 && p.targets.length) o.plan = { lo: sig(q(p.entry[0])), hi: sig(q(p.entry[1])), cut: sig(q(p.invalid)), t1: sig(q(p.targets[0])), t2: p.targets[1] ? sig(q(p.targets[1])) : null, rr: r2(P.sepadan(p, now).rr) };
   if (o.plan && P.sesiArb(s, now) > 1) o.plan.sa = P.sesiArb(s, now);
   if (s.telat) o.telat = s.telat;
+  if (mk === 'id' && !old) { o.nt = MV.nilai(c, s.live ? [...s.cd.v, s.live.v] : s.cd.v); const a = MV.ar(A, c[n - 2], now, Date.parse(day), LELANG[s.sym] >= J.AMBANG); o.ar = a; }
   const G = {}; for (const [k, a] of [['pe', 'pe'], ['pb', 'pb'], ['roe', 'roe'], ['der', 'der'], ['div', 'divYield'], ['rev', 'revGrowth'], ['eps', 'epsGrowth'], ['nm', 'netMargin'], ['mc', 'marketCap']]) if (ok(f[a])) G[k] = k === 'mc' ? Math.round(f[a]) : r2(f[a]);
   const jk = mk === 'id' && { ...(BETUL[s.sym + '.JK'] ? { k: BETUL[s.sym + '.JK'] } : {}), ...(LELANG[s.sym] >= J.AMBANG ? { l: LELANG[s.sym] } : {}) }; if (jk && Object.keys(jk).length) o.jg = jk;
   o.f = G; o.hi = sig(q(f.hi52)); o.lo = sig(q(f.lo52));

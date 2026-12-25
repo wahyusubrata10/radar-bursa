@@ -151,7 +151,7 @@ const PUTAR = (() => {
   ui.skt = store.get('skt', 'daftar') === 'rrg' ? 'rrg' : 'daftar';
   // Dipanggil peta() tiap kali layar Pasar disusun ulang: data baru, pindah bagian, atau putar.json baru tiba
   function segar() {
-    const d = $('#dok'); if (!d) return; if (J) sinkron(); const perlu = ui.petak !== 'dunia' && !(ui.petak === 'sektor' && ui.skt !== 'rrg'); d.hidden = !perlu || gagal || (!!J && !M); $('#lebar').hidden = ui.petak !== 'lebar'; if (ui.petak !== 'peta' || !perlu) berhenti();
+    const d = $('#dok'); if (!d) return; if (J) sinkron(); const perlu = !['dunia', 'movers'].includes(ui.petak) && !(ui.petak === 'sektor' && ui.skt !== 'rrg'); d.hidden = !perlu || gagal || (!!J && !M); $('#lebar').hidden = ui.petak !== 'lebar'; if (ui.petak !== 'peta' || !perlu) berhenti();
     const pi = $('#pi .skala'); if (pi && !$('#dk-lb')) pi.insertAdjacentHTML('afterend', keping()); if (ui.petak === 'lebar') LB2.isi(); if (ui.petak === 'sektor' && ui.skt === 'rrg' && !$('#rrg') && $('#sektor').firstChild) gambarSektor(); if (!M) { $('.petak').classList.remove('lalu'); return; } iLama = pLama = -1; kepingMasa(); tandai(); if (!d.hidden) gambarJalur(); minta();
   }
   function pasang() {
