@@ -20,7 +20,7 @@ exports.ringkas = (h, lama, at, sp) => {
   ix.t.forEach((t, i) => { if (ix.c[i] > 0) m.set(tgl(t), bulat(ix.c[i], 2)); }); if (m.size < 200) throw new Error('riwayat IHSG terlalu pendek');
   const awal = [...m.keys()].sort()[0], d = {}, dulu = lama && lama.v === 1 ? lama : { ihsg: [], d: {} }; for (const [t, c] of dulu.ihsg) if (!m.has(t)) m.set(t, c);
   const bb = h['BBCA.JK']; if (bb && Array.isArray(bb.t)) isiKosong(m, bb.t.filter((_, i) => bb.c[i] > 0).map(tgl), sp);
-  for (const y in h) { if (!y.endsWith('.JK')) continue; const x = h[y], s = y.slice(0, -3), ev = x.ev || {}, o = {};
+  for (const y in h) { if (!y.endsWith('.JK')) continue; const x = h[y], s = require('./emiten.cjs').kode(y), ev = x.ev || {}, o = {};
     const p = Object.values(ev.splits || {}).filter((q) => q.numerator > 0 && q.denominator > 0 && q.numerator !== q.denominator).map((q) => { const k = Number.isInteger(q.numerator) && Number.isInteger(q.denominator) ? 1 : 1e6; return [tgl(q.date), Math.round(q.numerator * k), Math.round(q.denominator * k)]; }).sort((a, b) => (a[0] < b[0] ? -1 : 1));
     const v = Object.values(ev.dividends || {}).filter((q) => q.amount > 0).map((q) => { const t = tgl(q.date); return [t, bulat(p.reduce((a, [w, n, k]) => (w > t ? (a * n) / k : a), q.amount) / (BARU[s] && t < BARU[s][0] ? BARU[s][1] : 1), 4)]; }).sort((a, b) => (a[0] < b[0] ? -1 : 1));
     const r = [...(BARU[s] && x.t && tgl(x.t[0]) < BARU[s][0] ? [BARU[s]] : []), ...betulkan(salin(x)).kali], l = dulu.d[s] || {}, mulai = x.t && x.t.length ? tgl(x.t[0]) : awal, tua = (k) => (l[k] || []).filter((q) => q[0] < mulai);

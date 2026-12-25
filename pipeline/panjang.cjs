@@ -1,5 +1,6 @@
 // Riwayat harga lima tahun per saham (data/l/<KODE>.json), dan pertanyaan yang jujur: apakah bacaan dan aturan teknikal pernah terbukti?
 // Hasilnya di data/teknikal.json. Harga BEI memakai simpanan harga5.json dari uji.cjs.
+const { jk: JK } = require('./emiten.cjs');
 const fs = require('fs'), path = require('path'), TK = require('../site/teknikal.js');
 const arg = (k, d) => { const i = process.argv.indexOf(k); return path.resolve(i < 0 ? path.join(__dirname, '..', d) : process.argv[i + 1]); };
 // Buang hari kosong, dan riwayat sebelum lompatan yang mustahil dalam sehari (pemecahan yang belum disesuaikan)
@@ -15,12 +16,17 @@ exports.rangkum = (semua) => {
   const t = (a) => { const n = a.length, m = a.reduce((x, y) => x + y, 0) / n, s = Math.sqrt(a.reduce((x, y) => x + (y - m) ** 2, 0) / (n - 1)); return n > 5 ? { bulan: n, beda: Math.round(m * 1e4) / 100, t: Math.round((m / (s / Math.sqrt(n))) * 100) / 100 } : null; }, p = (x) => (x[0] ? Math.round((100 * x[1]) / x[0]) : null);
   return { aturan, bacaan: { naik: { ...t(g.naik), n: u.naik[0], untung: p(u.naik) }, turun: { ...t(g.turun), n: u.turun[0], untung: p(u.turun) }, semua: { n: u.semua[0], untung: p(u.semua) } } };
 };
+// Emiten yang baru masuk analisis penuh belum ada di simpanan lima tahun (uji.cjs mengisinya sekali sehari). Yang kurang saja yang diambil; jam simpanannya dibiarkan supaya jadwal ambil ulang tidak bergeser
+const susulan = async (perlu, m, f) => { const l = m ? perlu.filter((y) => !m[y]) : []; if (!l.length) return; const { get } = require('./yahoo.cjs'), J = require('./jaga.cjs'), st = fs.statSync(f), mulai = Date.now(); let n = 0, gagal = 0;
+  await Promise.all([0, 1, 2, 3].map(async (a) => { for (let i = a; i < l.length && gagal < 6 && Date.now() - mulai < 60e3; i += 4) try { const r = (await get(`https://query1.finance.yahoo.com/v8/finance/chart/${l[i]}?range=5y&interval=1d&events=div%2Csplit`)).chart.result[0], q = r.indicators.quote[0]; m[l[i]] = J.potongHariIni({ tz: r.meta.exchangeTimezoneName, t: r.timestamp, o: q.open, h: q.high, l: q.low, c: q.close, v: q.volume, ev: r.events || {} }); n++; } catch (e) { gagal++; } }));
+  if (n) { fs.writeFileSync(f + '.baru', JSON.stringify(m)); fs.renameSync(f + '.baru', f); fs.utimesSync(f, st.atime, st.mtime); } console.log(`panjang: riwayat 5 tahun ${n}/${l.length} emiten baru diambil`); };
 async function main() {
   const OUT = arg('--out', 'site/data'), CACHE = arg('--cache', '.cache'), mulai = Date.now(), baca = (f) => { try { return JSON.parse(fs.readFileSync(path.join(CACHE, f), 'utf8')); } catch (e) { return null; } }, umur = (f) => { try { return Date.now() - fs.statSync(path.join(CACHE, f)).mtimeMs; } catch (e) { return Infinity; } };
-  const L = JSON.parse(fs.readFileSync(path.join(OUT, 'latest.json'), 'utf8')), id = require('./jaga.cjs').betulkanSimpanan(baca('harga5.json') || {}), kode = L.stocks.map((s) => [s.s, s.mk]);
+  const L = JSON.parse(fs.readFileSync(path.join(OUT, 'latest.json'), 'utf8')), kode = L.stocks.map((s) => [s.s, s.mk, s.tb]);
+  if (!L.demo) await susulan(kode.filter((x) => x[2]).map((x) => JK(x[0])), baca('harga5.json'), path.join(CACHE, 'harga5.json')); const id = require('./jaga.cjs').betulkanSimpanan(baca('harga5.json') || {});
   let us = baca('hargaus5.json') || {}; const J = require('./jaga.cjs'); if (!J.segar(Date.now() - umur('hargaus5.json'), 'us')) { const { get } = require('./yahoo.cjs'), l = kode.filter((x) => x[1] === 'us').map((x) => x[0]), baru = {}; let gagal = 0; await Promise.all([0, 1, 2].map(async (a) => { for (let i = a; i < l.length && gagal < 6; i += 3) try { const r = (await get(`https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(l[i])}?range=5y&interval=1d&events=div%2Csplit`)).chart.result[0], q = r.indicators.quote[0]; baru[l[i]] = J.potongHariIni({ t: r.timestamp, o: q.open, h: q.high, l: q.low, c: q.close, v: q.volume }, 'us'); } catch (e) { gagal++; } })); us = { ...us, ...baru }; if (Object.keys(baru).length > 10) fs.writeFileSync(path.join(CACHE, 'hargaus5.json'), JSON.stringify(us)); }
   fs.mkdirSync(path.join(OUT, 'l'), { recursive: true }); const semua = []; let n = 0;
-  for (const [s, mk] of kode) { const r = mk === 'us' ? us[s] : id[s + '.JK']; if (!r) continue; const d = exports.bersih(r, mk === 'us'); if (d.c.length < 260) continue; fs.writeFileSync(path.join(OUT, 'l', s + '.json'), JSON.stringify(kemas(s, d, mk === 'us'))); n++; if (mk === 'id') semua.push({ s, d, r: TK.deret(d) }); }
+  for (const [s, mk, tb] of kode) { const r = mk === 'us' ? us[s] : id[JK(s)]; if (!r) continue; const d = exports.bersih(r, mk === 'us'); if (d.c.length < 260) continue; fs.writeFileSync(path.join(OUT, 'l', s + '.json'), JSON.stringify(kemas(s, d, mk === 'us'))); n++; if (mk === 'id' && !tb) semua.push({ s, d, r: TK.deret(d) }); }
   if (semua.length < 60) throw new Error('riwayat panjang tidak cukup'); const o = { v: 1, at: Date.now(), ...exports.rangkum(semua) }; fs.writeFileSync(path.join(OUT, 'teknikal.json'), JSON.stringify(o));
   console.log(`panjang: ${n} saham, ${((Date.now() - mulai) / 1000).toFixed(1)} detik`); if (process.argv.includes('--rinci')) console.log(JSON.stringify(o, null, 1));
 }

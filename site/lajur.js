@@ -48,6 +48,7 @@ const singkat = (x) => { const a = Math.abs(x), t = a >= 999.5e6 ? `${F2.format(
 const simulasi = (s) => { const x = posisi(s.s); return x && !s.old ? x : null; }, jualSim = (x, s, h) => x.q * idr(s, h) * (1 - FEE.s) - x.cost;
 // Risiko utama: berita berat, lalu laporan usang, lalu peringatan lain. Yang sudah menjadi judul status tidak diulang
 function risikoUtama(s) {
+  if (s.tp) return beritaBerat(s)[0] ? `Risiko: ${pokok(beritaBerat(s)[0], 90)}` : '';
   const sama = SAMA[PILIH.kode(s)], usang = s.warn.filter((x) => /^Laporan .+ belum tersedia/.test(x)), tk = s.x.tk, w = [...beritaBerat(s), ...usang, ...s.warn].filter((x) => !(sama && sama.test(x)))[0] || (tk && tk[2] >= 8 && PILIH.kode(s) !== 'setup' ? `${tk[2]} dari ${tk[0] + tk[1] + tk[2]} indikator teknikal bearish.` : s.mk === 'id' && DATA.mood.m === 'lesu' ? 'Pasar bearish.' : `ATR ${F1.format(s.x.at)}% per hari.`);
   return `Risiko: ${pokok(w, 90).replace(/^[A-Z](?=[a-z])/, (c) => c.toLowerCase()).replace(/\.?$/, '.')}`;
 }

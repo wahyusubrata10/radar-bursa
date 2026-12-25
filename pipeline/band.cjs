@@ -2,6 +2,7 @@
 // Hasilnya data/n/<KODE>.json, kecil dan hanya diminta saat tab Fundamental dibuka. Semua dari simpanan harga5.json, hargaus5.json, dan fund.json.
 // Jebakan yang dijaga: laporan baru dipakai setelah jeda publikasi, jumlah saham dari sumber sudah disesuaikan stock split, laba negatif tidak punya PER,
 // empat kuartal harus berurutan, dan emiten yang melapor dalam USD dikalikan kurs hari itu.
+const { jk: JK } = require('./emiten.cjs');
 const fs = require('fs'), path = require('path');
 const { LAG } = require('./fund.cjs');
 const HARI = 864e5, ke = (t) => Math.floor(Date.parse(t) / HARI), tgl = (d) => new Date(d * HARI).toISOString().slice(0, 10), sig = (x) => +x.toPrecision(7);
@@ -57,7 +58,7 @@ function main() {
     const id = baca(path.join(CACHE, 'harga5.json')), us = baca(path.join(CACHE, 'hargaus5.json')) || {}, F = (baca(path.join(CACHE, 'fund.json')) || {}).v || {}, lihat = (baca(path.join(CACHE, 'jumlah-saham.json')) || {}).v || {}; if (!id || !id['^JKSE'] || !id['IDR=X']) throw new Error('harga lima tahun tidak ada');
     const fx = exports.kurs(id['IDR=X']), hariKe = (r, off) => r.t.map((t, i) => (r.c[i] > 0 ? Math.floor((t + off) / 86400) : 0)).filter(Boolean), kal = { id: hariKe(id['^JKSE'], 25200), us: Object.values(us).map((r) => hariKe(r, 0)).sort((a, b) => b.length - a.length)[0] || [] }, m = {}, ada = { pe: 0, pb: 0 };
     for (const x of L.stocks) {
-      const am = x.mk === 'us', r = am ? us[x.s] : id[x.s + '.JK'], raw = F[x.s] && F[x.s].v; if (!r) continue; let kali = [];
+      const am = x.mk === 'us', r = am ? us[x.s] : id[JK(x.s)], raw = F[x.s] && F[x.s].v; if (!r) continue; let kali = [];
       if (!am) { const z = { timestamp: r.t, events: r.ev || {}, indicators: { quote: [{ open: r.o, high: r.h, low: r.l, close: r.c, volume: r.v }] } }; kali = J.betulkan(z).kali; }
       const d = bersih(r, am); if (d.c.length < 60) continue;
       // Harga sebelum saham baru terbit dikembalikan ke yang sungguh terjadi, karena dikalikan jumlah saham waktu itu

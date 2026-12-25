@@ -93,7 +93,7 @@
   const YTF = { '1m': ['1m', '5d'], '5m': ['5m', '1mo'], '15m': ['15m', '1mo'], '1H': ['60m', '6mo'], D: ['1d', '2y'], D5: ['1d', '5y'], W: ['1wk', '5y'] };
   P.yahoo = {
     name: 'Yahoo Finance (gratis)', intradayStatus: 'delayed',
-    ysym: (s) => (s.startsWith('Y:') ? s.slice(2) : s.startsWith('^') || s.includes('=') ? s : s + '.JK'),
+    ysym: (s) => (s.startsWith('Y:') ? s.slice(2) : s.startsWith('^') || s.includes('=') || s.endsWith('.JK') ? s : s + '.JK'),
     async candles(sym, tf) {
       const [iv, rg] = YTF[tf]; const j = await D.get(`https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(this.ysym(sym))}?interval=${iv}&range=${rg}&includePrePost=false`);
       const res = j && j.chart && j.chart.result && j.chart.result[0]; if (!res || !res.timestamp) throw new Error('Data kosong');

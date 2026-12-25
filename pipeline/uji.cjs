@@ -1,5 +1,6 @@
 // Menguji putusan layar pada harga asli 5 tahun: node pipeline/uji.cjs [--out site/data] [--batas detik] [--paksa]
 // Tiap hari di masa lalu dinilai ulang hanya dengan data yang sudah diketahui hari itu, lalu dibandingkan dengan asal pilih saham lain di hari yang sama.
+const { jk: JK } = require('./emiten.cjs');
 const fs = require('fs'), path = require('path'), os = require('os'); const { Worker, isMainThread, workerData, parentPort } = require('worker_threads');
 const RB = require('./load.cjs'), P = require('./plain.cjs'), FU = require('./fund.cjs'), { zones } = require('./zona.cjs'), { nasib, BELI, JUAL, TAHAN, ANTRE } = require('./nasib.cjs'), { RESEP, ambil, lolos, urutkan } = require('./resep.cjs'), { SINYAL, sinyal } = require('./sinyal.cjs');
 const { D, E, F, A, M, I } = RB; const ok = Number.isFinite, r2 = (x) => (ok(x) ? Math.round(x * 100) / 100 : null);
@@ -15,7 +16,7 @@ const rapi = (x, saham) => { // buang baris kosong; lompatan yang mustahil di BE
 };
 const muat = (m, fund) => {
   const ih = rapi(m['^JKSE']), fx = rapi(m['IDR=X']), kal = ih.t.map(hariKe); const rows = [];
-  for (const u of D.BASE_UNIVERSE) { const x = m[u.sym + '.JK']; if (!x) continue; const cd = rapi(x, true); if (cd.c.length < 300) continue; const pecah = Object.values((x.ev && x.ev.splits) || {}).filter((s) => s.numerator > 0 && s.denominator > 0).map((s) => [tgl(hariKe(s.date)), s.numerator / s.denominator]); const bagi = x.ev && Object.values(x.ev.dividends || {}).map((q) => [hariKe(q.date), q.amount]); if (bagi && bagi.length) { const ke = new Map(cd.t.map((t, i) => [hariKe(t), i])); cd.dv = {}; for (const [d, a] of bagi) if (a > 0 && ke.has(d)) cd.dv[ke.get(d)] = a; } rows.push({ sym: u.sym, sector: u.sector, cd, pecah, bagi, raw: fund[u.sym] ? fund[u.sym].v : null }); }
+  for (const u of D.BASE_UNIVERSE) { const x = m[JK(u.sym)]; if (!x) continue; const cd = rapi(x, true); if (cd.c.length < 300) continue; const pecah = Object.values((x.ev && x.ev.splits) || {}).filter((s) => s.numerator > 0 && s.denominator > 0).map((s) => [tgl(hariKe(s.date)), s.numerator / s.denominator]); const bagi = x.ev && Object.values(x.ev.dividends || {}).map((q) => [hariKe(q.date), q.amount]); if (bagi && bagi.length) { const ke = new Map(cd.t.map((t, i) => [hariKe(t), i])); cd.dv = {}; for (const [d, a] of bagi) if (a > 0 && ke.has(d)) cd.dv[ke.get(d)] = a; } rows.push({ sym: u.sym, sector: u.sector, cd, pecah, bagi, raw: fund[u.sym] ? fund[u.sym].v : null }); }
   return { ih, fx, kal, rows };
 };
 // Yang butuh semua saham sekaligus: suasana pasar, peringkat kekuatan, dan laporan keuangan yang sudah terbit di tiap tanggal
@@ -117,7 +118,8 @@ if (require.main === module && isMainThread) (async () => {
   let m = baca('harga5.json');
   if (!m || !segar(Date.now() - umur('harga5.json'))) { // ambil ulang; saham yang gagal memakai simpanan lama
     const { get } = require('./yahoo.cjs'), baru = {}; let gagal = 0, run = 0;
-    await D.pool([...D.BASE_UNIVERSE.map((u) => u.sym + '.JK'), '^JKSE', 'IDR=X'], async (y) => { if (run >= 8 || Date.now() > mulai + 75e3) { gagal++; return; } try { const r = (await get(`https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(y)}?range=5y&interval=1d&events=div%2Csplit`)).chart.result[0], q = r.indicators.quote[0]; baru[y] = J.potongHariIni({ tz: r.meta.exchangeTimezoneName, t: r.timestamp, o: q.open, h: q.high, l: q.low, c: q.close, v: q.volume, ev: r.events || {} }); run = 0; } catch (e) { gagal++; run++; } }, 3);
+    const inti = D.BASE_UNIVERSE.map((u) => u.sym); // yang diuji tetap daftar inti; emiten tambahan hanya disimpan riwayatnya untuk chart 5 tahun, dividen, dan korelasi
+    await D.pool(['^JKSE', 'IDR=X', ...inti.map((s) => JK(s)), ...require('./emiten.cjs').tambahan(CACHE, inti).map((x) => JK(x.s))], async (y) => { if (run >= 8 || Date.now() > mulai + 75e3) { gagal++; return; } try { const r = (await get(`https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(y)}?range=5y&interval=1d&events=div%2Csplit`)).chart.result[0], q = r.indicators.quote[0]; baru[y] = J.potongHariIni({ tz: r.meta.exchangeTimezoneName, t: r.timestamp, o: q.open, h: q.high, l: q.low, c: q.close, v: q.volume, ev: r.events || {} }); run = 0; } catch (e) { gagal++; run++; } }, 3);
     const dapat = Object.keys(baru).length; m = { ...(m || {}), ...baru }; if (dapat > 100 && baru['^JKSE']) tulis(CACHE, 'harga5.json', m); console.log(`uji: harga 5 tahun ${dapat} diambil, ${gagal} gagal`);
   }
   J.betulkanSimpanan(m);

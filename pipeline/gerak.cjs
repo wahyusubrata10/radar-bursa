@@ -11,7 +11,8 @@ exports.LIHAT = LIHAT;
 exports.susun = (L) => {
   const kal = [...new Set(L.flatMap((x) => x.t))].sort((a, b) => a - b), ke = new Map(kal.map((t, i) => [t, i])), R = L.map((x) => {
     const r = new Float64Array(kal.length).fill(NaN), dv = new Map((x.dv || []).map(([d, a]) => [Math.floor(Date.parse(d + 'T00:00:00Z') / 864e5), a])); for (let i = 1; i < x.c.length; i++) if (x.c[i - 1] > 0 && x.c[i] > 0) r[ke.get(x.t[i])] = (x.c[i] + (dv.get(x.t[i]) || 0)) / x.c[i - 1] - 1; return r; });
-  const pasar = kal.map((_, i) => { const a = R.map((r) => r[i]).filter(ok).map(jepit); return a.length > L.length / 3 ? rata(a) : NaN; });
+  // Gerak pasar: rata-rata saham acuan. Emiten tambahan diukur terhadapnya, tidak ikut membentuknya
+  const A = R.filter((_, i) => !L[i].tb), acuan = A.length ? A : R, pasar = kal.map((_, i) => { const a = acuan.map((r) => r[i]).filter(ok).map(jepit); return a.length > acuan.length / 3 ? rata(a) : NaN; });
   return { kal, R, pasar };
 };
 const peka = (y, x, a, z) => { let n = 0, sx = 0, sy = 0; for (let i = a; i < z; i++) if (ok(x[i]) && ok(y[i])) { n++; sx += x[i]; sy += jepit(y[i]); } if (n < 100) return NaN; const mx = sx / n, my = sy / n; let xy = 0, xx = 0; for (let i = a; i < z; i++) if (ok(x[i]) && ok(y[i])) { xy += (x[i] - mx) * (jepit(y[i]) - my); xx += (x[i] - mx) ** 2; } return xx > 0 ? xy / xx : NaN; };
@@ -37,7 +38,7 @@ exports.hitung = (L) => {
   });
   return { hari: M.kal[z], pasar: r1(M.pasar[z] * 100), d: o };
 };
-exports.baca = (OUT) => { const L = JSON.parse(fs.readFileSync(path.join(OUT, 'latest.json'), 'utf8')), a = []; for (const s of L.stocks) { if (s.mk !== 'id' || s.old) continue; try { const j = JSON.parse(fs.readFileSync(path.join(OUT, 's', s.s + '.json'), 'utf8')); let t = j.t0; a.push({ s: s.s, t: [t, ...j.dt.map((x) => (t += x))], c: j.c.map((x) => x / j.q), vol: j.vol, dv: s.dv }); } catch (e) { /* tanpa riwayat */ } } return a; };
+exports.baca = (OUT) => { const L = JSON.parse(fs.readFileSync(path.join(OUT, 'latest.json'), 'utf8')), a = []; for (const s of L.stocks) { if (s.mk !== 'id' || s.old) continue; try { const j = JSON.parse(fs.readFileSync(path.join(OUT, 's', s.s + '.json'), 'utf8')); let t = j.t0; a.push({ s: s.s, tb: s.tb, t: [t, ...j.dt.map((x) => (t += x))], c: j.c.map((x) => x / j.q), vol: j.vol, dv: s.dv }); } catch (e) { /* tanpa riwayat */ } } return a; };
 if (require.main === module) {
   const i = process.argv.indexOf('--out'), OUT = path.resolve(i < 0 ? path.join(__dirname, '..', 'site/data') : process.argv[i + 1]), h = exports.hitung(exports.baca(OUT)); if (Object.keys(h.d).length < 50) throw new Error('terlalu sedikit saham');
   const f = path.join(OUT, 'gerak.json'); fs.writeFileSync(f + '.baru', JSON.stringify({ v: 1, ...h })); fs.renameSync(f + '.baru', f); const w = {}; for (const x of Object.values(h.d)) w[x.w] = (w[x.w] || 0) + 1; console.log(`gerak: ${Object.keys(h.d).length} saham`, JSON.stringify(w), `tidak wajar: ${Object.entries(h.d).filter((x) => x[1].x).map((x) => x[0]).join(' ') || 'tidak ada'}`);

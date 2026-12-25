@@ -140,8 +140,8 @@ function isiAsli() {
   if (!f.s) hasilAsli(); else { asalHarga(); kataAsli(); }
 }
 function hasilAsli() {
-  const e = $('#fa-hasil'); if (!e) return; const q = $('#fa-q').value.trim().toLowerCase(), l = DATA.stocks.filter((s) => s.mk === 'id' && (!q || s.s.toLowerCase().startsWith(q) || s.n.toLowerCase().includes(q))).sort((a, b) => (q ? b.s.toLowerCase().startsWith(q) - a.s.toLowerCase().startsWith(q) : 0) || b.val - a.val).slice(0, q ? 8 : 6);
-  e.innerHTML = l.length ? l.map((s) => `<button class="lapis" data-act="aslikode" data-kode="${s.s}"><b>${s.s}</b><b>${num(s.p)}</b><small>${esc(s.n)}</small><small></small></button>`).join('') : `<p class="keterangan" style="padding:.7rem var(--tepi)">Tidak ditemukan. Cakupan: ${DATA.stocks.filter((s) => s.mk === 'id').length} saham BEI.</p>`;
+  const e = $('#fa-hasil'); if (!e) return; const q = $('#fa-q').value.trim().toLowerCase(), l = [...DATA.stocks, ...LAIN.semua()].filter((s, i, a) => s.mk === 'id' && BY[s.s] === s && (!q || s.s.toLowerCase().startsWith(q) || s.n.toLowerCase().includes(q))).sort((a, b) => (q ? b.s.toLowerCase().startsWith(q) - a.s.toLowerCase().startsWith(q) : 0) || b.val - a.val).slice(0, q ? 8 : 6);
+  e.innerHTML = l.length ? l.map((s) => `<button class="lapis" data-act="aslikode" data-kode="${s.s}"><b>${s.s}</b><b>${num(s.p)}</b><small>${esc(s.n)}</small><small></small></button>`).join('') : `<p class="keterangan" style="padding:.7rem var(--tepi)">Tidak ditemukan. Cakupan: ${DATA.stocks.filter((s) => s.mk === 'id').length + LAIN.jumlah()} emiten BEI.</p>`;
 }
 // Harga penutupan tanggal itu mengisi sendiri, kecuali kamu sudah menulis harganya
 async function isiHarga() {

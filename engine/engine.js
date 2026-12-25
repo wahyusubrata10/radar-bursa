@@ -33,12 +33,14 @@
   function* buildSteps() {
     const { ihsgR, ff, rows, failedSyms, uni } = E.raw; const ihsg = ihsgR.cd; E.tfCache.clear();
     const good = []; for (const r0 of rows) { yield 1; const x = E.analyzeDaily({ sym: r0.sym, sector: r0.sector, meta: r0.meta, cd: r0.cd, raw: r0 }, ihsg, ff); if (x) good.push(x); }
-    const sorted = good.map((x) => x.f.rsRaw).sort((a, b) => a - b);
-    for (const x of good) { const rank = sorted.findIndex((v) => v >= x.f.rsRaw); x.f.rsRating = Math.max(1, Math.min(99, Math.round(((rank + 1) / sorted.length) * 99))); }
+    // Patokan RS, sektor, dan breadth: saham acuan saja. Emiten tambahan (raw.tb) dibandingkan terhadapnya tanpa menggesernya, karena backtest memakai saham acuan yang sama
+    const acuan = good.filter((x) => !x.raw.tb), sorted = (acuan.length ? acuan : good).map((x) => x.f.rsRaw).sort((a, b) => a - b);
+    for (const x of good) { let rank = sorted.findIndex((v) => v >= x.f.rsRaw); if (rank < 0) rank = sorted.length - 1; x.f.rsRating = Math.max(1, Math.min(99, Math.round(((rank + 1) / sorted.length) * 99))); }
     const sec = {};
-    for (const x of good) { const s = (sec[x.sector] = sec[x.sector] || { name: x.sector, n: 0, p1d: 0, p1w: 0, p1m: 0, p3m: 0, members: [] }); s.n++; s.p1d += x.f.perf1d || 0; s.p1w += x.f.perf1w || 0; s.p1m += x.f.perf1m || 0; s.p3m += x.f.perf3m || 0; s.members.push(x); }
+    for (const x of acuan.length ? acuan : good) { const s = (sec[x.sector] = sec[x.sector] || { name: x.sector, n: 0, p1d: 0, p1w: 0, p1m: 0, p3m: 0, members: [] }); s.n++; s.p1d += x.f.perf1d || 0; s.p1w += x.f.perf1w || 0; s.p1m += x.f.perf1m || 0; s.p3m += x.f.perf3m || 0; s.members.push(x); }
     const secs = Object.values(sec).map((s) => Object.assign(s, { p1d: s.p1d / s.n, p1w: s.p1w / s.n, p1m: s.p1m / s.n, p3m: s.p3m / s.n })).sort((a, b) => b.p1m - a.p1m);
     secs.forEach((s, i) => { s.rank = i + 1; s.members.sort((a, b) => b.f.rsRating - a.f.rsRating); s.members.forEach((m, k) => { m.f.sectorRank = i + 1; m.f.rsSector3m = (m.f.perf3m || 0) - s.p3m; m.f.sectorLeader = k < 3 && s.n >= 3; }); });
+    for (const x of good) { const s = x.raw.tb && acuan.length ? sec[x.sector] : null; if (s) { x.f.sectorRank = s.rank; x.f.rsSector3m = (x.f.perf3m || 0) - s.p3m; x.f.sectorLeader = false; } }
     const stocks = new Map(); for (const x of good) stocks.set(x.sym, x);
     // The new snapshot is assembled off to the side and published atomically: between time slices the rest of the app keeps
     // seeing the previous, complete snapshot (never a half-finished one).
@@ -66,7 +68,7 @@
   };
   E.sectorValuation = () => {
     if (!E.snap) return; const med = (a) => { a = a.filter((x) => ok(x) && x > 0).sort((x, y) => x - y); return a.length >= 3 ? a[Math.floor(a.length / 2)] : NaN; };
-    for (const s of E.snap.sectors) { const mp = med(s.members.map((m) => m.f.pe)), mb = med(s.members.map((m) => m.f.pb)); s.medPe = mp; s.medPb = mb; for (const m of s.members) { m.f.peVsSector = m.f.pe > 0 && mp ? m.f.pe / mp : NaN; m.f.pbVsSector = m.f.pb > 0 && mb ? m.f.pb / mb : NaN; } }
+    for (const s of E.snap.sectors) { const mp = med(s.members.map((m) => m.f.pe)), mb = med(s.members.map((m) => m.f.pb)); s.medPe = mp; s.medPb = mb; for (const m of [...s.members, ...[...E.snap.stocks.values()].filter((x) => x.raw && x.raw.tb && x.sector === s.name)]) { m.f.peVsSector = m.f.pe > 0 && mp ? m.f.pe / mp : NaN; m.f.pbVsSector = m.f.pb > 0 && mb ? m.f.pb / mb : NaN; } }
   };
   E.ensureFundamentals = async (syms, onProg) => {
     const list = syms.filter((s) => E.snap.stocks.get(s) && !E.snap.stocks.get(s).fund);

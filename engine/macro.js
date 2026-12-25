@@ -80,7 +80,7 @@
     const ih = snap.ihsg.cd; const Fi = F.compute(ih, { daily: true }); const fi = Fi ? Fi.f : null;
     if (fi) { let s = (fi.close > fi.ema20 ? 20 : 0) + (fi.close > fi.ema50 ? 25 : 0) + (fi.close > fi.ema200 ? 25 : 0) + (fi.ema50 > I.ema(ih.c, 50)[ih.c.length - 11] ? 15 : 0) + (fi.swingTrend > 0 ? 15 : fi.swingTrend === 0 ? 7 : 0);
       C('trend', 'Tren IHSG', 25, s, `IHSG ${fi.close > fi.ema50 ? 'di atas' : 'di bawah'} EMA 50, ${fi.close > fi.ema200 ? 'di atas' : 'di bawah'} EMA 200, struktur ${Fi.st.sw.label.toLowerCase()}`); }
-    const all = [...snap.stocks.values()]; const p50 = (all.filter((x) => x.f.aboveEma50).length / all.length) * 100, p20 = (all.filter((x) => x.f.aboveEma20).length / all.length) * 100;
+    const semua = [...snap.stocks.values()], acu = semua.filter((x) => !(x.raw && x.raw.tb)), all = acu.length ? acu : semua; const p50 = (all.filter((x) => x.f.aboveEma50).length / all.length) * 100, p20 = (all.filter((x) => x.f.aboveEma20).length / all.length) * 100;
     let ad = 0; for (const x of all) { const c = x.cd.c, n = c.length - 1; for (let k = 0; k < 10; k++) ad += Math.sign(c[n - k] - c[n - k - 1]); } const adR = ad / (all.length * 10);
     C('breadth', 'Breadth', 25, 0.5 * lin(p50, 25, 70) + 0.25 * lin(p20, 25, 75) + 0.25 * lin(adR, -0.15, 0.15), `${Math.round(p50)}% saham di atas EMA 50, ${Math.round(p20)}% di atas EMA 20, A/D 10 hari ${adR >= 0 ? 'positif' : 'negatif'}`);
     if (fi) { const atrP = I.atr(ih.h, ih.l, ih.c).map((a, i) => a / ih.c[i]); const pct = I.percentile(atrP.slice(-250), atrP[atrP.length - 1]); const vix = M.get('Y:^VIX');

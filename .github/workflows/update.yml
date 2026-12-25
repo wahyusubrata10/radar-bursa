@@ -51,6 +51,10 @@ jobs:
           restore-keys: laporan-
       # Kalau gagal, langkah berikutnya tidak jalan dan situs lama tetap tayang
       - run: node pipeline/build.cjs
+      # Emiten BEI lain yang tidak dianalisis penuh: harga, chart, dan rasio. Kalau gagal, saham utama tetap terbit
+      - run: node pipeline/ringan.cjs
+        continue-on-error: true
+        timeout-minutes: 4
       # Uji harga masa lalu, diulang paling sering sekali sehari. Kalau gagal, situs tetap terbit tanpa angka itu
       - run: node pipeline/uji.cjs
         continue-on-error: true

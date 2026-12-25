@@ -1,5 +1,6 @@
 // Seasonality: return per bulan sampai 20 tahun untuk tiap saham, IHSG, dan S&P 500. Hasilnya data/m/<KODE>.json (sekitar 1 KB), diunduh HP hanya saat lembarnya dibuka.
 // Harga bulanan diminta ke Yahoo paling sering sekali sebulan. Lima tahun terakhir dihitung ulang dari simpanan harga harian (uji.cjs, panjang.cjs), yang sudah diperiksa jaga.cjs
+const { jk: JK } = require('./emiten.cjs');
 const fs = require('fs'), path = require('path'), H = require('../site/musim-hitung.js'), J = require('./jaga.cjs');
 const arg = (k, d) => { const i = process.argv.indexOf(k); return path.resolve(i < 0 ? path.join(__dirname, '..', d) : process.argv[i + 1]); };
 const TAHUN = 20, DIAM = 6, INDEKS = { id: ['IHSG', '^JKSE'], us: ['SPX', '^GSPC'] }, LOMPAT = 4;
@@ -40,7 +41,7 @@ async function ambil(simpan, L, tulis) {
 async function main() {
   const OUT = arg('--out', 'site/data'), CACHE = arg('--cache', '.cache'), mulai = Date.now(), baca = (f) => { try { return JSON.parse(fs.readFileSync(path.join(CACHE, f), 'utf8')); } catch (e) { return null; } };
   const S = JSON.parse(fs.readFileSync(path.join(OUT, 'latest.json'), 'utf8')); if (S.demo) return console.log('musim: data contoh, dilewati');
-  const L = [...S.stocks.map((s) => ({ k: s.s, mk: s.mk, y: s.mk === 'us' ? s.s : s.s + '.JK' })), ...['id', ...(S.us ? ['us'] : [])].map((mk) => ({ k: INDEKS[mk][0], mk, y: INDEKS[mk][1], ix: true }))];
+  const L = [...S.stocks.map((s) => ({ k: s.s, mk: s.mk, tb: s.tb, y: s.mk === 'us' ? s.s : JK(s.s) })), ...['id', ...(S.us ? ['us'] : [])].map((mk) => ({ k: INDEKS[mk][0], mk, y: INDEKS[mk][1], ix: true }))];
   const simpan = baca('musim.json') || {}, tulis = () => { fs.mkdirSync(CACHE, { recursive: true }); const f = path.join(CACHE, 'musim.json'); fs.writeFileSync(f + '.baru', JSON.stringify(simpan)); fs.renameSync(f + '.baru', f); };
   if (!process.argv.includes('--luring')) await ambil(simpan, L, tulis);
   const id = J.betulkanSimpanan(baca('harga5.json') || {}), us = baca('hargaus5.json') || {}, spx = baca('spx5.json'), ihsg = (baca('asli.json') || {}).ihsg || (() => { try { return JSON.parse(fs.readFileSync(path.join(OUT, 'asli.json'), 'utf8')).ihsg; } catch (e) { return null; } })();
@@ -48,7 +49,7 @@ async function main() {
   const hasil = []; for (const x of L) { let h = rapi(harian(x)); if (h && x.mk === 'id' && !x.ix) { let a = 0, p = 0; h.c.forEach((c, i) => { if (!(c > 0)) return; if (p && (c / p > 1.65 || c / p < .55)) a = i; p = c; }); if (a) h = { t: h.t.slice(a), c: h.c.slice(a), rusak: bulanT(h.t[a], 25200) }; } const g = exports.gabung(simpan[x.y], h, x.mk === 'us' ? -14400 : x.ix ? 0 : 25200), k = H.kemas(g.r); if (k) hasil.push({ ...x, r: g.r, isi: { v: 1, s: x.k, ...k, ...(g.pc ? { pc: +g.pc.toPrecision(7) } : {}) } }); }
   const cukup = hasil.filter((x) => !x.ix && x.mk === 'id' && x.isi.r.length >= 60).length; if (cukup < 60) throw new Error(`riwayat bulanan tidak cukup (${cukup} saham)`);
   // Uji dengan bahan saham BEI saja; saham AS ikut pola pasar lain dan jumlahnya sedikit
-  const u = H.uji(hasil.filter((x) => !x.ix && x.mk === 'id').map((x) => x.r)), dir = path.join(OUT, 'm'); fs.rmSync(dir, { recursive: true, force: true }); fs.mkdirSync(dir, { recursive: true }); let B = 0;
+  const u = H.uji(hasil.filter((x) => !x.ix && x.mk === 'id' && !x.tb).map((x) => x.r)), dir = path.join(OUT, 'm'); fs.rmSync(dir, { recursive: true, force: true }); fs.mkdirSync(dir, { recursive: true }); let B = 0;
   for (const x of hasil) { const j = JSON.stringify({ ...x.isi, ...(u ? { u } : {}) }); B += j.length; fs.writeFileSync(path.join(dir, x.k + '.json'), j); }
   console.log(`musim: ${hasil.length} berkas, rata-rata ${Math.round(B / hasil.length)} byte, uji ${JSON.stringify(u)}, ${((Date.now() - mulai) / 1000).toFixed(1)} detik`);
 }

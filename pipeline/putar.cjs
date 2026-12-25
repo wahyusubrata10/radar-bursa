@@ -39,7 +39,7 @@ async function main() {
   const arg = (k, d) => { const i = process.argv.indexOf(k); return path.resolve(i < 0 ? path.join(__dirname, '..', d) : process.argv[i + 1]); }, OUT = arg('--out', 'site/data'), CACHE = arg('--cache', '.cache'), SIMPAN = arg('--simpan', '.cache'), baca = (f, dir = CACHE) => { try { return JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8')); } catch (e) { return null; } };
   let o = null; const lama = baca('putar.json', SIMPAN); fs.mkdirSync(SIMPAN, { recursive: true });
   try {
-    const L = JSON.parse(fs.readFileSync(path.join(OUT, 'latest.json'), 'utf8')), m = J.betulkanSimpanan(baca('harga5.json') || {}), sek = (mk) => Object.fromEntries(L.stocks.filter((s) => s.mk === mk).map((s) => [s.s, s.sec])), id = {}; for (const y in m) if (y.endsWith('.JK')) id[y.slice(0, -3)] = m[y];
+    const L = JSON.parse(fs.readFileSync(path.join(OUT, 'latest.json'), 'utf8')), m = J.betulkanSimpanan(baca('harga5.json') || {}), sek = (mk) => Object.fromEntries(L.stocks.filter((s) => s.mk === mk && !s.tb).map((s) => [s.s, s.sec])), id = {}; for (const y in m) if (y.endsWith('.JK')) id[require('./emiten.cjs').kode(y)] = m[y];
     o = { v: 1, at: Date.now(), id: exports.susun(id, m['^JKSE'], sek('id')) }; const us = baca('hargaus5.json'), sp = us && (await spx(SIMPAN, (f) => baca(f, SIMPAN))); if (us && sp) try { o.us = exports.susun(us, sp, sek('us'), { us: true }); } catch (e) { console.log('AS dilewati:', e.message); }
     fs.writeFileSync(path.join(SIMPAN, 'putar.json'), JSON.stringify(o));
   } catch (e) { console.log('putar gagal:', e.message, lama ? '(memakai berkas sebelumnya)' : ''); o = lama; process.exitCode = lama ? 0 : 1; }

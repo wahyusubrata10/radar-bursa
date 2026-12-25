@@ -1,7 +1,8 @@
 // Membuat data siap tampil: node pipeline/build.cjs [--demo] [--out site/data]
+const { jk: JK } = require('./emiten.cjs');
 const fs = require('fs'), path = require('path');
 const { sinyal } = require('./sinyal.cjs'), { tanpaDobel } = require('../site/dividen-hitung.js');
-const RS = require('../site/kenapa.js'), RB = require('./load.cjs'), yahoo = require('./yahoo.cjs'), P = require('./plain.cjs'), F = require('./fund.cjs'), { N, US } = require('./names.cjs'), { zones } = require('./zona.cjs'), PT = require('./peta.cjs'), MV = require('./movers.cjs'), TK = require('../site/teknikal.js'), J = require('./jaga.cjs'), CD = require('./cadangan.cjs');
+const RS = require('../site/kenapa.js'), RB = require('./load.cjs'), yahoo = require('./yahoo.cjs'), P = require('./plain.cjs'), F = require('./fund.cjs'), { N, US } = require('./names.cjs'), { zones } = require('./zona.cjs'), PT = require('./peta.cjs'), MV = require('./movers.cjs'), TK = require('../site/teknikal.js'), J = require('./jaga.cjs'), CD = require('./cadangan.cjs'), { lilin, trim, dayOf } = require('./lilin.cjs'), SM = require('./emiten.cjs');
 const { D, E, A, M, I } = RB;
 const arg = (k, d) => { const i = process.argv.indexOf(k); return i < 0 ? d : process.argv[i + 1]; };
 // Data contoh ikut tanggal hari ini. --kini mengunci tanggalnya, supaya uji sebelum terbit tidak bisa berubah hasil karena berganti hari
@@ -9,7 +10,6 @@ if (process.argv.includes('--demo') && process.argv.includes('--kini')) { const 
 const DEMO = process.argv.includes('--demo'); const OUT = path.resolve(arg('--out', path.join(__dirname, '..', 'site/data')));
 const CACHE = process.env.YH_CACHE || path.join(__dirname, '..', '.cache');
 const ok = Number.isFinite; const r2 = (x) => (ok(x) ? Math.round(x * 100) / 100 : null); const log = (...a) => console.log(...a);
-const dayOf = (t, off) => new Date((t + off) * 1000).toISOString().slice(0, 10);
 
 D.settings.provider = DEMO ? 'demo' : 'yahoo'; D.settings.concurrency = 3;
 let BEFORE = new Set(); // saham yang kemarin menarik diberi kelonggaran supaya putusan tidak berganti tiap hari
@@ -47,25 +47,25 @@ async function fundamentals(rows, us) {
   const c = load('fund.json', 400) || {}; const stale = syms.filter((s) => !c[s] || c[s].ver !== F.VERSI || Date.now() - c[s].at > 4 * 864e5); let bad = 0, run = 0;
   await D.pool(stale, async (s) => {
     if (run >= 8) return; // sumber sedang menolak: pakai simpanan lama
-    try { c[s] = { at: Date.now(), ver: F.VERSI, v: await F.fetch(yahoo.get, us ? s : s + '.JK') }; run = 0; } catch (e) { bad++; if (e.status === 429 || !e.status) run++; }
+    try { c[s] = { at: Date.now(), ver: F.VERSI, v: await F.fetch(yahoo.get, us ? s : JK(s)) }; run = 0; } catch (e) { bad++; if (e.status === 429 || !e.status) run++; }
   }, 3);
   // Yahoo menyesuaikan jumlah saham di laporan lama beberapa minggu setelah pemecahan. Angka pertama yang terlihat dicatat;
   // begitu angka untuk tanggal laporan yang sama berubah, berarti sudah disesuaikan dan tidak boleh dikalikan lagi.
   const lihat = (LIHAT_SAHAM ??= load('jumlah-saham.json', 400) || {}), belum = (s, r, sp) => (sp || []).filter(([tgl, kali]) => { if (Date.now() - Date.parse(tgl) > 60 * 864e5) return false; const q = (r.v.d.quarterlyOrdinarySharesNumber || []).filter((x) => x[0] < tgl).at(-1); if (!q) return false; const k = `${s} ${tgl}`, a = (lihat[k] ??= q); return !(a[0] === q[0] && Math.abs(q[1] / a[1] / kali - 1) < .2); });
   save('fund.json', c); log(`laporan keuangan: ${syms.filter((s) => c[s]).length}/${syms.length} (gagal ${bad})`);
   MENTAH.push(...syms.filter((s) => c[s]).map((s) => ({ s, us, raw: c[s].v, fx: us ? ({ USD: 1, TWD: 1 / 32 })[c[s].v.cur] || NaN : c[s].v.cur === 'IDR' ? 1 : c[s].v.cur === 'USD' ? kurs || NaN : NaN })));
-  return (s) => { const r = c[s]; if (!r) return null; const cur = r.v.cur; const v = F.derive(r.v, { price: us ? px[s] / 100 : px[s], fx: us ? (cur === 'USD' ? 1 : NaN) : cur === 'IDR' ? 1 : cur === 'USD' ? kurs || NaN : NaN, noVal: NOVAL.has(s), splits: belum(s, r, SPLIT[us ? s : s + '.JK']) });
-    const dv = DIV[us ? s : s + '.JK'], sejak = Date.now() / 1000 - 365 * 86400; if (v && dv) { v.divYield = (tanpaDobel(dv.filter((x) => x[0] >= sejak).map((x) => [new Date(x[0] * 1000).toISOString().slice(0, 10), x[1]])).reduce((a, x) => a + x[1], 0) / (us ? px[s] / 100 : px[s])) * 100; v.rutin = dv.some((x) => x[0] < sejak); }
+  return (s) => { const r = c[s]; if (!r) return null; const cur = r.v.cur; const v = F.derive(r.v, { price: us ? px[s] / 100 : px[s], fx: us ? (cur === 'USD' ? 1 : NaN) : cur === 'IDR' ? 1 : cur === 'USD' ? kurs || NaN : NaN, noVal: NOVAL.has(s), splits: belum(s, r, SPLIT[us ? s : JK(s)]) });
+    const dv = DIV[us ? s : JK(s)], sejak = Date.now() / 1000 - 365 * 86400; if (v && dv) { v.divYield = (tanpaDobel(dv.filter((x) => x[0] >= sejak).map((x) => [new Date(x[0] * 1000).toISOString().slice(0, 10), x[1]])).reduce((a, x) => a + x[1], 0) / (us ? px[s] / 100 : px[s])) * 100; v.rutin = dv.some((x) => x[0] < sejak); }
     if (v && us) for (const k of ['marketCap', 'fcf', 'ocf']) v[k] *= kurs; return v; };
 }
 
 // Pemecahan saham setahun terakhir, supaya dompet di HP ikut menyesuaikan jumlah lembarnya
-const pecahan = (sym, mk, day) => { const l = (SPLIT[mk === 'us' ? sym : sym + '.JK'] || []).filter(([d, k]) => k > 0 && k !== 1 && d <= day && Date.now() - Date.parse(d) < 400 * 864e5).sort(); return l.length ? l.map(([d, k]) => [d, r2(k * 100) / 100]) : undefined; };
+const pecahan = (sym, mk, day) => { const l = (SPLIT[mk === 'us' ? sym : JK(sym)] || []).filter(([d, k]) => k > 0 && k !== 1 && d <= day && Date.now() - Date.parse(d) < 400 * 864e5).sort(); return l.length ? l.map(([d, k]) => [d, r2(k * 100) / 100]) : undefined; };
 // Hari berturut-turut tanpa transaksi di ujung riwayat
 const diam = (s) => { if (s.live && (s.live.v || s.sb)) return 0; let n = 0; while (n < s.cd.v.length - 1 && !s.cd.v[s.cd.v.length - 1 - n]) n++; return n; };
 function pack(s, mk, rules, behind) {
   const f = s.f, rep = P.report(s), sc = P.total(rep), c = [...s.cd.c, ...s.sela.map((x) => x.c), ...(s.live ? [s.live.c] : [])], n = c.length, now = c[n - 1]; const beku = diam(s), day = dayOf(s.live && !beku ? s.live.t : s.cd.t[s.cd.t.length - 1 - beku], mk === 'us' ? 0 : 25200); const rr = Math.max(1.3, rules.minRR);
-  if (mk === 'id') { s.idx = true; s.arb = A.arPct(now).arb; s.telat = s.fund ? P.laporanTelat(s.fund.asOf, day) : ''; }
+  if (mk === 'id') { s.idx = true; s.arb = SM.AKSELERASI.has(s.sym) ? .1 : A.arPct(now).arb; s.telat = s.fund ? P.laporanTelat(s.fund.asOf, day) : ''; }
   // Area beli berhenti di harga yang untungnya masih sepadan dengan risikonya, setelah biaya
   if (s.plan.bias > 0 && s.plan.targets.length) { const e = s.plan.entry, top = ((s.plan.targets[0] + rr * s.plan.invalid) * (1 - SELL)) / (1 + rr) / (1 + BUY), t = A.tick(top); if (top >= e[0]) e[1] = Math.max(e[0], Math.min(e[1], Math.floor(top / t + 1e-9) * t)); }
   const old = behind > 3 || beku > 3; let { v, wait } = P.verdict(s, sc, rr, rules, now, BEFORE.has(s.sym)); const tahan = s.sela.length > 0; if (old || tahan) { if (v === 'menarik') v = 'pantau'; wait = undefined; } const nm = N[s.sym] || { n: s.meta.name, k: '' };
@@ -74,17 +74,17 @@ function pack(s, mk, rules, behind) {
   const [kd, no] = P.sebab(s, sc, rr, rules, rep, { old, wait, v }, now) || []; // kd: kode alasan. Medan k sudah dipakai untuk keterangan emiten
   const o = { s: s.sym, n: nm.n, k: nm.k || undefined, mk, sec: s.sector, p: sig(q(now)), d: r2((now / c[n - 2] - 1) * 100), w: r2((now / c[n - 6] - 1) * 100), m: r2((now / c[n - 22] - 1) * 100), y: r2(n > 250 ? (c[n - 1] / c[n - 251] - 1) * 100 : NaN), sc, v, rep, why: P.why(s, rep), warn: P.warn(s, rep), wait, old: old || undefined, pecah: pecahan(s.sym, mk, day), no: no || undefined, kd, sp, val: Math.round(f.medValue20 ?? f.avgValue20), day };
   if (old) o.warn = [P.stale(day), ...o.warn].slice(0, 3);
-  if (s.sb) o.sb = 1; if (tahan) o.warn = [P.tahan(dayOf(s.cd.t[s.cd.t.length - 1], mk === 'us' ? 0 : 25200)), ...o.warn].slice(0, 3);
+  if (s.sb) o.sb = 1; if (s.tb) o.tb = 1; if (tahan) o.warn = [P.tahan(dayOf(s.cd.t[s.cd.t.length - 1], mk === 'us' ? 0 : 25200)), ...o.warn].slice(0, 3);
   if (!old && p.bias > 0 && p.targets.length) o.plan = { lo: sig(q(p.entry[0])), hi: sig(q(p.entry[1])), cut: sig(q(p.invalid)), t1: sig(q(p.targets[0])), t2: p.targets[1] ? sig(q(p.targets[1])) : null, rr: r2(P.sepadan(p, now).rr) };
   if (o.plan && P.sesiArb(s, now) > 1) o.plan.sa = P.sesiArb(s, now);
   if (s.telat) o.telat = s.telat;
-  if (mk === 'id' && !old) { if (!s.sb) o.nt = MV.nilai(c, s.live ? [...s.cd.v, s.live.v] : s.cd.v); const a = MV.ar(A, c[n - 2], now, Date.parse(day), LELANG[s.sym] >= J.AMBANG); o.ar = a; }
+  if (mk === 'id' && !old) { if (!s.sb) o.nt = MV.nilai(c, s.live ? [...s.cd.v, s.live.v] : s.cd.v); const a = MV.ar(A, c[n - 2], now, Date.parse(day), LELANG[s.sym] >= J.AMBANG || SM.AKSELERASI.has(s.sym)); o.ar = a; }
   const G = {}; for (const [k, a] of [['pe', 'pe'], ['pb', 'pb'], ['roe', 'roe'], ['der', 'der'], ['div', 'divYield'], ['rev', 'revGrowth'], ['eps', 'epsGrowth'], ['nm', 'netMargin'], ['mc', 'marketCap']]) if (ok(f[a])) G[k] = k === 'mc' ? Math.round(f[a]) : r2(f[a]);
-  const jk = mk === 'id' && { ...(BETUL[s.sym + '.JK'] ? { k: BETUL[s.sym + '.JK'] } : {}), ...(LELANG[s.sym] >= J.AMBANG ? { l: LELANG[s.sym] } : {}) }; if (jk && Object.keys(jk).length) o.jg = jk;
+  const jk = mk === 'id' && { ...(BETUL[JK(s.sym)] ? { k: BETUL[JK(s.sym)] } : {}), ...(LELANG[s.sym] >= J.AMBANG ? { l: LELANG[s.sym] } : {}) }; if (jk && Object.keys(jk).length) o.jg = jk;
   o.f = G; o.hi = sig(q(f.hi52)); o.lo = sig(q(f.lo52));
   const piv = s.F && s.F.st ? s.F.st.piv : [], Z = zones(s.cd, piv, I.atr(s.cd.h, s.cd.l, s.cd.c, 14), s.cd.c.length - 1, { tick: A.tick }), at = [...Z.inside, ...Z.sup].find((z) => z.lo <= now), up = Z.res.find((z) => z.lo > now);
   // Riwayat dividen dua tahun (tanggal bursa tanpa hak dividen, jumlah per lembar), terbaru di depan
-  const dv = (DIV[mk === 'us' ? s.sym : s.sym + '.JK'] || []).filter((x) => x[1] > 0).sort((a, b) => b[0] - a[0]).slice(0, 8).map(([t, a]) => [dayOf(t, mk === 'us' ? 0 : 25200), +a.toPrecision(5)]); if (dv.length) o.dv = dv;
+  const dv = (DIV[mk === 'us' ? s.sym : JK(s.sym)] || []).filter((x) => x[1] > 0).sort((a, b) => b[0] - a[0]).slice(0, 8).map(([t, a]) => [dayOf(t, mk === 'us' ? 0 : 25200), +a.toPrecision(5)]); if (dv.length) o.dv = dv;
   // Return total 1 hari, 1 minggu, 1 bulan: hanya ditulis bila ada ex-date di rentangnya. Tanpa ini, dividen terbaca sebagai kerugian
   { const tt = [...s.cd.t, ...s.sela.map((x) => x.t), ...(s.live ? [s.live.t] : [])], geser = mk === 'us' ? 0 : 25200, tr = [1, 5, 21].map((k) => { const dari = dayOf(tt[n - 1 - k], geser), z = dv.reduce((a, [d, x]) => (d > dari && d <= day ? a + x : a), 0); return r2(((now + z * (mk === 'us' ? 100 : 1)) / c[n - 1 - k] - 1) * 100); }); if (tr[2] !== o.m) o.tr = tr; }
   o.x = { rs: Math.round(f.rsRating) || 0, at: r2(f.atrPct), m3: r2(f.perf3m), lt: at ? r2(Math.max(0, now / at.hi - 1) * 100) : null, ap: up ? r2((up.lo / now - 1) * 100) : null, rv: r2(f.rvol), ak: f.accumScore, ds: f.distScore }; if (ok(f.distResist)) o.x.dr = r2(f.distResist); o.sg = sinyal(f);
@@ -92,60 +92,50 @@ function pack(s, mk, rules, behind) {
   const td = { ...s.cd, vol: s.cd.v }, tr = TK.deret(td), e = td.c.length - 1, jarak = (m) => r2((td.c[e] / m[e] - 1) * 100); Object.assign(o.x, { ri: r2(tr.rsi[e]), d5: jarak(tr.m50), d2: jarak(tr.m200), tk: TK.jumlah(TK.baca(td, e, tr)) });
   return o;
 }
-// Berkas per saham: lilin harian dua tahun, lantai dan atap, serta batas naik-turun harian. Harga berupa bilangan bulat (harga asli = angka / q).
-function history(s, mk) {
-  const Z0 = s.cd, cd = s.live ? Object.fromEntries(Object.entries(s.cd).map(([k, v]) => [k, [...v, ...s.sela.map((x) => x[k]), s.live[k]]])) : s.cd, n = cd.c.length, a = Math.max(0, n - 510), us = mk === 'us', off = us ? 0 : 25200, last = n - 1;
-  const q = us ? 1 : cd.c.slice(a).every(Number.isInteger) ? 1 : 100, I0 = (k) => cd[k].slice(a).map((x) => Math.round(x * q)); // harga AS sudah dalam sen
-  const t = cd.t.slice(a).map((x) => Math.floor((x + off) / 86400)); const piv = s.F && s.F.st ? s.F.st.piv : RB.S.pivots(cd.h, cd.l, 3, 3);
-  const Z = zones(Z0, piv, I.atr(Z0.h, Z0.l, Z0.c, 14), Z0.c.length - 1, { tick: A.tick }); /* harga puluhan rupiah: pembulatan tidak boleh membuat zona setebal nol, dan pelebarannya menjauhi harga */ const tebal = (j, lo, hi) => (hi > lo ? { lo, hi } : j === 'b' ? { lo: lo - 1, hi } : { lo, hi: lo + 1 }), zp = (z, j) => ({ j, ...tebal(j, Math.round(z.lo * q), Math.round(z.hi * q)), n: z.n, x: z.cross, a: Math.max(0, z.first - a), b: z.last - a });
-  const z = [...Z.inside.map((x) => zp(x, 'd')), ...Z.sup.slice(0, 3).map((x) => zp(x, 'b')), ...Z.res.slice(0, 3).map((x) => zp(x, 'a'))];
-  const day = dayOf(cd.t[last], off); const p3 = (x) => (x ? +x.toPrecision(3) : 0);
-  return { v: 2, s: s.sym, day, open: s.live ? 1 + s.sela.length : 0, q: us ? 100 : q, t0: t[0], dt: t.slice(1).map((x, i) => x - t[i]), o: I0('o'), h: I0('h'), l: I0('l'), c: I0('c'), vol: us ? cd.v.slice(a).map((x) => p3((x * 100) / kurs)) : cd.v.slice(a).map(p3), z };
-}
 // Selama bursa buka, lilin hari ini belum selesai: penilaian memakai penutupan terakhir, sedangkan harga yang tampil tetap harga terbaru.
 const closeAt = (day, us) => Date.parse(day + (us ? 'T21:05:00Z' : 'T09:20:00Z'));
 // Hari dari sumber cadangan (tempel: jumlahnya) tidak punya volume, jadi tidak pernah masuk penilaian, juga sesudah bursa tutup. Yang terakhir menjadi live, sebelumnya menjadi sela
 const ambilAkhir = (cd) => { const b = {}; for (const k in cd) b[k] = cd[k].pop(); return b; };
 const pisah = (cd, us, tempel = 0) => { if (!tempel) return { live: splitLive(cd, us), sela: [] }; const l = []; while (l.length < tempel) l.unshift(ambilAkhir(cd)); return { live: l.pop(), sela: l, sb: true }; };
 const splitLive = (cd, us) => { const n = cd.t.length; if (DEMO || n < 2 || Date.now() >= closeAt(dayOf(cd.t[n - 1], us ? 0 : 25200), us)) return null; return ambilAkhir(cd); };
-// Lompatan harga yang mustahil dalam sehari berarti riwayat lamanya belum disesuaikan: buang bagian sebelum lompatan.
-const trim = (cd) => { let a = 0; for (let i = 1; i < cd.c.length; i++) { const r = cd.c[i] / cd.c[i - 1]; if (r > 1.65 || r < 0.55) a = i; } if (a) for (const k in cd) cd[k] = cd[k].slice(a); return cd; };
 // Saham yang jual belinya lelang berkala dikenali dari jam transaksi sebulan, sekali sehari. Kalau gagal, daftar terakhir dipakai
 let LELANG = {};
 async function lelang() {
   LELANG = load('lelang.json', 0.8) || {}; if (Object.keys(LELANG).length) { D.settings.ppkList = Object.keys(LELANG).filter((s) => LELANG[s] >= J.AMBANG).join(' '); return; }
   const lama = load('lelang.json', 14) || {}, baru = {}, mulai = Date.now(); let gagal = 0;
-  await D.pool(D.BASE_UNIVERSE, async (u) => { if (gagal >= 8 || Date.now() - mulai > 60e3) return; try { const p = J.lelang((await yahoo.get(`https://query1.finance.yahoo.com/v8/finance/chart/${u.sym}.JK?range=1mo&interval=5m`)).chart.result[0]); baru[u.sym] = p == null ? -1 : p; } catch (e) { gagal++; } }, 3);
+  await D.pool(SEMESTA, async (u) => { if (gagal >= 8 || Date.now() - mulai > 60e3) return; try { const p = J.lelang((await yahoo.get(`https://query1.finance.yahoo.com/v8/finance/chart/${JK(u.sym)}?range=1mo&interval=5m`)).chart.result[0]); baru[u.sym] = p == null ? -1 : p; } catch (e) { gagal++; } }, 3);
   LELANG = { ...lama, ...baru }; if (Object.keys(baru).length > 100) save('lelang.json', LELANG); D.settings.ppkList = Object.keys(LELANG).filter((s) => LELANG[s] >= J.AMBANG).join(' ');
   log(`lelang berkala: ${D.settings.ppkList || 'tidak ada'} (${Object.keys(baru).length} diperiksa, gagal ${gagal})`);
 }
+// Saham BEI yang dianalisis penuh: daftar inti dan emiten lain yang likuid (dipilih ringan.cjs sesudah closing sebelumnya)
+const TB = new Set(); const TAMBAH = DEMO ? [] : SM.tambahan(CACHE, D.BASE_UNIVERSE.map((u) => u.sym)), SEMESTA = [...D.BASE_UNIVERSE, ...TAMBAH.map((x) => ({ sym: x.s, sector: D.SECTORS[x.sek] || D.SECTORS.I }))]; for (const x of TAMBAH) TB.add(x.s); for (const x of TAMBAH) N[x.s] ??= { n: x.n, k: x.k };
 async function market(mk) {
-  const us = mk === 'us'; const uni = []; if (us) for (const k in US) for (const s of US[k].split(' ')) uni.push({ sym: s, sector: k }); else uni.push(...D.BASE_UNIVERSE);
+  const us = mk === 'us'; const uni = []; if (us) for (const k in US) for (const s of US[k].split(' ')) uni.push({ sym: s, sector: k }); else uni.push(...SEMESTA);
   const y = us ? (s) => 'Y:' + s : (s) => s; const fx = us ? kurs : 1; if (!fx) throw new Error('kurs dolar tidak diketahui');
   const ix = await D.candles(us ? 'Y:^GSPC' : '^JKSE', 'D'); const tempel = (s) => (SUMBER && SUMBER.tempel[s]) || 0, { live: ixLive, sela: ixSela } = pisah(ix.cd, us, us ? 0 : tempel('^JKSE')); const ff = us ? null : await D.foreignFlow().catch(() => null);
   const rows = await D.pool(uni, async (u) => {
     const r = await D.candles(y(u.sym), 'D'); let cd = r.cd;
     if (us) cd = { t: cd.t, o: cd.o.map((x) => x * 100), h: cd.h.map((x) => x * 100), l: cd.l.map((x) => x * 100), c: cd.c.map((x) => x * 100), v: cd.v.map((x) => (x * fx) / 100) }; // sen, dan nilai transaksi dalam rupiah
-    if (!us && !DEMO) cd = trim(cd); return { sym: u.sym, sector: u.sector, meta: r.meta, cd, ...pisah(cd, us, us ? 0 : tempel(u.sym + '.JK')) };
+    if (!us && !DEMO) cd = trim(cd); return { sym: u.sym, sector: u.sector, tb: (!us && TB.has(u.sym)) || undefined, meta: r.meta, cd, ...pisah(cd, us, us ? 0 : tempel(JK(u.sym))) };
   }, D.settings.concurrency);
   const good = rows.filter((x) => x && !x.error && x.cd.c.length > 120); const failed = uni.filter((u) => !good.some((g) => g.sym === u.sym)).map((u) => u.sym);
   log(`${mk}: ${good.length}/${uni.length} saham${failed.length ? ', gagal ' + failed.join(' ') : ''}`);
   if (good.length < uni.length * 0.7) throw new Error(`Data ${mk} terlalu sedikit (${good.length}/${uni.length})`);
   // Harga lama tidak boleh terbit dengan jam baru. Kalau dua sumber sama-sama tidak menjawab, situs yang sekarang dibiarkan tayang dan HP menulis "Telat"
-  if (!us && !DEMO) { const g = good.filter((x) => SUMBER.segar.has(x.sym + '.JK')).length, n = good.filter((x) => x.sb).length; log(`sumber harga: ${n} memakai harga cadangan, ${g - n} lengkap, ${good.length - g} tidak terbaru${SUMBER.macet ? '; Yahoo macet' : ''}`); if (!SUMBER.segar.has('^JKSE') || g < uni.length * 0.7) throw new Error('harga BEI terbaru tidak didapat dari dua sumber'); }
+  if (!us && !DEMO) { const g = good.filter((x) => SUMBER.segar.has(JK(x.sym))).length, n = good.filter((x) => x.sb).length; log(`sumber harga: ${n} memakai harga cadangan, ${g - n} lengkap, ${good.length - g} tidak terbaru${SUMBER.macet ? '; Yahoo macet' : ''}`); if (!SUMBER.segar.has('^JKSE') || g < uni.length * 0.7) throw new Error('harga BEI terbaru tidak didapat dari dua sumber'); }
   const fund = await fundamentals(good, us); for (const g of good) g.fund = fund(g.sym);
   const keep = { tick: A.tick, limits: A.limits, RK: RB.RK, Mdata: M.data };
   if (us) { A.tick = () => 1; A.limits = () => null; RB.RK = null; M.data = null; } else { M.data = null; }
   E.raw = { ihsgR: ix, ff, uni, rows: good, failedSyms: failed }; E.build();
   if (!us) { await M.load(); E.recompute(); }
-  const reg = M.regime.score, rules = E.pickRules(); const all = [...E.snap.stocks.values()]; for (const s of all) Object.assign(s, { live: s.raw && s.raw.live, sela: (s.raw && s.raw.sela) || [], sb: !!(s.raw && s.raw.sb) });
+  const reg = M.regime.score, rules = E.pickRules(); const all = [...E.snap.stocks.values()], acuan = all.filter((s) => !(s.raw && s.raw.tb)); for (const s of all) Object.assign(s, { tb: !!(s.raw && s.raw.tb), papan: us || DEMO || LELANG[s.sym] != null, live: s.raw && s.raw.live, sela: (s.raw && s.raw.sela) || [], sb: !!(s.raw && s.raw.sb) });
   const off = us ? 0 : 25200, ixDays = [...ix.cd.t, ...[...ixSela, ...(ixLive ? [ixLive] : [])].map((x) => x.t)].map((t) => dayOf(t, off)); const behind = (s) => { const d = dayOf(s.live ? s.live.t : s.cd.t[s.cd.t.length - 1], off); return ixDays.filter((x) => x > d).length; };
-  const out = all.map((s) => pack(s, mk, rules, behind(s))).sort((a, b) => b.sc - a.sc); const hist = all.map((s) => history(s, mk));
+  const out = all.map((s) => pack(s, mk, rules, behind(s))).sort((a, b) => b.sc - a.sc); const hist = all.map((s) => lilin(s, mk, kurs));
   let th; try { th = require('./alert.cjs').pasang(out, hist); } catch (e) { log('status alert gagal:', e.message); } // tanpa ini situs tetap terbit, alert teknikal menunggu
   try { require('./arus.cjs').pasang(out, hist); } catch (e) { log('money flow gagal:', e.message); } // tanpa ini money flow tidak tampil
-  for (const x of [...ixSela, ...(ixLive ? [ixLive] : [])]) for (const k in x) ix.cd[k].push(x[k]); const c = ix.cd.c, n = c.length; const up = all.filter((s) => s.f.aboveEma50).length;
+  for (const x of [...ixSela, ...(ixLive ? [ixLive] : [])]) for (const k in x) ix.cd[k].push(x[k]); const c = ix.cd.c, n = c.length; const up = acuan.filter((s) => s.f.aboveEma50).length;
   const hariIni = dayOf(ix.cd.t[n - 1], off), ikut = out.filter((s) => !s.old && s.day >= hariIni); // yang harganya berhenti di hari sebelumnya tidak ikut dihitung naik atau turun
-  const res = { th, reg, rr: Math.max(1.3, rules.minRR), comp: M.regime.comp.map((x) => ({ k: x.k, s: x.s })), up, n: all.length, w0: dayOf(ix.cd.t[n - 6], us ? 0 : 25200), ix: { p: sig(c[n - 1]), d: r2((c[n - 1] / c[n - 2] - 1) * 100), m: r2((c[n - 1] / c[n - 22] - 1) * 100), sp: c.slice(-66).map(sig) }, adv: ikut.filter((s) => s.d > 0).length, dec: ikut.filter((s) => s.d < 0).length, day: dayOf(ix.cd.t[n - 1], us ? 0 : 25200), stocks: out, hist, ixr: us ? null : { t: ix.cd.t.map((t) => Math.floor((t + 25200) / 86400)), c: [...c] }, ff: !!ff, macro: us ? null : M.data };
+  const res = { th, reg, rr: Math.max(1.3, rules.minRR), comp: M.regime.comp.map((x) => ({ k: x.k, s: x.s })), up, n: acuan.length, w0: dayOf(ix.cd.t[n - 6], us ? 0 : 25200), ix: { p: sig(c[n - 1]), d: r2((c[n - 1] / c[n - 2] - 1) * 100), m: r2((c[n - 1] / c[n - 22] - 1) * 100), sp: c.slice(-66).map(sig) }, adv: ikut.filter((s) => s.d > 0).length, dec: ikut.filter((s) => s.d < 0).length, day: dayOf(ix.cd.t[n - 1], us ? 0 : 25200), stocks: out, hist, ixr: us ? null : { t: ix.cd.t.map((t) => Math.floor((t + 25200) / 86400)), c: [...c] }, ff: !!ff, macro: us ? null : M.data };
   Object.assign(A, { tick: keep.tick, limits: keep.limits }); RB.RK = keep.RK;
   return res;
 }

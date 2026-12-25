@@ -40,7 +40,7 @@ test('titik terakhir memakai harga terkini; minggu yang sama ditimpa, minggu bar
   dekat(a.pe.z.at(-1), Math.log(5.5 / j.pe.m) / j.pe.sd); assert.equal(H.utuh({ v: 1, s: 'A', pe: { m: 1, sd: 1 }, pb: { x: 'riwayat' } }), false);
 });
 test('zona support dan resistance selalu punya tebal, juga pada harga puluhan rupiah', () => {
-  const fs = require('fs'), path = require('path'), t = fs.readFileSync(path.join(__dirname, '../pipeline/build.cjs'), 'utf8'), m = t.match(/const tebal = (\(j, lo, hi\) => .*?), zp = /); assert.ok(m); const f = eval(m[1]);
+  const fs = require('fs'), path = require('path'), t = fs.readFileSync(path.join(__dirname, '../pipeline/lilin.cjs'), 'utf8'), m = t.match(/const tebal = (\(j, lo, hi\) => .*?), zp = /); assert.ok(m); const f = eval(m[1]);
   assert.deepEqual(f('b', 90, 90), { lo: 89, hi: 90 }); assert.deepEqual(f('a', 32, 32), { lo: 32, hi: 33 }); assert.deepEqual(f('b', 90, 94), { lo: 90, hi: 94 });
 });
 test('laporan tahunan Amerika berlaku 60 hari sesudah tutup buku, Indonesia 100 hari', () => {

@@ -1,0 +1,773 @@
+ABBA|Mahaka Media||N|
+ABDA|Asuransi Bina Dana Arta||K|
+ABMM|ABM Investama|batu bara tiara marga trakindo|E|P
+ACRO|Samcro Hyosung Adilestari||N|
+ACST|Acset Indonusa||F|
+ADCP|Adhi Commuter Properti||R|
+ADES|Akasha Wira International|air minum|P|
+ADMF|Adira Finance|kredit motor|K|P
+ADMG|Polychem Indonesia||B|
+ADMR|Alamtri Minerals Indonesia|adaro minerals batu bara|E|P
+AEGS|Anugerah Spareparts Sejahtera||N|
+AGAR|Asia Sejahtera Mina||P|
+AGII|Samator Indo Gas||B|
+AGRO|Bank Raya Indonesia|bri agro|K|
+AGRS|Bank IBK Indonesia||K|
+AHAP|Asuransi Harta Aman Pratama||K|
+AIMS|Artha Mahiya Investama||E|
+AISA|FKS Food Sejahtera|taro|P|
+AKKU|Anugerah Kagum Karya Utama||N|
+AKPI|Argha Karya Prima Industry||B|
+AKSI|Mineral Sumberdaya Mandiri||X|
+ALDO|Alkindo Naratama||B|
+ALII|Ancara Logistics Indonesia||X|
+ALKA|Alakasa Industrindo||B|
+ALMI|Alumindo Light Metal Industry||B|
+ALTO|Tri Banyan Tirta||P|
+AMAG|Asuransi Multi Artha Guna||K|
+AMAN|Makmur Berkah Amanda||R|
+AMAR|Bank Amar Indonesia||K|
+AMFG|Asahimas Flat Glass||I|
+AMIN|Ateliers Mecaniques D'Indonesie||I|
+AMMS|Agung Menjangan Mas||P|
+AMOR|Ashmore Asset Management|reksa dana|K|
+ANDA|Andalan Artha Primanusa|kontraktor tambang batu bara nikel|E|
+ANDI|Andira Agro||P|
+ANJT|Austindo Nusantara Jaya||P|
+APEX|Apexindo Pratama Duta||E|
+APIC|Pacific Strategic Financial||K|
+APII|Arita Prima Indonesia||I|
+APLI|Asiaplast Industries||B|
+APLN|Agung Podomoro Land||R|
+AREA|Dunia Virtual Online||T|
+ARGO|Argo Pantes||N|
+ARII|Atlas Resources||E|
+ARKA|Arkha Jayanti Persada||I|
+ARKO|Arkora Hydro|plta|F|P
+ARTA|Arthavest||N|
+ARTI|Ratu Prabu Energi||E|
+ASBI|Asuransi Bintang||K|
+ASDM|Asuransi Dayin Mitra||K|
+ASGR|Astra Graphia|astra|I|P
+ASHA|Cilacap Samudera Fishing Industry||P|
+ASJT|Asuransi Jasa Tania||K|
+ASLC|Autopedia Sukses Lestari|caroline jba mobil bekas|N|
+ASLI|Asri Karya Lestari||F|P
+ASMI|Asuransi Maximus Graha Persada||K|
+ASPI|Andalan Sakti Primaindo||R|
+ASPR|Asia Pramulia||B|P
+ASRM|Asuransi Ramayana||K|
+ATAP|Trimitra Prawara Goldland||R|
+ATIC|Anabatic Technologies||T|
+ATLA|Atlantis Subsea Indonesia||E|
+AWAN|Era Digital Media||T|
+AXIO|Tera Data Indonusa||T|
+AYAM|Janu Putra Sejahtera|ayam|P|P
+AYLS|Arkayana Lestari Grup|agro yasa lestari|P|
+BABP|Bank MNC Internasional||K|
+BABY|Multitrend Indo||N|
+BACA|Bank Capital Indonesia||K|
+BACH|Bach Multi Global||I|
+BAIK|Bersama Mencapai Puncak||N|
+BAJA|Saranacentral Bajatama||B|
+BALI|Bali Towerindo Sentra||F|
+BANK|Bank Aladin Syariah||K|
+BAPA|Bekasi Asri Pemula||R|
+BAPI|Bhakti Agung Propertindo||R|
+BATA|Sepatu Bata||N|
+BATR|Benteng Api Technic||B|
+BAUT|Mitra Angkasa Sejahtera||I|
+BAYU|Bayu Buana||N|
+BBHI|Allo Bank Indonesia|harda|K|
+BBLD|Buana Finance||K|
+BBMD|Bank Mestika Dharma||K|
+BBRM|Pelayaran Nasional Bina Buana Raya|kapal|E|
+BBSI|Krom Bank Indonesia|kredivo|K|
+BBSS|Bumi Benowo Sukses Sejahtera||R|
+BCAP|MNC Kapital Indonesia|mnc|K|
+BCIC|Bank JTrust Indonesia||K|
+BCIP|Bumi Citra Permai||R|
+BDKR|Berdikari Pondasi Perkasa||F|
+BEBS|Berkah Beton Sadaya||B|
+BEEF|Estika Tata Tiara||P|
+BEER|Jobubu Jarum Minahasa||P|
+BEKS|Bank Banten||K|
+BELL|Trisula Textile Industries||N|
+BESS|Batulicin Nusantara Maritim|kapal|E|
+BEST|Bekasi Fajar Industrial Estate||R|
+BGTG|Bank Ganesha||K|
+BHAT|Bhakti Multi Artha||K|
+BHIT|MNC Asia Holding|mnc|I|
+BIKA|Binakarya Jaya Abadi||R|
+BIKE|Bhineka Inovasi Ketahanan Energi|sepeda bersama|N|
+BIMA|Primarindo Asia Infrastructure||N|
+BINA|Bank Ina Perdana|salim|K|P
+BINO|Perma Plasindo||I|
+BIPI|Astrindo Nusantara Infrastruktur|batu bara bakrie|E|P
+BIPP|Bhuwanatala Indah Permai||R|
+BISI|BISI International||P|
+BKDP|Bukit Darmo Property||R|
+BKSW|Bank QNB Indonesia||K|
+BLES|Superior Prima Sukses||B|
+BLOG|Trimitra Trans Persada||X|
+BLTA|Berlian Laju Tanker|kapal|X|
+BLTZ|Graha Layar Prima|cgv blitz bioskop|N|
+BLUE|Berkah Prima Perkasa||I|
+BMAS|Bank Kasikorn Indonesia|bank maspion indonesia|K|
+BMBL|Lavender Bina Cendikia||N|
+BMHS|Bundamedik|rumah sakit bunda|S|
+BMSR|Bintang Mitra Semestaraya||B|
+BMTR|Global Mediacom|mnc|N|P
+BNBA|Bank Bumi Arta||K|
+BNBR|Bakrie & Brothers|bakrie|I|P
+BNII|Maybank Indonesia|bii|K|
+BOAT|Newport Marine Services||E|
+BOBA|Formosa Ingredient Factory||P|
+BOGA|Apollo Global Interactive|bintang oto global|N|
+BOLA|Bali Bintang Sejahtera|bali united|N|
+BOLT|Garuda Metalindo||N|
+BOSS|Borneo Olah Sarana Sukses||E|
+BPFI|Woori Finance Indonesia||K|
+BPII|Batavia Prosperindo Internasional||K|
+BPTR|Batavia Prosperindo Trans||X|
+BRAM|Indo Kordsa||N|
+BRNA|Berlina||B|
+BRRC|Raja Roti Cemerlang||P|
+BSBK|Wulandari Bangun Laksana||R|
+BSIM|Bank Sinarmas||K|
+BSML|Bintang Samudera Mandiri Lines|kapal|E|P
+BSWD|Bank Of India Indonesia||K|
+BTEK|Bumi Teknokultura Unggul|kakao|P|
+BTON|Betonjaya Manunggal||B|
+BTPN|Bank SMBC Indonesia|btpn jenius|K|
+BUAH|Segar Kumala Indonesia||P|
+BUAT|Bumi Atsiri Prima||P|
+BUDI|Budi Starch & Sweetener||P|
+BUKK|Bukaka Teknik Utama||F|
+BULL|Buana Lintas Lautan|kapal tanker|E|P
+BUVA|Bukit Uluwatu Villa|hotel alila bali|N|P
+BVIC|Bank Victoria International||K|
+BWPT|Eagle High Plantations|sawit|P|P
+BYAN|Bayan Resources|batu bara low tuck kwong|E|P
+CAKK|Cahayaputra Asa Keramik||I|
+CAMP|Campina Ice Cream|es krim|P|
+CANI|Capitol Nusantara Indonesia||E|
+CARE|Metro Healthcare Indonesia||S|
+CARS|Bintraco Dharma|toyota nasmoco|N|
+CASA|Capital Financial Indonesia||K|
+CASH|Cashlez Worldwide Indonesia||T|
+CASS|Cahaya Aero Services|cardig aero services|F|
+CBDK|Bangun Kosambi Sukses|pik2 agung sedayu|R|P
+CBPE|Citra Buana Prasida||R|
+CBRE|Cakra Buana Resources Energi|kapal|E|
+CBUT|Citra Borneo Utama||P|
+CCSI|Communication Cable Systems Indonesia||I|
+CDIA|Chandra Daya Investasi|chandra asri prajogo listrik|F|P
+CEKA|Wilmar Cahaya Indonesia||P|
+CENT|Centratama Telekomunikasi Indonesia|menara|F|
+CFIN|Clipan Finance|panin|K|P
+CGAS|Citra Nusantara Gemilang||E|
+CHEK|Diastika Biotekindo||S|
+CHEM|Chemstar Indonesia||B|
+CHIP|Pelita Teknologi Global||T|
+CINT|Chitose Internasional||N|
+CITA|Cita Mineral Investindo||B|
+CITY|Natura City Developments||R|
+CLAY|Citra Putra Realty||N|
+CLPI|Colorpak Indonesia||B|
+CMNP|Citra Marga Nusaphala Persada|jalan tol|F|
+CMNT|Cemindo Gemilang|semen merah putih|B|P
+CMPP|AirAsia Indonesia||X|
+CNKO|Exploitasi Energi Indonesia||E|
+CNMA|Cinema XXI|nusantara sejahtera raya bioskop|N|P
+COAL|Black Diamond Resources||E|
+COCO|Wahana Interfood Nusantara|cokelat schoko|P|P
+COIN|Indokripto Koin Semesta|kripto cfx|K|P
+CPRO|Central Proteina Prima||P|
+CRAB|Toba Surimi Industries||P|
+CRSN|Carsurin||I|
+CSAP|Catur Sentosa Adiprana|mitra10|N|
+CSIS|Cahayasakti Investindo Sukses||R|
+CSMI|Cipta Selera Murni||N|P
+CSRA|Cisadane Sawit Raya||P|
+CTBN|Citra Tubindo||E|
+CTTH|Citatah||B|
+CYBR|ITSEC Asia|keamanan siber|T|P
+DAAZ|Daaz Bara Lestari||B|
+DADA|Diamond Citra Propertindo||R|
+DART|Duta Anggada Realty||R|
+DATA|Remala Abadi||F|
+DAYA|Duta Intidaya||P|
+DEAL|Dewata Freightinternational||X|
+DEFI|Danasupra Erapacific||K|
+DEPO|Caturkarda Depo Bangunan||N|
+DEWI|Dewi Shri Farmindo||P|P
+DFAM|Dafam Property Indonesia||R|
+DGIK|Nusa Konstruksi Enjiniring||F|
+DGNS|Diagnos Laboratorium Utama||S|
+DGWG|Delta Giri Wacana|pupuk pestisida|B|
+DIGI|Arkadia Digital Media||N|
+DILD|Intiland Development||R|
+DIVA|Distribusi Voucher Nusantara||T|
+DKFT|Central Omega Resources|nikel|B|P
+DKHH|Cipta Sarana Medika||S|P
+DLTA|Delta Djakarta|bir anker|P|
+DMMX|Digital Mediatama Maxima||T|
+DMND|Diamond Food Indonesia||P|
+DNAR|Bank Oke Indonesia||K|
+DNET|Indoritel Makmur Internasional|indomaret salim|P|
+DOOH|Nexora Energy Infrastructure|era media sejahtera|N|P
+DOSS|Global Sukses Digital||N|
+DPNS|Duta Pertiwi Nusantara||B|
+DPUM|Dua Putra Utama Makmur||P|
+DRMA|Dharma Polimetal||N|
+DSFI|Dharma Samudera Fishing Industries||P|
+DSSA|Dian Swastatika Sentosa|sinar mas batu bara|E|P
+DUTI|Duta Pertiwi||R|
+DVLA|Darya-Varia Laboratoria||S|
+DWGL|Dwi Guna Laksana||E|
+DYAN|Dyandra Media International||I|
+EAST|Eastparc Hotel||N|
+ECII|Electronic City Indonesia||N|
+EKAD|Ekadharma International||B|
+ELIT|Data Sinergitama Jaya||T|
+ELPI|Pelayaran Nasional Ekalya Purnamasari|kapal|X|
+ELTY|Bakrieland Development|bakrie|R|P
+EMAS|Merdeka Gold Resources|emas merdeka pani|B|P
+EMDE|Megapolitan Developments||R|
+EMMI|Esa Medika Mandiri||S|
+ENAK|Champ Resto Indonesia||N|
+ENZO|Morenzo Abadi Perkasa||P|
+EPAC|Megalestari Epack Sentosaraya||B|
+EPMT|Enseval Putera Megatrading||S|
+ERAL|Erajaya Active Lifestyle|sinar eka selaras erajaya|N|
+ERTX|Eratex Djaja||N|
+ESIP|Sinergi Inti Plastindo||B|
+ESTA|Esta Multi Usaha||N|
+ESTI|Ever Shine Tex||N|
+ETWA|Eterindo Wahanatama||B|
+EURO|Estee Gold Feet||P|
+FAPA|FAP Agri||P|
+FAST|Fast Food Indonesia|kfc|N|
+FASW|Fajar Surya Wisesa||B|
+FIMP|Fimperkasa Utama||F|
+FIRE|Alfa Energi Investama||E|
+FISH|FKS Multi Agro||P|
+FITT|Fortune Resources Investment|hotel fitra|N|
+FLMC|Falmaco Nonwoven Industri||P|
+FMII|Fortune Mate Indonesia||R|
+FOLK|Multi Garam Utama||N|P
+FOOD|Sentra Food Indonesia||P|
+FORE|Fore Kopi Indonesia|fore coffee|N|
+FORU|Fortune Indonesia|iklan|N|
+FPNI|Lotte Chemical Titan||B|
+FUJI|Fuji Finance Indonesia||K|P
+FUTR|Futura Energi Global|energi terbarukan lini imaji kreasi|F|P
+FWCT|Wijaya Cahaya Timber||B|
+GDST|Gunawan Dianjaya Steel||B|
+GDYR|Goodyear Indonesia||N|
+GEMA|Gema Grahasarana||N|
+GGRP|Gunung Raja Paksi||B|
+GHON|Gihon Telekomunikasi Indonesia||F|
+GLOB|Globe Kita Terang||N|
+GLVA|Galva Technologies||T|
+GMFI|GMF AeroAsia|garuda maintenance bengkel pesawat|F|
+GMTD|Gowa Makassar Tourism Development||R|
+GOLD|Visi Telekomunikasi Infrastruktur|menara|F|
+GOLF|Intra Golflink Resorts||N|
+GPRA|Perdana Gapuraprima||R|P
+GPSO|Geoprima Solusi||I|
+GRIA|Ingria Pratama Capitalindo||R|
+GRPH|Griptha Putra Persada||N|
+GRPM|Graha Prima Mentari||P|
+GSMF|Equity Development Investment||K|
+GTBO|Garda Tujuh Buana||E|
+GTRA|Grahaprima Suksesmandiri||X|
+GTSI|GTS Internasional|kapal lng humpuss|E|
+GULA|Aman Agrindo||P|P
+GUNA|Gunanusa Eramandiri||P|
+GWSA|Greenwood Sejahtera||R|
+GZCO|Gozco Plantations||P|
+HADE|Himalaya Energi Perkasa||F|
+HAIS|Hasnur Internasional Shipping||X|
+HAJJ|Arsy Buana Travelindo||N|
+HALO|Haloni Jane||S|
+HATM|Habco Trans Maritima|kapal|X|P
+HBAT|Minahasa Membangun Hebat||R|
+HDFA|Radana Bhaskara Finance||K|
+HDIT|Hensel Davest Indonesia||T|
+HELI|Jaya Trishindo||X|
+HERO|DFI Retail Nusantara|hero ikea guardian|P|
+HGII|Hero Global Investment||F|
+HILL|Hillcon||E|
+HITS|Humpuss Intermoda Transportasi||E|
+HOKI|Buyung Poetra Sembada||P|
+HOMI|Grand House Mulia||R|
+HOPE|Harapan Duta Pertiwi||I|P
+HRME|Menteng Heritage Realty||N|P
+HRTA|Hartadinata Abadi|emas perhiasan|N|P
+HUMI|Humpuss Maritim Internasional|kapal|E|P
+HYGN|Ecocare Indo Pasifik||I|
+IATA|Karya Pacific Energy|mnc energy batu bara|E|P
+IBFN|Intan Baru Prana||I|
+IBOS|Indo Boga Sukses||N|
+IBST|Inti Bangun Sejahtera||F|
+ICON|Island Concepts Indonesia||I|
+IDEA|Idea Indonesia Akademi||N|
+IDPR|Indonesia Pondasi Raya||F|
+IFII|Indonesia Fibreboard Industry||B|
+IFSH|Ifishdeco||B|
+IGAR|Champion Pacific Indonesia||B|
+IKAI|Intikeramik Alamasri Industri||I|
+IKAN|Era Mandiri Cemerlang||P|
+IKBI|Sumi Indo Kabel||I|
+IKPM|Ikapharmindo Putramas||S|
+IMAS|Indomobil Sukses Internasional|mobil salim|N|
+IMJS|Indomobil Multi Jasa||K|
+INAF|Indofarma||S|
+INAI|Indal Aluminium Industry||B|
+INCF|Indo Komoditi Korpora||B|
+INCI|Intanwijaya Internasional||B|
+INDO|Royalindo Investa Wijaya||R|P
+INDR|Indo-Rama Synthetics||N|
+INDS|Indospring||N|
+INDX|Tanah Laut||I|
+INET|Sinergi Inti Andalan Prima|internet|F|P
+INOV|Inocycle Technology Group||N|
+INPC|Bank Artha Graha Internasional||K|
+INPP|Indonesian Paradise Property||R|
+INPS|Indah Prakasa Sentosa||E|
+INRU|Toba Pulp Lestari||B|
+INTA|Intraco Penta||I|
+INTD|Inter Delta||I|
+IOTF|Sumber Sinergi Makmur||T|
+IPAC|Era Graharealty||R|
+IPCM|Jasa Armada Indonesia||F|
+IPOL|Indopoly Swakarsa Industry||B|
+IPPE|Indo Pureco Pratama||P|
+IPTV|MNC Vision Networks|mnc|N|
+IRRA|Itama Ranoraya||S|
+IRSX|Folago Global Nusantara|aviana sinar abadi|T|P
+ISAP|Isra Presisi Indonesia||I|
+ISEA|Indo American Seafoods||P|
+ISSP|Steel Pipe Industry of Indonesia|spindo pipa baja|B|
+ITIC|Indonesian Tobacco||P|
+ITMA|Sumber Energi Andalan||E|
+JARR|Jhonlin Agro Raya|haji isam sawit biodiesel|P|P
+JAST|Jasnita Telekomindo||F|
+JATI|Informasi Teknologi Indonesia|jatis|T|P
+JAWA|Jaya Agra Wattie||P|
+JAYA|Armada Berjaya Trans||X|
+JECC|Jembo Cable Company||I|
+JECX|Nitrasanata Dharma|jec rumah sakit mata|S|
+JELI|Niramas Utama||P|
+JGLE|Graha Andrasentra Propertindo|jungleland bakrie|N|P
+JIHD|Jakarta International Hotels & Development||N|
+JKON|Jaya Konstruksi Manggala Pratama||F|
+JMAS|Asuransi Jiwa Syariah Jasa Mitra Abadi||K|
+JRPT|Jaya Real Property||R|
+JSPT|Jakarta Setiabudi Internasional||R|
+JTPE|Jasuindo Tiga Perkasa||I|
+KAQI|Jantra Grupo Indonesia||N|
+KARW|Meratus Jasa Prima||F|
+KAYU|Darmi Bersaudara||B|
+KBAG|Karya Bersama Anugerah||R|
+KBLI|KMI Wire & Cable||I|
+KBLM|Kabelindo Murni||I|
+KBLV|First Media||F|
+KDSI|Kedawung Setia Industrial||B|
+KDTN|Puri Sentul Permai||N|P
+KEEN|Kencana Energi Lestari||F|
+KEJU|Mulia Boga Raya|keju prochiz|P|
+KETR|Ketrosden Triasmitra|kabel laut serat optik sinar mas|F|P
+KIAS|Keramika Indonesia Assosiasi||I|
+KICI|Kedaung Indah Can||N|
+KIJA|Kawasan Industri Jababeka|jababeka cikarang|R|P
+KING|Hoffmen Cleanindo||I|
+KINO|Kino Indonesia||P|
+KIOS|Kioson Komersial Indonesia||T|
+KJEN|Krida Jaringan Nusantara||X|
+KKES|Kusuma Kemindo Sentosa||B|
+KKGI|Resource Alam Indonesia|batu bara|E|P
+KLAS|Pelayaran Kurnia Lautan Semesta|kapal|X|
+KLIN|Klinko Karya Imaji||N|
+KMDS|Kurniamitra Duta Sentosa||P|
+KMTR|Kirana Megatara||B|
+KOBX|Kobexindo Tractors||I|
+KOCI|Kokoh Exa Nusantara||R|
+KOIN|Kokoh Inti Arebama||I|
+KOKA|Koka Indonesia||F|
+KONI|Perdana Bangun Pusaka||N|
+KOPI|Mitra Energi Persada||E|
+KOTA|DMS Propertindo||R|P
+KPIG|MNC Tourism Indonesia|mnc land lido|N|
+KREN|Quantum Clovera Investama||T|
+KRYA|Bangun Karya Perkasa Jaya||F|
+KSIX|Kentanix Supra International||R|
+KUAS|Ace Oldfields||I|
+LABA|Green Power Group||I|
+LABS|UBC Medical Indonesia||S|
+LAJU|Jasa Berdikari Logistics||X|
+LAND|Trimitra Propertindo||R|
+LAPD|JSI Sinergi Internasional|leyand international|F|
+LCKM|LCK Global Kedaton||F|
+LEAD|Logindo Samudramakmur||E|
+LFLO|Imago Mulia Persada||N|
+LIFE|MSIG Life Insurance Indonesia||K|
+LINK|Link Net|first media internet|F|
+LION|Lion Metal Works||I|
+LIVE|Homeco Victoria Makmur||N|
+LMAX|Lupromax Pelumas Indonesia||E|
+LMPI|Langgeng Makmur Industri||N|
+LMSH|Lionmesh Prima||B|
+LOPI|Logisticsplus International||X|
+LPCK|Lippo Cikarang||R|
+LPGI|Lippo General Insurance||K|
+LPIN|Multi Prima Sejahtera||N|
+LPLI|Star Pacific||R|
+LPPS|Lenox Pasifik Investama||K|
+LRNA|Eka Sari Lorena Transport||X|
+LTLS|Lautan Luas||B|
+LUCK|Sentral Mitra Informatika||T|
+LUCY|Lima Dua Lima Tiga||N|
+MAHA|Mandiri Herindo Adiperkasa||E|
+MANG|Manggung Polahraya||F|P
+MAPB|MAP Boga Adiperkasa|starbucks|N|
+MARI|Mahaka Radio Integra||N|
+MASB|Bank Multiarta Sentosa||K|
+MAXI|Maxindo Karya Anugerah||P|
+MAYA|Bank Mayapada Internasional||K|
+MBAP|Mitrabara Adiperdana||E|
+MBSS|Mitrabahtera Segara Sejati|kapal batu bara|E|
+MBTO|Martina Berto||P|
+MCAS|M Cash Integrasi||T|
+MCOL|Prima Andalan Mandiri||E|
+MCOR|Bank China Construction Bank Indonesia|ccb|K|
+MDIA|Intermedia Capital|antv bakrie|N|P
+MDIY|Daya Intiguna Yasa|mr diy|N|
+MDKI|Emdeki Utama||B|
+MDLA|Medela Potentia||S|
+MDLN|Modernland Realty||R|
+MDRN|Modern Internasional||I|
+MEDS|Hetzer Medical Indonesia||S|
+MEJA|Harta Djaya Karya||I|P
+MENN|Menn Teknologi Indonesia||T|
+MERI|Merry Riana Edukasi||N|
+MERK|Merck||S|
+MFMI|Multifiling Mitra Indonesia||I|
+MGLV|NexAI Digital Infrastruktur|panca anugrah wisesa|N|P
+MGNA|Magna Investama Mandiri||K|
+MGRO|Mahkota Group||P|
+MHKI|Multi Hanna Kreasindo||I|
+MICE|Multi Indocitra||P|
+MINA|Sanurhasta Mitra||N|P
+MINE|Sinar Terang Mandiri||B|
+MIRA|Mitra International Resources||E|
+MITI|Mitra Investindo||E|
+MKAP|Multikarya Asia Pasifik Raya||E|P
+MKNT|Remitra Global International|mitra komunikasi nusantara|N|
+MKPI|Metropolitan Kentjana||R|
+MKTR|Menthobi Karyatama Raya||P|
+MLBI|Multi Bintang Indonesia|bir bintang heineken|P|
+MLIA|Mulia Industrindo||I|
+MLPL|Multipolar||I|
+MLPT|Multipolar Technology|lippo|T|
+MMIX|Multi Medika Internasional||S|P
+MMLP|Mega Manunggal Property||R|
+MOLI|Madusari Murni Indah||B|
+MORA|Ekamas Mora Republik|moratelindo mora telematika internet|F|
+MPIX|Mitra Pedagang Indonesia||T|
+MPMX|Mitra Pinasthika Mustika|honda motor|N|P
+MPOW|Megapower Makmur||F|
+MPPA|Matahari Putra Prima|hypermart|P|
+MPRO|Maha Properti Indonesia||R|
+MPXL|MPX Logistics International||X|P
+MRAT|Mustika Ratu||P|
+MREI|Maskapai Reasuransi Indonesia||K|
+MSIE|Multisarana Intan Eduka||R|
+MSJA|Multi Spunindo Jaya||N|P
+MSKY|MNC Sky Vision|mnc vision indovision|N|
+MSTI|Mastersystem Infotama||T|P
+MTFN|Capitalinc Investment||E|
+MTLA|Metropolitan Land||R|
+MTMH|Murni Sadar||S|
+MTPS|Meta Epsi||F|
+MTSM|Metro Realty||R|
+MTWI|Malacca Trust Wuwungan Insurance||K|
+MUTU|Mutuagung Lestari|sertifikasi|I|P
+MYOH|Samindo Resources|batu bara|E|
+MYTX|Asia Pacific Investama||N|
+NAIK|Adiwarna Anugerah Abadi||I|
+NANO|Nanotech Indonesia Global||B|
+NASA|Andalan Perkasa Abadi||R|
+NASI|Wahana Inti Makmur||P|P
+NATO|Olympus Strategic Indonesia|surya permata andalan|N|
+NAYZ|Hassana Boga Sejahtera||P|P
+NELY|Pelayaran Nelly Dwi Putri||X|
+NEST|Esta Indonesia||P|P
+NETV|MDTV Media Technologies|net tv|N|
+NFCX|NFC Indonesia||T|
+NICE|Adhi Kartiko Pratama||B|
+NICK|Charnic Capital||K|
+NICL|PAM Mineral|nikel|B|P
+NIKL|Pelat Timah Nusantara||B|
+NINE|Techno9 Indonesia||T|
+NIRO|City Retail Developments||R|
+NOBU|Bank Nationalnobu|nobu lippo|K|
+NPGF|Nusa Palapa Gemilang||B|
+NRCA|Nusa Raya Cipta||F|
+NSSS|Nusantara Sawit Sejahtera|sawit|P|P
+NTBK|Nusatama Berkah||I|
+NZIA|Nusantara Almazia||R|
+OASA|Maharaksa Biru Energi|sampah biomassa|F|P
+OBAT|Brigit Biofarmaka Teknologi||S|
+OBMD|OBM Drilchem||B|
+OILS|Indo Oil Perkasa||P|
+OKAS|Ancora Indonesia Resources||B|
+OLIV|Atlas Nexus Group|oscar mitra sukses sejahtera|N|
+OMED|Jayamas Medica Industri||S|
+OMRE|Indonesia Prima Property||R|
+OPMS|Optima Prima Metal Sinergi||B|
+PACK|Abadi Nusantara Hijau Investama|nikel haji isam|B|P
+PADA|Personel Alih Daya||I|
+PADI|Minna Padi Investama Sekuritas||K|P
+PALM|Provident Investasi Bersama||K|
+PAMG|Bima Sakti Pertiwi||R|
+PANR|Panorama Sentrawisata||N|
+PANS|Panin Sekuritas||K|
+PART|Cipta Perdana Lancar||N|P
+PBID|Panca Budi Idaman||B|
+PBRX|Pan Brothers||N|
+PBSA|Paramita Bangun Sarana||F|
+PCAR|Prima Cakrawala Abadi||P|
+PDES|Destinasi Tirta Nusantara||N|
+PDPP|Primadaya Plastisindo||B|
+PEGE|Panca Global Kapital||K|
+PEHA|Phapros||S|
+PEVE|Penta Valent||S|
+PGJO|Bahtera Bumi Raya|tourindo guide indonesia|N|
+PGLI|Pembangunan Graha Lestari Indah||N|
+PGUN|Pradiksi Gunatama||P|
+PICO|Pelangi Indah Canindo||B|
+PIPA|Oxala Energy International|multi makmur lemindo pipa|I|P
+PJAA|Pembangunan Jaya Ancol|ancol dufan|N|
+PJHB|Pelayaran Jaya Hidup Baru||X|
+PKPK|Paragon Karya Perkasa|perdana karya perkasa|E|P
+PLAN|Planet Properindo Jaya||N|
+PLIN|Plaza Indonesia Realty||R|
+PMJS|Putra Mandiri Jembar||N|
+PMMP|Panca Mitra Multiperdana||P|
+PMUI|Prima Multi Usaha Indonesia||N|
+PNBS|Bank Panin Dubai Syariah||K|
+PNGO|AEP Pinago Plantations|pinago utama|P|
+PNIN|Paninvest||K|
+PNSE|Pudjiadi & Sons||N|
+POLA|Pool Advista Finance||K|P
+POLI|Pollux Hotels Group||R|
+POLL|Pollux Properties Indonesia||R|
+POLU|Golden Flower||N|
+POLY|Asia Pacific Fibers||N|
+PORT|Nusantara Pelabuhan Handal||F|
+PPGL|Prima Globalindo Logistik||X|
+PPRE|PP Presisi|konstruksi|F|
+PPRI|Paperocks Indonesia||B|P
+PPRO|PP Properti||R|
+PRAY|Famon Awal Bros Sedaya|rumah sakit primaya|S|
+PRDL|Prodia Diagnostic Line||S|
+PRIM|Royal Prima||S|
+PSAT|Pancaran Samudera Transport||X|
+PSDN|Prasidha Aneka Niaga||P|
+PSGO|Palma Serasih||P|
+PSKT|Red Planet Indonesia||N|
+PSSI|IMC Pelita Logistik||E|
+PTDU|Djasa Ubersakti||F|
+PTIS|Indo Straits||E|
+PTMP|Mitra Pack||I|
+PTMR|Master Print||B|
+PTPS|Pulau Subur||P|
+PTPW|Pratama Widya||F|
+PTSN|Sat Nusapersada||T|
+PTSP|Pioneerindo Gourmet International|cfc|N|
+PUDP|Pudjiadi Prestige||R|
+PURA|Putra Rajawali Kencana||X|
+PURI|Puri Global Sukses||R|
+PYFA|Pyridam Farma|obat|S|
+PZZA|Sarimelati Kencana|pizza hut|N|
+RAAM|Tripar Multivision Plus|mvp film|N|
+RAFI|Sari Kreasi Boga||P|
+RANC|Supra Boga Lestari|ranch market farmers market|P|
+RANS|Rans Entertainment|raffi ahmad|N|
+RATU|Raharja Energi Cepu|raja minyak hapsoro|E|P
+RBMS|Ristia Bintang Mahkotasejati||R|
+RCCC|Utama Radar Cahaya||X|
+RDTX|Roda Vivatex||R|
+REAL|Repower Asia Indonesia||R|
+RELF|Graha Mitra Asia||R|
+RELI|Reliance Sekuritas Indonesia||K|
+RGAS|Kian Santang Muliatama||E|
+RICY|Ricky Putra Globalindo||N|
+RIGS|Rig Tenders Indonesia||E|
+RISE|Jaya Sukses Makmur Sentosa||R|
+RLCO|Abadi Lestari Indonesia||P|
+RMKE|RMK Energy|batu bara|E|P
+RMKO|Royaltama Mulia Kontraktorindo||E|
+ROCK|Rockfields Properti Indonesia||R|
+RODA|Pikko Land Development||R|
+RONY|Aracord Nusantara Group|aesler grup internasional|I|
+RSCH|Charlie Hospital Semarang||S|P
+RSGK|Kedoya Adyaraya||S|
+RUIS|Radiant Utama Interinsco||E|
+RUNS|Global Sukses Solusi||T|
+SAFE|Steady Safe||X|
+SAGE|Saptausaha Gemilangindah||R|
+SAME|Sarana Meditama Metropolitan|rumah sakit emc omni|S|
+SAMF|Saraswanti Anugerah Makmur||B|
+SAPX|Satria Antaran Prima|sap express kurir|X|
+SATU|Kota Satu Properti||R|
+SBMA|Surya Biru Murni Acetylene||B|
+SCNP|Selaras Citra Nusantara Perkasa||N|
+SDMU|Sidomulyo Selaras||X|
+SDPC|Millennium Pharmacon International||S|
+SDRA|Bank Woori Saudara Indonesia||K|
+SEMA|Semacom Integrated||I|P
+SFAN|Surya Fajar Capital||K|
+SGER|Sumber Global Energy|batu bara|E|P
+SGRO|Prime Agri Resources|sampoerna agro sawit|P|
+SHID|Hotel Sahid Jaya International||N|
+SHIP|Sillo Maritime Perdana|kapal|E|
+SICO|Sigma Energy Compressindo||E|
+SIMP|Salim Ivomas Pratama|sawit bimoli indofood|P|P
+SINI|Singaraja Putra|batu bara hapsoro prajogo|E|P
+SIPD|Sreeya Sewu Indonesia||P|
+SKBM|Sekar Bumi||P|
+SKLT|Sekar Laut||P|
+SKRN|Superkrane Mitra Utama||I|
+SLIS|Gaya Abadi Sempurna||N|
+SMAR|Sinar Mas Agro Resources|smart sawit filma|P|
+SMCB|Solusi Bangun Indonesia||B|
+SMDM|Suryamas Dutamakmur||R|
+SMGA|Sumber Mineral Global Abadi||B|
+SMIL|Sarana Mitra Luas|forklift|I|P
+SMKL|Satyamitra Kemas Lestari||B|
+SMKM|Sumber Mas Konstruksi||F|
+SMLE|Sinergi Multi Lestarindo||B|
+SMMA|Sinarmas Multiartha||K|
+SMMT|Golden Eagle Energy||E|
+SNLK|Sunter Lakeside Hotel||N|
+SOCI|Soechi Lines|kapal tanker|E|P
+SOFA|Solusi Environment Asia|boston furniture|F|
+SOHO|Soho Global Health||S|
+SOLA|Xolare RCR Energy||B|
+SONA|Sona Topas Tourism Industry||N|
+SOSS|ALSOK Indonesia Services|shield on service|I|
+SOTS|Satria Mega Kencana||N|
+SOUL|Mitra Tirta Buwana||P|
+SPMA|Suparma||B|
+SPRE|Soraya Berjaya Indonesia||N|
+SPTO|Surya Pertiwi||I|
+SQMI|Wilton Makmur Indonesia|emas|B|P
+SRAJ|Mayapada Hospital|sejahteraraya anugrahjaya rumah sakit|S|
+SRSN|Indo Acidatama|etanol|B|P
+SSTM|Sunson Textile Manufacture||N|
+STAA|Sumber Tani Agung Resources|sawit|P|
+STAR|Calculus Global Ventures|buana artha anugerah|K|
+STRK|Lovina Beach Brewery|bir stark|P|P
+STTP|Siantar Top||P|
+SULI|SLJ Global||B|
+SUNI|Sunindo Pratama||E|
+SUPA|Superbank|super bank indonesia emtek grab|K|P
+SUPR|Solusi Tunas Pratama||F|
+SURE|Super Energy||E|
+SURI|Maja Agung Latexindo||S|
+SWAT|Sriwahana Adityakarta||B|
+SWID|Saraswanti Indoland Development||R|
+TALF|Tunas Alfin||B|
+TAMA|Lancartama Sejati||R|
+TAMU|Pelayaran Tamarin Samudra||E|
+TARA|Agung Semesta Sejahtera||R|
+TAXI|Express Transindo Utama|taksi express|X|
+TAYS|Jaya Swarasa Agung||P|
+TBMS|Tembaga Mulia Semanan||B|
+TCID|Mandom Indonesia|gatsby pixy|P|
+TCPI|Transcoal Pacific|kapal batu bara|E|
+TEBE|Dana Brata Luhur|batu bara|E|P
+TFAS|Telefast Indonesia||T|
+TFCO|Tifico Fiber Indonesia||N|
+TGKA|Tigaraksa Satria||P|
+TGRA|Terregra Asia Energy||F|
+TGUK|Platinum Wahab Nusantara|teguk minuman|P|P
+TIFA|KDB Tifa Finance||K|
+TIRA|Tira Austenite||I|
+TIRT|Tirta Mahakam Resources||B|
+TLDN|Teladan Prima Agro||P|
+TMPO|Tempo Intimedia|tempo media majalah|N|P
+TNCA|Trimuda Nuansa Citra||X|
+TOOL|Rohartindo Nusantara Luas||N|
+TOPS|Totalindo Eka Persada||F|
+TOSK|Topindo Solusi Komunika||T|
+TOTL|Total Bangun Persada|konstruksi|F|P
+TOTO|Surya Toto Indonesia||I|
+TPMA|Trans Power Marine||E|
+TRGU|Cerestar Indonesia||P|
+TRIM|Trimegah Sekuritas Indonesia||K|
+TRIN|Perintis Triniti Properti||R|P
+TRIS|Trisula International||N|
+TRJA|Transkon Jaya||X|
+TRON|Teknologi Karya Digital Nusa||T|
+TRST|Trias Sentosa||B|
+TRUE|Triniti Dinamik||R|P
+TRUK|Guna Timur Raya||X|
+TRUS|Trust Finance Indonesia||K|
+TUGU|Tugu Insurance|asuransi pertamina|K|P
+TYRE|King Tire Indonesia||N|
+UANG|Pakuan||R|
+UCID|Uni-Charm Indonesia|mamypoko charm|P|
+UDNG|Agro Bahari Nusantara||P|
+UFOE|Damai Sejahtera Abadi||N|
+UNIC|Unggul Indah Cahaya||B|
+UNIQ|Ulima Nitra||E|P
+UNSP|Bakrie Sumatera Plantations|sawit bakrie|P|
+UNTD|Terang Dunia Internusa|sepeda united motor listrik|N|P
+URBN|Urban Jakarta Propertindo||R|
+UVCR|Trimegah Karya Pratama||T|P
+VAST|Vastland Indonesia||R|
+VERN|Verona Indah Pictures||N|
+VICI|Victoria Care Indonesia|herborist kosmetik|P|
+VICO|Victoria Investama||K|
+VINS|Victoria Insurance||K|
+VISI|Satu Visi Putra||I|
+VIVA|Visi Media Asia|tvone antv bakrie|N|
+VKTR|VKTR Teknologi Mobilitas|bakrie bus listrik|N|P
+VOKS|Voksel Electric||I|
+VRNA|Mizuho Leasing Indonesia||K|
+VTNY|Venteny Fortuna International||K|
+WAPO|Wahana Pronatural||P|
+WBSA|BSA Logistics Indonesia||X|
+WEGE|Wika Gedung|wijaya karya bangunan gedung|F|
+WEHA|WEHA Transportasi Indonesia|white horse bus|X|
+WGSH|Wira Global Solusi||T|
+WICO|Wicaksana Overseas International||P|
+WIDI|Widiant Jaya Krenindo||I|
+WIKA|Wijaya Karya||F|
+WINE|Hatten Bali||P|
+WINR|Winner Nusantara Jaya||R|
+WINS|Wintermar Offshore Marine|kapal|E|
+WIRG|WIR Asia|augmented reality metaverse|T|
+WMPP|Widodo Makmur Perkasa|sapi|P|P
+WMUU|Widodo Makmur Unggas|ayam|P|P
+WOMF|WOM Finance|wahana ottomitra kredit motor|K|
+WOOD|Integra Indocabinet||N|
+WOWS|Ginting Jaya Energi||E|
+WSBP|Waskita Beton Precast||B|
+WSKT|Waskita Karya|konstruksi bumn|F|
+WTON|Wika Beton|wijaya karya beton|B|
+YELO|Yelooo Integra Datanet||N|
+YOII|Asuransi Digital Bersama||K|
+YPAS|Yanaprima Hastapersada||B|
+YULE|Yulie Sekuritas Indonesia||K|
+YUPI|Yupi Indo Jelly Gum|permen|P|
+ZATA|Bersama Zatta Jaya||N|
+ZBRA|Dosni Roha Indonesia||I|
+ZINC|Kapuas Prima Coal||B|
+ZONE|Mega Perintis|manzone|N|
+ZYRX|Zyrexindo Mandiri Buana||T|

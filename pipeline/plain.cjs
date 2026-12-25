@@ -90,10 +90,13 @@ const hasil = (p, harga) => { const c = harga * 1.0015, lose = 1 - (p.invalid * 
 exports.sepadan = sepadan;
 // Tiga ciri yang di harga 2023-2026 terbukti lebih sering jatuh lebih dari 15% (lihat diskusi/3-saham.md). Arah turun dan nilai rendah tidak terbukti, jadi cukup 'pantau'.
 const bahaya = (s) => { const f = s.f; return f.atrPct >= 6 ? ['atr', 'Volatilitas tinggi'] : f.netMargin < 0 || f.roe < 0 ? ['rugi', 'Laba bersih negatif'] : f.der > 200 && s.sector !== 'Keuangan' ? ['utang', 'Leverage tinggi'] : null; };
+// Emiten di luar saham acuan: rugi 15% atau lebih terjadi 2,2-2,6 kali lebih sering, dan hampir seluruhnya datang dari yang ATR-nya 5% ke atas (diuji 2010-2021 dan 2022-2026). Batasnya lebih ketat daripada saham acuan (6%)
+const ATR_TB = 5;
 // Masuk di nilai 62, baru keluar di bawah 56: tanpa jarak ini putusan mudah berganti hanya karena nilai bergeser satu angka
 exports.verdict = (s, score, rr, rules, now = s.f.close, before = false) => {
   const f = s.f, p = s.plan;
   if (f.ppk || (s.goreng && s.goreng.level === 'Tinggi') || bahaya(s)) return { v: 'hindari' };
+  if (s.tb && (f.atrPct >= ATR_TB || s.papan === false)) return { v: 'pantau' };
   const good = score >= Math.max(62, rules.minScore) - (before ? 6 : 0) && adaLaporan(s) && p.bias > 0 && p.targets.length && sepadan(p, now).rr >= rr && likuid(f) >= 1e9;
   if (!good) return { v: 'pantau' };
   return now > p.entry[1] ? { v: 'pantau', wait: 'turun' } : now < p.entry[0] ? { v: 'pantau', wait: 'naik' } : { v: 'menarik' };
@@ -106,6 +109,7 @@ exports.sebab = (s, score, rr, rules, rep, st, now = s.f.close) => {
   if (f.ppk) return ['fca', 'Indikasi papan pemantauan khusus (full call auction).'];
   if (s.goreng && s.goreng.level === 'Tinggi') return ['goreng', 'Indikasi manipulasi harga (saham gorengan).'];
   const b = bahaya(s); if (b) return [b[0], `${b[1]}. Risiko drawdown besar lebih tinggi secara historis.`];
+  if (s.tb && f.atrPct >= ATR_TB) return ['atrtb', `ATR ${n1(f.atrPct)}% per hari, maks. ${ATR_TB}% untuk saham di luar saham acuan.`]; if (s.tb && s.papan === false) return ['lain', 'Papan pencatatan belum diperiksa.'];
   if (st.wait === 'turun') return ['turun', 'Kriteria lain lolos, harga di atas area entry. Tunggu pullback.'];
   if (st.wait === 'naik') return ['naik', 'Kriteria lain lolos, harga di bawah area entry.'];
   if (p.bias < 0) return ['downtrend', 'Downtrend.'];

@@ -4,7 +4,7 @@ const D100 = (t) => `skor min. ${t}`, juta = (x) => (x >= 1e6 ? `Rp${F1.format(x
 // k: nilai saham; a: batas longgar, sedang, ketat; kecil: makin kecil makin ketat; kosong: data kosong tetap lolos
 const SYARAT = {
   usaha: { n: 'Fundamental', k: (s) => s.rep.usaha, a: [40, 60, 75], t: D100, q: 'Skor profitabilitas, leverage, dan growth, 0–100.' },
-  kuat: { n: 'Relative strength (RS)', k: (s) => s.x.rs, a: [40, 60, 85], t: (v) => `RS min. ${v}`, q: 'Peringkat kinerja harga terhadap saham lain, 0–100.' },
+  kuat: { n: 'Relative strength (RS)', k: (s) => s.x.rs, a: [40, 60, 85], t: (v) => `RS min. ${v}`, q: 'Peringkat kinerja harga terhadap saham acuan di bursa yang sama, 0–100.' },
   wajar: { n: 'Valuasi', k: (s) => s.rep.wajar, a: [45, 60, 75], t: D100, q: 'Skor PER dan PBV relatif terhadap sektornya. Tinggi berarti murah.' },
   modal: { n: 'Harga per lot', k: (s) => idr(s) * unit(s), a: [2e6, 1e6, 5e5], kecil: 1, t: (v) => `maks. ${juta(v)}`, q: '1 lot = 100 saham. Saham AS dihitung per saham.' },
   arah: { n: 'Tren', k: (s) => s.rep.arah, a: [45, 60, 75], t: D100, q: 'Skor MA, momentum, dan struktur harga, 0–100.' },
