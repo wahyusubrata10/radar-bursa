@@ -15,8 +15,8 @@ exports.libur = (teks = fs.readFileSync(path.join(__dirname, '../site/app.js'), 
    Jam jaga: 05.00-18.00 WIB (22.00-11.00 UTC) di hari bursa. Mulainya jauh sebelum bursa buka karena rantai ini sendiri dihidupkan jadwal GitHub yang sering telat */
 exports.putuskan = (kini, x, libur = new Set()) => {
   const tgl = (t) => new Date(t).toISOString().slice(0, 10), bursa = (t) => new Date(t).getUTCDay() % 6 > 0 && !libur.has(tgl(t)), nol = Date.parse(tgl(kini)), m = (kini - nol) / MNT, a = (x.mulai - nol) / MNT, lewat = (kini - x.mulai) / MNT;
-  // Bursa Amerika: closing lengkap 21.05 UTC. Harus ada satu pembaruan yang berhasil sesudahnya; yang gagal diulang tiap 15 menit sampai 01.00 UTC
-  const tutup = (m < 60 ? nol - HARI : nol) + 21 * JAM + 10 * MNT, as = kini >= tutup && new Date(tutup).getUTCDay() % 6 > 0 && x.sukses < tutup, picuAS = as && (x.mulai < tutup || lewat >= 15);
+  // Bursa Amerika: closing lengkap 21.05 UTC. Harus ada satu pembaruan yang berhasil sesudahnya; yang gagal diulang tiap 30 menit sampai 01.00 UTC (Sabtu sampai 10.00, karena sesudah itu tidak ada pembaruan sampai Senin)
+  const sabtu = new Date(nol).getUTCDay() === 6, tutup = (m < (sabtu ? 600 : 60) ? nol - HARI : nol) + 21 * JAM + 10 * MNT, as = kini >= tutup && new Date(tutup).getUTCDay() % 6 > 0 && x.sukses < tutup, picuAS = as && (x.mulai < tutup || lewat >= 30);
   if (m >= 1320) return { picu: picuAS, tunggu: as || bursa(nol + HARI) };
   if (m >= 660) return { picu: picuAS, tunggu: as };
   if (!bursa(nol)) return { picu: picuAS, tunggu: as };
@@ -34,8 +34,8 @@ const tidur = (n) => new Promise((r) => setTimeout(r, n));
 exports.ulang = async (f, n = 4, jeda = 5000) => { for (let i = 1; ; i++) try { return await f(); } catch (e) { console.log(`::warning::${e.message}`); if (i >= n) throw e; await tidur(jeda * i); } };
 
 if (require.main === module) (async () => {
-  const repo = process.env.GITHUB_REPOSITORY, api = async (p, o) => { const r = await fetch(`https://api.github.com/repos/${repo}/actions/workflows/${p}`, { ...o, headers: { Authorization: `Bearer ${process.env.GH_TOKEN}`, Accept: 'application/vnd.github+json' }, signal: AbortSignal.timeout(2e4) }); if (!r.ok) throw new Error(`${p.split('?')[0]}: ${r.status}`); return r.status === 204 ? null : r.json(); };
-  const picu = (w) => exports.ulang(() => api(`${w}/dispatches`, { method: 'POST', body: '{"ref":"main"}' })), sampai = Date.now() + 11 * MNT, lb = exports.libur();
+  const repo = process.env.GITHUB_REPOSITORY, api = async (p, o) => { const r = await fetch(`https://api.github.com/repos/${repo}/actions/workflows/${p}`, { ...o, headers: { Authorization: `Bearer ${process.env.GH_TOKEN}`, Accept: 'application/vnd.github+json' }, signal: AbortSignal.timeout(1e4) }); if (!r.ok) throw new Error(`${p.split('?')[0]}: ${r.status}`); return r.status === 204 ? null : r.json(); };
+  const picu = (w) => exports.ulang(() => api(`${w}/dispatches`, { method: 'POST', body: '{"ref":"main"}' })), sampai = Date.now() + 10 * MNT, lb = exports.libur();
   for (;;) {
     // Kalau GitHub tidak menjawab, lamanya jaga tetap ditentukan jam saja, supaya rantainya tidak putus
     const kini = Date.now(); let x = { mulai: kini, sukses: 0 }; try { x = exports.akhir((await exports.ulang(() => api('update.yml/runs?branch=main&per_page=20'), 2)).workflow_runs, kini); } catch (e) {}
