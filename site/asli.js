@@ -107,7 +107,7 @@ function isiAsli() {
     <label class="uang asli-isian"><span>Jumlah lot</span><input id="fa-lot" inputmode="decimal" autocomplete="off" placeholder="0" value="${esc(f.lot)}"></label>${beli ? '' : '<div class="pilihan" id="fa-punya"></div>'}
     <label class="uang asli-isian"><span>Tanggal ${beli ? 'beli' : 'jual'}</span><input id="fa-tgl" type="date" min="${awalCatat()}" max="${wib()}" value="${f.t}"></label>
     <label class="uang asli-isian"><span>Harga per saham</span><input id="fa-h" inputmode="decimal" autocomplete="off" placeholder="0" value="${esc(f.h)}"></label>
-    <p class="keterangan kecil" id="fa-asal" style="margin-top:.5rem"></p><p class="keterangan" id="fa-ket" aria-live="polite" style="margin-top:.6rem"></p>
+    <p class="keterangan kecil" id="fa-asal" style="margin-top:.5rem"></p><p class="keterangan" id="fa-ket" aria-live="polite" style="margin-top:.6rem"></p>${beli ? '<div id="cb-f"></div>' : ''}
     <button class="pil emas lebar" data-act="aslisimpan" style="margin-top:.8rem">Simpan</button>${f.lama ? '<button class="pil lebar" data-act="aslihapus" style="margin-top:.5rem">Hapus transaksi</button>' : ''}`
     : beli ? `<label class="kotak" style="margin-top:.9rem">${ICON.cari}<input id="fa-q" type="search" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Kode atau nama saham" aria-label="Cari saham yang dibeli"></label><div class="penuh asli-daftar" id="fa-hasil"></div>`
       : `<div class="penuh asli-daftar">${pegang.map((x) => `<button class="lapis" data-act="aslikode" data-kode="${x.s}"><b>${x.s}</b><b>${lotKata(x.q)}</b><small>${esc(BY[x.s] ? BY[x.s].n : '')}</small><small></small></button>`).join('')}</div>`}`, { label, ulang: isiAsli });
@@ -130,7 +130,7 @@ function asalHarga() {
 }
 const bacaIsi = () => ({ id: FA.id, s: FA.s, a: FA.a, t: FA.t, q: seratus(FA.lot), h: seratus(FA.h) });
 function kataAsli(galat) {
-  const e = $('#fa-ket'); if (!e || !FA) return; e.classList.toggle('turun', !!galat); if (galat) { e.textContent = galat; return; } const x = bacaIsi(); if (!x.q || !x.h || !Number.isSafeInteger(x.q * x.h) || (x.q * x.h) / 100 > 1e15) { e.textContent = ''; return; }
+  CEKBELI.formulir(); const e = $('#fa-ket'); if (!e || !FA) return; e.classList.toggle('turun', !!galat); if (galat) { e.textContent = galat; return; } const x = bacaIsi(); if (!x.q || !x.h || !Number.isSafeInteger(x.q * x.h) || (x.q * x.h) / 100 > 1e15) { e.textContent = ''; return; }
   const k = ASLI.kotor(x.q, x.h), n = x.a === 'beli' ? ASLI.bayar(x.q, x.h) : ASLI.terima(x.q, x.h); e.innerHTML = `${x.a === 'beli' ? 'Total bayar' : 'Total terima'} <b>${rp(n)}</b>, termasuk fee ${x.a} ${x.a === 'beli' ? '0,15' : '0,25'}% (${rp(Math.abs(n - k))}).`;
 }
 const selesaiAsli = (s) => { const ada = AS.tx.some((x) => x.s === s); FA = null; if (ada && tumpuk.length) history.back(); else closeSheet(); segarAsli(); };
