@@ -14,7 +14,7 @@ const ASLI = (() => {
     if (!j || typeof j !== 'object' || j.v !== 1 || !Array.isArray(j.tx) || j.tx.length > 5000 || !(j.banding == null || j.banding === 'ihsg' || j.banding === 'deposito')) return null;
     const id = new Set(), tx = [], awal = {};
     for (const x of j.tx) {
-      if (!x || typeof x !== 'object' || typeof x.id !== 'string' || !/^[a-z0-9]{4,24}$/.test(x.id) || id.has(x.id) || typeof x.s !== 'string' || !/^[A-Z0-9]{2,8}$/.test(x.s) || !(x.a === 'beli' || x.a === 'jual') || !tglSah(x.t) || !bulatPos(x.q, 1e11) || !bulatPos(x.h, 1e10) || (x.q * x.h) / 100 > MAKS) return null;
+      if (!x || typeof x !== 'object' || typeof x.id !== 'string' || !/^[a-z0-9]{4,24}$/.test(x.id) || id.has(x.id) || typeof x.s !== 'string' || !/^[A-Z0-9]{2,8}(\.JK)?$/.test(x.s) || !(x.a === 'beli' || x.a === 'jual') || !tglSah(x.t) || !bulatPos(x.q, 1e11) || !bulatPos(x.h, 1e10) || (x.q * x.h) / 100 > MAKS) return null;
       id.add(x.id); tx.push({ id: x.id, s: x.s, a: x.a, t: x.t, q: x.q, h: x.h }); if (x.a === 'beli' && !(awal[x.s] <= x.t)) awal[x.s] = x.t;
     }
     if (tx.some((x) => x.a === 'jual' && !(awal[x.s] <= x.t))) return null; // menjual yang tidak pernah dibeli

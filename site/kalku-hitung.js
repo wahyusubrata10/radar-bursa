@@ -97,7 +97,7 @@ const KALKU = (() => {
   /* ---------- simpanan ---------- */
   const PILIHAN = ['ara', 'average', 'pl', 'ukuran', 'pulih', 'rights'], MEDAN = ['tutup', 'q', 'a', 'h', 'n', 't', 'beli', 'jual', 'pq', 'modal', 'risiko', 'entry', 'sl', 'rugi', 'lama', 'baru', 'cum', 'tebus', 'rq', 'ra'];
   function bersih(j) {
-    const o = { v: 1, k: 'ara', papan: 'reguler', cara: 'lot', s: '', i: {} }; if (!j || typeof j !== 'object' || j.v !== 1) return o; if (PILIHAN.includes(j.k)) o.k = j.k; if (j.papan === 'khusus') o.papan = 'khusus'; if (j.cara === 'target') o.cara = 'target'; if (typeof j.s === 'string' && /^[A-Z0-9]{2,8}$/.test(j.s)) o.s = j.s;
+    const o = { v: 1, k: 'ara', papan: 'reguler', cara: 'lot', s: '', i: {} }; if (!j || typeof j !== 'object' || j.v !== 1) return o; if (PILIHAN.includes(j.k)) o.k = j.k; if (j.papan === 'khusus') o.papan = 'khusus'; if (j.cara === 'target') o.cara = 'target'; if (typeof j.s === 'string' && /^[A-Z0-9]{2,8}(?:\.JK)?$/.test(j.s)) o.s = j.s;
     if (o.s && Number.isFinite(j.p) && j.p > 0) o.p = j.p; if (o.s && typeof j.d === 'string' && /^20\d\d-\d\d-\d\d$/.test(j.d) && Date.parse(j.d) > 0) o.d = j.d; if (o.s && Number.isFinite(j.c) && j.c > 0) o.c = j.c; if (o.s && typeof j.pos === 'string' && /^[1-9]\d{0,11}\/[1-9]\d{0,15}$/.test(j.pos)) o.pos = j.pos; if (j.i && typeof j.i === 'object') for (const k of MEDAN) if (typeof j.i[k] === 'string' && j.i[k].length <= 20 && baca(j.i[k]) > 0) o.i[k] = j.i[k]; return o;
   }
 

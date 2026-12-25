@@ -51,3 +51,9 @@ test('anggota lama yang datanya gagal diambil dipertahankan, dan jumlah tambahan
 test('kode BEI yang sama dengan saham AS memakai akhiran .JK dan kembali ke simbol Yahoo yang benar', () => {
   eq.equal(SM.kode('COIN.JK'), 'COIN.JK'); eq.equal(SM.kode('BBCA.JK'), 'BBCA'); eq.equal(SM.jk('COIN.JK'), 'COIN.JK'); eq.equal(SM.jk('BBCA'), 'BBCA.JK'); eq.ok(SM.DAFTAR['COIN.JK'] && !SM.DAFTAR.COIN);
 });
+test('dividen dan stock split emiten ringan ikut ke portofolio riil', () => {
+  const T = require('../pipeline/asli.cjs'), t = [], c = []; for (let i = 0; i < 300; i++) { t.push(Date.parse('2025-10-01T02:00:00Z') / 1000 + i * 86400); c.push(7000 + i); }
+  const o = T.ringkas({ '^JKSE': { t, c } }, null, Date.parse('2026-07-27'), null, { MLPT: { dv: [['2026-05-11', 80], ['2026-07-24', 4]], sp: [['2026-07-21', 25, 25, 1]] } });
+  require('node:assert/strict').deepEqual(o.d.MLPT, { p: [['2026-07-21', 25, 1]], v: [['2026-05-11', 2000], ['2026-07-24', 4]] });
+});
+test('kode BEI berakhiran .JK bisa dicatat di portofolio riil', () => { const A = require('../site/asli-hitung.js'); require('node:assert/strict').ok(A.bersih({ v: 1, tx: [{ id: 'abcd', s: 'COIN.JK', a: 'beli', t: '2026-12-01', q: 200, h: 30000 }] })); });

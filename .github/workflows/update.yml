@@ -87,6 +87,10 @@ jobs:
       - run: node pipeline/band.cjs
         continue-on-error: true
         timeout-minutes: 1
+      # Report Card: 30 kriteria per emiten, dari simpanan harga, laporan, dan valuation band di atas. Kalau gagal, hasil sebelumnya dipakai
+      - run: node pipeline/rapor.cjs
+        continue-on-error: true
+        timeout-minutes: 1
       # Komoditas mana yang benar-benar menggerakkan saham mana, dihitung sekali sehari
       - run: node pipeline/ikut.cjs
         continue-on-error: true
