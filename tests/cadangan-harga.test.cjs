@@ -18,10 +18,16 @@ test('harga cadangan ditempel sesudah riwayat hanya bila closing sebelumnya bert
   const belum = C.sambung(r, C.urai(hal({ p: '5,975', o: '0', r: '0 - 0' }), 'BBCA.JK', KINI)); eq.deepEqual([belum.n, belum.cek], [0, true]);
 });
 test('hari yang terlewat diisi dari cadangan kemarin, dibetulkan dengan closing yang tertulis hari ini', () => {
-  const r = C.bekukan(riwayat(['2026-12-21', '2026-12-22'], [5800, 5900]), KINI);
-  const z = C.sambung(r, x0, [['2026-12-23', 5900, 5950, 5875, 5925, 0]]); eq.equal(z.n, 2); eq.deepEqual(tutup(z.r), [5800, 5900, 5975, 5950]); eq.equal(z.r.indicators.quote[0].high[2], 5975); eq.deepEqual(tgl(z.r).slice(-2), ['2026-12-23', '2026-12-28']);
-  eq.equal(C.sambung(r, x0, [['2026-12-23', 5900, 5950, 5875, 5925, 1]]).n, 0, 'closing pasti yang tidak bertemu berarti aksi korporasi');
-  eq.equal(C.sambung(r, x0, [['2026-12-23', 5000, 5000, 5000, 5000, 0]]).n, 0); eq.equal(C.sambung(r, x0).n, 0, 'hari terlewat tidak ditebak');
+  const r = C.bekukan(riwayat(['2026-12-21', '2026-12-22'], [5800, 5900]), KINI), satu = () => ['2026-12-23'];
+  const z = C.sambung(r, x0, [['2026-12-23', 5900, 5950, 5875, 5925, 0]], satu); eq.equal(z.n, 2); eq.deepEqual(tutup(z.r), [5800, 5900, 5975, 5950]); eq.equal(z.r.indicators.quote[0].high[2], 5975); eq.deepEqual(tgl(z.r).slice(-2), ['2026-12-23', '2026-12-28']);
+  eq.equal(C.sambung(r, x0, [['2026-12-23', 5900, 5950, 5875, 5925, 1]], satu).n, 0, 'closing pasti yang tidak bertemu berarti aksi korporasi');
+  eq.equal(C.sambung(r, x0, [['2026-12-23', 5000, 5000, 5000, 5000, 0]], satu).n, 0);
+});
+test('hari terlewat ketahuan walau closing-nya kebetulan sama, dan harga di luar ARA/ARB ditolak', () => {
+  const r = C.bekukan(riwayat(['2026-12-21', '2026-12-22'], [5800, 5975]), KINI); eq.equal(C.sambung(r, x0, [], () => ['2026-12-23']).n, 0); eq.equal(C.sambung(r, x0, [], () => null).n, 0); eq.equal(C.sambung(r, x0, [], () => []).n, 1);
+  eq.equal(C.sambung(r, x0, [['2026-12-23', 5900, 5950, 5875, 5975, 0]], () => ['2026-12-23', '2026-12-24']).n, 0, 'catatan setengah hari tidak boleh ditimpa closing hari lain');
+  const h = C.bekukan(riwayat(H, [5800, 5900, 5975]), KINI); eq.equal(C.sambung(h, { ...x0, o: 1195, h: 1200, l: 1190, p: 1195 }).n, 0);
+  const i = C.bekukan(ix(H, [5000, 5100, 5189]), KINI), q = { ...px, pc: 5189.02 }; eq.equal(C.sambung(i, q, [], () => ['2026-12-24']).n, 1, 'libur yang tidak ada di kalender: closing IHSG yang bertemu cukup'); eq.equal(C.sambung(i, { ...px, pc: 5190 }).n, 0);
 });
 test('simpanan hanya memuat hari yang sudah selesai', () => {
   const r = riwayat([...H, '2026-12-28'], [1, 2, 3, 4].map((x) => x * 100)); eq.equal(C.bekukan(r, KINI).timestamp.length, 3); eq.equal(C.bekukan(r, wib('2026-12-28T16:45:00')).timestamp.length, 4); eq.equal(C.bekukan(r, KINI).meta.regularMarketPrice, undefined);
@@ -31,17 +37,17 @@ test('Yahoo macet bila IHSG tertinggal lebih dari satu jam sesi; istirahat siang
   eq.equal(C.macet(a('2026-12-28T10:20:00'), x('10:45')), false); eq.equal(C.macet(a('2026-12-28T09:20:00'), x('10:45')), true); eq.equal(C.macet(a('2026-12-23T16:00:00'), x('09:50')), false); eq.equal(C.macet(a('2026-12-23T16:00:00'), x('10:45')), true);
   eq.equal(C.macet(a('2026-12-28T11:50:00'), x('13:45')), false); eq.equal(C.macet(a('2026-12-28T11:50:00'), x('15:00')), true); eq.equal(C.macet(a('2026-12-23T16:00:00'), x('16:00', '2026-12-23')), false); eq.equal(C.macet(a('2026-12-23T16:00:00'), null), false);
 });
-const penjaga = (cache, ambil, hal2, kini = KINI) => { const minta = []; return [C.buat({ cache, ambil, kini: () => kini, lihat: async (s) => { minta.push(s); return hal2[s] || null; } }), minta]; }, baru = () => fs.mkdtempSync(path.join(os.tmpdir(), 'cad-')), bungkus = (r) => ({ chart: { result: [r] } }), mati = async () => { throw new Error('mati'); };
+const penjaga = (cache, ambil, hal2, kini = KINI) => { const minta = []; return [C.buat({ cache, ambil, kini: () => kini, libur: new Set(['2026-12-24', '2026-12-25']), lihat: async (s) => { minta.push(s); return hal2[s] || null; } }), minta]; }, baru = () => fs.mkdtempSync(path.join(os.tmpdir(), 'cad-')), bungkus = (r) => ({ chart: { result: [r] } }), mati = async () => { throw new Error('mati'); };
 const IX = '^JKSE', ix = (hari, c) => riwayat(hari, c, IX), px = { p: 5200, pc: 5189, o: 5190, h: 5210, l: 5180, hari: '2026-12-28', t: wib('2026-12-28T10:45:00') / 1000 };
 test('Yahoo sehat: cadangan hanya ditanya sekali, jawaban Yahoo tidak disentuh', async () => {
   const d = baru(), r = { [IX]: ix([...H, '2026-12-28'], [5000, 5100, 5189, 5199]), 'BBCA.JK': riwayat([...H, '2026-12-28'], [5800, 5900, 5975, 5950]) }; r[IX].meta.regularMarketTime = wib('2026-12-28T10:40:00') / 1000;
   const [P, minta] = penjaga(d, async (s) => bungkus(r[s]), { [IX]: px }); await P.siap(); for (const s in r) eq.equal((await P.harian(s, s)).chart.result[0], r[s]); eq.deepEqual(minta, [IX]); eq.deepEqual(P.tempel, {}); eq.equal(P.macet, false); P.simpan();
   // Jalan berikutnya Yahoo mati: riwayat dari simpanan, harga dari cadangan. Komoditas berhenti di closing terakhir
-  const [Q, m2] = penjaga(d, mati, { [IX]: px, 'BBCA.JK': x0 }); await Q.siap(); const j = await Q.harian('u', 'BBCA.JK'); await Q.harian('u', IX); eq.deepEqual(tutup(j.chart.result[0]), [5800, 5900, 5975, 5950]); eq.deepEqual(Q.tempel, { 'BBCA.JK': 1, [IX]: 1 }); eq.deepEqual(m2, [IX, 'BBCA.JK']); await eq.rejects(Q.harian('u', 'XXXX.JK'), /mati/); Q.simpan();
+  const [Q, m2] = penjaga(d, mati, { [IX]: px, 'BBCA.JK': x0 }); await Q.siap(); await Q.harian('u', IX); const j = await Q.harian('u', 'BBCA.JK'); eq.deepEqual(tutup(j.chart.result[0]), [5800, 5900, 5975, 5950]); eq.deepEqual(Q.tempel, { 'BBCA.JK': 1, [IX]: 1 }); eq.deepEqual(m2, [IX, 'BBCA.JK']); await eq.rejects(Q.harian('u', 'XXXX.JK'), /mati/); Q.simpan();
   // Cadangan ikut mati: tidak ada yang disebut segar
   const [R] = penjaga(d, mati, {}); await R.siap(); await R.harian('u', 'BBCA.JK'); await R.harian('u', IX); eq.equal(R.segar.size, 0); eq.equal(R.lama.size, 2);
   // Besoknya masih mati: hari kemarin diambil dari catatan cadangan
-  const besok = { ...x0, hari: '2026-12-29', pc: 5960, p: 6000, o: 5975, h: 6000, l: 5950, t: wib('2026-12-29T10:45:00') / 1000 }, [T] = penjaga(d, mati, { [IX]: { ...px, hari: '2026-12-29' }, 'BBCA.JK': besok }, wib('2026-12-29T11:00:00')); await T.siap(); eq.deepEqual(tutup((await T.harian('u', 'BBCA.JK')).chart.result[0]), [5800, 5900, 5975, 5960, 6000]); eq.equal(T.tempel['BBCA.JK'], 2);
+  const besok = { ...x0, hari: '2026-12-29', pc: 5960, p: 6000, o: 5975, h: 6000, l: 5950, t: wib('2026-12-29T10:45:00') / 1000 }, [T] = penjaga(d, mati, { [IX]: { ...px, hari: '2026-12-29', pc: 5205, p: 5210, t: besok.t }, 'BBCA.JK': besok }, wib('2026-12-29T11:00:00')); await T.siap(); await T.harian('u', IX); eq.deepEqual(tutup((await T.harian('u', 'BBCA.JK')).chart.result[0]), [5800, 5900, 5975, 5960, 6000]); eq.equal(T.tempel['BBCA.JK'], 2);
   // Simpanan yang terlalu tua tidak dipakai
   const [V] = penjaga(d, mati, { 'BBCA.JK': besok }, wib('2027-02-28T11:00:00')); await eq.rejects(V.harian('u', 'BBCA.JK'), /mati/);
 });
@@ -68,4 +74,19 @@ test('sekring: Yahoo yang mati cepat ditinggal, dan langkah berikutnya hanya men
 test('seri yang berhenti diisi sumbernya tidak dianggap harga terakhir', () => {
   const { berhenti } = require('../pipeline/jaga.cjs'), k = wib('2026-12-25T11:00:00'), t = [400, 300, 3, 2, 1].map((h) => k / 1000 - h * 86400);
   eq.equal(berhenti(t, [100, 96, null, null, null], k), true); eq.equal(berhenti(t, [100, 96, 97, null, null], k), false); eq.equal(berhenti(t, [null, null, null, null, null], k), true); eq.equal(berhenti([], [], k), true);
+});
+test('cadangan yang berhenti di tengah hari: bukan closing, dan tidak dipakai bila tertinggal lebih dari satu jam sesi', async () => {
+  const d = baru(), r = { [IX]: ix(H, [5000, 5100, 5189]), 'BBCA.JK': riwayat(H, [5800, 5900, 5975]) }, [P] = penjaga(d, async (s) => bungkus(r[s]), {}, wib('2026-12-24T09:00:00')); for (const s in r) await P.harian(s, s); P.simpan();
+  const siang = { ...px, t: wib('2026-12-28T15:20:00') / 1000 }, x = { ...x0, t: siang.t };
+  const [Q] = penjaga(d, mati, { [IX]: siang, 'BBCA.JK': x }, wib('2026-12-28T16:20:00')); await Q.siap(); eq.deepEqual([Q.tutup, Q.basi], [false, false]); await Q.harian('u', IX); await Q.harian('u', 'BBCA.JK'); eq.equal(Q.tempel['BBCA.JK'], 1); Q.simpan(); eq.equal(JSON.parse(fs.readFileSync(path.join(d, 'harian.json'))).sela['BBCA.JK'][0][5], 0);
+  const [R] = penjaga(d, mati, { [IX]: { ...px, t: wib('2026-12-28T14:00:00') / 1000 }, 'BBCA.JK': x }, wib('2026-12-28T16:20:00')); await R.siap(); eq.equal(R.basi, true); await R.harian('u', IX); await R.harian('u', 'BBCA.JK'); eq.equal(R.segar.size, 0); eq.deepEqual(R.tempel, {});
+  const [T] = penjaga(d, mati, { [IX]: { ...px, t: wib('2026-12-28T16:00:00') / 1000 } }, wib('2026-12-28T16:20:00')); await T.siap(); eq.equal(T.tutup, true);
+});
+test('IHSG tidak tersambung: saham lain ikut tidak ditempel', async () => {
+  const d = baru(), r = { [IX]: ix(H, [5000, 5100, 5189]), 'BBCA.JK': riwayat(H, [5800, 5900, 5975]) }, [P] = penjaga(d, async (s) => bungkus(r[s]), {}, wib('2026-12-24T09:00:00')); for (const s in r) await P.harian(s, s); P.simpan();
+  const [Q] = penjaga(d, mati, { [IX]: { ...px, pc: 5300 }, 'BBCA.JK': x0 }); await Q.siap(); await Q.harian('u', IX); await Q.harian('u', 'BBCA.JK'); eq.deepEqual(Q.tempel, {}); eq.equal(Q.segar.size, 0);
+});
+test('stop loss saat harga cadangan: saham pembagi dividen diminta cek ex-date, bukan langsung exit', () => {
+  const I = require('../site/ingat.js'), m = { milik: [{ s: 'A', cut: 100, t1: 200, at: 0, r: 1 }] }, s = { s: 'A', p: 90, day: '2026-12-28' }, isi = (x) => I.cek(m, [{ ...s, ...x }])[0].isi;
+  eq.match(isi({ sb: 1, dv: [['2025-06-01', 0]] }), /ex-date/); eq.doesNotMatch(isi({ sb: 1 }), /ex-date/); eq.doesNotMatch(isi({ dv: [['2025-06-01', 0]] }), /ex-date/);
 });

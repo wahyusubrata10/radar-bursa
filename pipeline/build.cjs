@@ -16,7 +16,7 @@ let BEFORE = new Set(); // saham yang kemarin menarik diberi kelonggaran supaya 
 const BUY = 0.0015, SELL = 0.0025; // biaya yang sama dengan dompet mainan
 const load = (f, days) => { try { const x = JSON.parse(fs.readFileSync(path.join(CACHE, f), 'utf8')); return Date.now() - x.at < days * 864e5 ? x.v : null; } catch (e) { return null; } };
 const save = (f, v) => { if (DEMO) return; fs.mkdirSync(CACHE, { recursive: true }); fs.writeFileSync(path.join(CACHE, f), JSON.stringify({ at: Date.now(), v })); };
-const SPLIT = {}, DIV = {}, BETUL = {}, SUMBER = DEMO ? null : CD.buat({ cache: CACHE, ambil: yahoo.get }); let LIHAT_SAHAM = null; let kurs = null; // null berarti kurs tidak diketahui
+const SPLIT = {}, DIV = {}, BETUL = {}, SUMBER = DEMO ? null : CD.buat({ cache: CACHE, ambil: yahoo.get, libur: require('./jadwal.cjs').libur() }); let LIHAT_SAHAM = null; let kurs = null; // null berarti kurs tidak diketahui
 if (!DEMO) {
   // Riwayat harga diminta bersama daftar pemecahan saham, supaya jumlah saham di laporan lama bisa disesuaikan
   D.get = async (url, as) => { const day = url.includes('/v8/finance/chart/') && url.includes('interval=1d'); const j = day ? await SUMBER.harian(url + '&events=div%2Csplit', decodeURIComponent(url.split('/chart/')[1].split('?')[0])) : await yahoo.get(url, as); if (day) { const r = j.chart && j.chart.result && j.chart.result[0]; if (r && r.timestamp && !/JK/.test(r.meta.symbol) && J.berhenti(r.timestamp, r.indicators.quote[0].close)) { log(`${r.meta.symbol}: harga berhenti, tidak ditampilkan`); throw new Error('harga berhenti'); } if (r && /\.JK$/.test(r.meta.symbol)) { const b = J.betulkan(r); if (b.kali.length) BETUL[r.meta.symbol] = b.kali; } if (r) DIV[r.meta.symbol] = Object.values((r.events && r.events.dividends) || {}).map((x) => [x.date, x.amount]); const e = r && r.events && r.events.splits; if (e) SPLIT[r.meta.symbol] = Object.values(e).filter((x) => x.numerator > 0 && x.denominator > 0).map((x) => [new Date((x.date + 25200) * 1000).toISOString().slice(0, 10), x.numerator / x.denominator]); } return j; };
@@ -151,7 +151,7 @@ async function market(mk) {
 (async () => {
   BEFORE = new Set((!DEMO && load('putusan.json', 6)) || []);
   try { const r = await D.candles(DEMO ? 'Y:IDR=X' : 'IDR=X', 'D'); kurs = r.meta.price || r.cd.c[r.cd.c.length - 1]; if (DEMO) kurs = r.cd.c[r.cd.c.length - 1]; save('kurs.json', kurs); } catch (e) { kurs = load('kurs.json', 14); log('kurs gagal, memakai simpanan:', kurs); }
-  if (!DEMO) { const x = await SUMBER.siap(); log(x ? `cadangan terbaca: IHSG ${x.p}, ${x.hari}` : '::warning::Sumber harga cadangan tidak terbaca'); await lelang(); }
+  if (!DEMO) { const x = await SUMBER.siap(); log(x ? `cadangan terbaca: IHSG ${x.p}, ${x.hari}${SUMBER.basi ? ', tertinggal' : ''}` : '::warning::Sumber harga cadangan tidak terbaca'); await lelang(); }
   const id = await market('id');
   let us = null; try { us = await market('us'); save('us.json', us); } catch (e) { us = load('us.json', 7); log('AS gagal:', e.message, us ? '(memakai data AS sebelumnya)' : '(AS tidak ditampilkan)'); }
   if (!DEMO && LIHAT_SAHAM) save('jumlah-saham.json', LIHAT_SAHAM);
@@ -167,7 +167,7 @@ async function market(mk) {
   for (const m of [id, us]) if (m) for (const h of m.hist) { const s = m.stocks.find((x) => x.s === h.s), t = [h.t0]; for (const x of h.dt) t.push(t[t.length - 1] + x); const v = RS.volHarian(h.c), b = m === id ? RS.betaSusut({ t, c: h.c }, id.ixr) : null; if (s && v != null) s.rk = [Math.round(v * 1e5) / 1e5, b == null ? null : Math.round(b * 1000) / 1000]; }
   // Nilai transaksi hari ini tidak diketahui untuk saham dari cadangan. Kalau hanya sebagian kecil, mereka tidak ikut Most active; kalau sebagian besar, layarnya memakai median 20 hari untuk semua
   const sb = id.stocks.filter((s) => s.sb).length; for (const s of id.stocks) if (sb > id.stocks.length / 2) delete s.nt; else if (s.sb) s.nt = [0, 0];
-  const latest = { v: 2, demo: DEMO, at: Date.now(), sb: sb || undefined, usd, mood, cnt, id: strip(id), us: strip(us), stocks: [...id.stocks, ...(us ? us.stocks : [])], world, peta: { id: PT.map(id.stocks), us: us ? PT.map(us.stocks) : null } };
+  const latest = { v: 2, demo: DEMO, at: Date.now(), sb: sb || undefined, jalan: SUMBER && SUMBER.tempel['^JKSE'] && !SUMBER.tutup ? 1 : undefined, usd, mood, cnt, id: strip(id), us: strip(us), stocks: [...id.stocks, ...(us ? us.stocks : [])], world, peta: { id: PT.map(id.stocks), us: us ? PT.map(us.stocks) : null } };
   fs.rmSync(OUT, { recursive: true, force: true }); fs.mkdirSync(path.join(OUT, 's'), { recursive: true });
   const js = JSON.stringify(latest, (k, v) => (typeof v === 'number' && !ok(v) ? null : v)); fs.writeFileSync(path.join(OUT, 'latest.json'), js);
   for (const h of [...id.hist, ...(us ? us.hist : [])]) fs.writeFileSync(path.join(OUT, 's', h.s + '.json'), JSON.stringify(h));

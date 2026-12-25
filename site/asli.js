@@ -51,7 +51,7 @@ function dompetAsli() {
 // Hanya stop loss yang dipasang sendiri yang memicu tindakan. Hasil: [sell | tanpa | lain | '', kalimat]
 function statusRiil(x) {
   const b = BY[x.s]; if (!b) return ['lain', 'Harga tidak tersedia']; if (b.old) return ['lain', 'Tidak diperdagangkan']; if (!x.sl) return ['tanpa', 'Tanpa stop loss']; const h = x.sl.h / 100; if (b.p >= h) return ['', ''];
-  return ['sell', final(b) ? `Closing ${num(b.p)}, stop loss ${num(h)}. Sesuai plan: exit.` : `Last ${num(b.p)}, stop loss ${num(h)}. Tunggu closing, exit jika tetap di bawah.`];
+  return ['sell', final(b) ? `Closing ${num(b.p)}, stop loss ${num(h)}. ${kataExit(b)}` : `Last ${num(b.p)}, stop loss ${num(h)}. Tunggu closing, exit jika tetap di bawah.`];
 }
 const posisiRiil = (s) => (asliAda() && !kurangRiwayat() && AS.tx.some((t) => t.s === s) ? ASLI.hitung(AS, bahan()).l.find((x) => x.s === s && x.q > 0) || null : null);
 // Waktu harga di belakang kesimpulan. Hari bursa yang terlewat disebut, supaya harga lama tidak terbaca sebagai harga hari ini
@@ -59,7 +59,7 @@ const waktuHarga = (b) => { const n = missed(b.day); return `${final(b) ? `Closi
 // Bagian atas lembar: kesimpulan, tindakan, penggaris. st: jenis dari statusRiil
 function putusPosisi(x, b, st) {
   const sl = x.sl ? `stop\u00a0loss\u00a0${num(x.sl.h / 100)}` : '', kata = !b ? ['netral', 'Harga tidak tersedia.', 'Nilai dihitung sebesar cost basis.'] : b.old ? ['netral', 'Tidak diperdagangkan.', `Harga terakhir ${tglPanjang(b.day)}: ${rp(b.p)}.`]
-    : st === 'sell' ? ['hindari', `Di bawah ${sl}. ${final(b) ? 'Sesuai plan: exit.' : 'Exit jika closing tetap di bawah.'}`, waktuHarga(b)] : st === 'tanpa' ? ['hindari', 'Tanpa stop loss.', waktuHarga(b)] : [POSISI.rugiBesar(x) ? 'pantau' : 'menarik', POSISI.rugiBesar(x) ? `Di atas ${sl}.` : `Sesuai plan, di atas ${sl}.`, waktuHarga(b)];
+    : st === 'sell' ? ['hindari', `Di bawah ${sl}. ${final(b) ? kataExit(b) : 'Exit jika closing tetap di bawah.'}`, waktuHarga(b)] : st === 'tanpa' ? ['hindari', 'Tanpa stop loss.', waktuHarga(b)] : [POSISI.rugiBesar(x) ? 'pantau' : 'menarik', POSISI.rugiBesar(x) ? `Di atas ${sl}.` : `Sesuai plan, di atas ${sl}.`, waktuHarga(b)];
   const jual = st === 'sell' ? `<div class="duo pos-aksi"><button class="pil emas" data-act="aslijual" data-kode="${x.s}">Catat penjualan</button><button class="pil" data-act="stoplembar" data-kode="${x.s}">Ubah stop loss</button></div><p class="keterangan kecil">Hanya mencatat. Order jual tetap lewat aplikasi sekuritas.</p>` : st === 'tanpa' ? `<button class="pil emas lebar pos-aksi" data-act="stoplembar" data-kode="${x.s}">Pasang stop loss</button>` : '';
   return `<p class="putus pos-putus ${kata[0]}"><b>${kata[1]}</b> ${kata[2]}</p>${jual}${b ? garisPosisi(x, b, st) : ''}`;
 }

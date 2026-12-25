@@ -11,7 +11,7 @@ const INGAT = (() => {
     const by = Object.fromEntries(stocks.map((s) => [s.s, s])), o = [];
     for (const a of d.alarm || []) { const s = by[a.s]; if (a.kena || !kena(a, s)) continue; o.push({ id: 'a:' + a.id, s: a.s, p: s.p, judul: `${a.s} ${a.j === 'turun' ? 'turun' : 'naik'} ke ${n(s.p)}`, isi: `Alert di ${n(harga(a, s))} terpicu.` }); }
     for (const x of d.milik || []) { const s = by[x.s]; if (!s || s.old) continue; const k = kali(s, x.at || 0), dv = (s.dv || []).reduce((a, [d, r]) => (d <= s.day && Date.parse(d) > (x.at || 0) ? a + r : a), 0), cut = x.cut / k - dv, t1 = x.t1 / k - dv; // harga turun sebesar dividen di ex-date, jadi batasnya ikut turun
-      if (x.r) { if (s.p < cut) o.push({ id: `R:${x.s}:${n(cut)}`, s: x.s, p: s.p, judul: `${x.s} ${n(s.p)}, di bawah stop loss ${n(cut)}`, isi: 'Posisi riil. Cek closing, exit lewat aplikasi sekuritas.' }); continue; }
+      if (x.r) { if (s.p < cut) o.push({ id: `R:${x.s}:${n(cut)}`, s: x.s, p: s.p, judul: `${x.s} ${n(s.p)}, di bawah stop loss ${n(cut)}`, isi: s.sb && (s.dv || []).length ? 'Posisi riil. Cek closing dan ex-date sebelum exit, dividen terbaru belum tercatat.' : 'Posisi riil. Cek closing, exit lewat aplikasi sekuritas.' }); continue; }
       if (s.p < cut) o.push({ id: `r:${x.s}:${n(cut)}`, s: x.s, p: s.p, judul: `${x.s} menembus stop loss`, isi: `Last ${n(s.p)}, stop loss ${n(cut)}.` });
       else if (s.p >= t1) o.push({ id: `t:${x.s}:${n(t1)}`, s: x.s, p: s.p, judul: `${x.s} mencapai target`, isi: `Last ${n(s.p)}, target ${n(t1)}.` }); }
     const punya = new Set((d.milik || []).filter((x) => !x.r).map((x) => x.s));

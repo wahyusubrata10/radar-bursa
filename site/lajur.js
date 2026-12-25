@@ -56,7 +56,7 @@ const dekatSaja = (s) => { const p = s.v !== 'hindari' && rencana(s); if (!p || 
 // [warna, judul, kalimat]. Angka level tidak diulang di sini; tempatnya di lajur
 function putusan(s) {
   const r = posisiRiil(s.s), [k] = r ? statusRiil(r) : [], x = simulasi(s), a = x ? advice(x) : ['', ''], rk = risikoUtama(s), jarak = (h) => `Jarak ke stop loss ${F1.format(POSISI.jarak(h * 100, s.p))}%.`, lain = s.v === 'hindari' ? `Status Hindari: ${alasan(s)[1].replace(/^[A-Z](?=[a-z])/, (c) => c.toLowerCase())}` : rk;
-  if (k === 'sell') return ['hindari', 'Stop loss riil kena', final(s) ? 'Closing di bawah stop loss. Sesuai plan: exit.' : 'Last di bawah stop loss. Tunggu closing, exit jika tetap di bawah.'];
+  if (k === 'sell') return ['hindari', 'Stop loss riil kena', final(s) ? `Closing di bawah stop loss. ${kataExit(s)}` : 'Last di bawah stop loss. Tunggu closing, exit jika tetap di bawah.'];
   if (k === 'tanpa') return ['hindari', 'Posisi tanpa stop loss', lain]; if (k === '') return [POSISI.rugiBesar(r) ? 'pantau' : 'menarik', POSISI.rugiBesar(r) ? 'Di atas stop loss' : 'Posisi sesuai plan', `${jarak(r.sl.h / 100)} ${lain}`];
   if (a[0]) return ['pantau', 'Tahan pembelian', a[1]]; if (x && x.plan && !r) return ['menarik', 'Simulasi sesuai plan', `${jarak(x.plan.cut)} ${rk}`];
   const [w, j, t] = JUDUL(s, ''); if (s.v === 'menarik') return [w, 'Lolos kriteria', `Harga di area entry. ${rk}`]; if (s.wait) return [w, s.wait === 'turun' ? 'Tunggu pullback' : 'Tunggu konfirmasi', `${t.replace(' Kriteria lain lolos.', '')} ${rk}`]; if (PILIH.kode(s) === 'rr') return [w, 'Belum layak entry', `${j}, ${String(t).replace(/^M/, 'm')} ${dekatSaja(s) ? 'Prob. tinggi karena target dekat.' : rk}`]; return [w, j, `${t || ''} ${rk}`.trim()];

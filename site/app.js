@@ -104,7 +104,9 @@ const LIBUR = new Set(['2026-12-24', '2026-12-25', '2026-12-31', ...'01-01 01-05
 const bukaLagi = () => { let t = Date.parse(wib()); if (hariBursa(t)) return ''; while (!hariBursa(t)) t += 864e5; return new Date(t).toISOString().slice(0, 10); }; // tanggal buka lagi, kosong kalau hari ini hari bursa
 const missed = (d) => { let n = 0; const end = Date.parse(wib()); for (let t = Date.parse(d) + 864e5; t < end; t += 864e5) if (hariBursa(t)) n++; return n; };
 // harga hari itu sudah harga penutupan?
-const final = (s) => DATA.at >= Date.parse(s.day + (s.mk === 'us' ? 'T21:05:00Z' : 'T09:20:00Z'));
+const final = (s) => !(s.sb && DATA.jalan) && DATA.at >= Date.parse(s.day + (s.mk === 'us' ? 'T21:05:00Z' : 'T09:20:00Z'));
+// Harga cadangan tidak membawa dividen. Di hari ex-date harganya turun sebesar dividen, jadi stop loss bisa tampak kena padahal belum
+const tanpaDiv = (s) => !!(s.sb && s.dv && s.dv.length), kataExit = (s) => (tanpaDiv(s) ? 'Cek ex-date dulu, dividen terbaru belum tercatat.' : 'Sesuai plan: exit.');
 const word = (x) => (x >= 65 ? 'Kuat' : x >= 40 ? 'Netral' : 'Lemah');
 // Kabar tentang saham milik sendiri sejak aplikasi terakhir dibuka
 function kabar() {
@@ -220,7 +222,7 @@ async function openStock(code) {
   ${nums.length ? `<details class="lipat"><summary><b>Rasio keuangan</b><span>${f.pe != null ? `PER ${num(f.pe)}x` : ''}</span></summary><div class="angka">${nums.map((x) => `<div><b>${x[0]}</b><span>${x[1]}</span></div>`).join('')}</div></details>` : ''}${dividen(s)}${DIVIDEN.exdate(s)}<button class="pil lebar" data-lawan="${s.s}" style="margin-top:1rem">Bandingkan saham</button></section>
   <section class="jangkar" id="j-berita" data-p="berita"><div id="berita-s">${beritaSaham(s)}</div></section>
   ${CEKBELI.tombol(s)}
-  <p class="halus kaki">${DATA.demo ? 'Data contoh, bukan harga sungguhan. ' : `${final(s) ? `Closing ${day(s.day)}` : `Harga ${day(s.day)}, delay ±10 menit`}, sumber ${s.sb ? 'CNBC Indonesia. Volume belum tersedia, skor dan plan memakai closing sebelumnya' : 'Yahoo Finance'}. `}Bukan rekomendasi investasi.</p>
+  <p class="halus kaki">${DATA.demo ? 'Data contoh, bukan harga sungguhan. ' : `${final(s) ? `Closing ${day(s.day)}` : `Harga ${day(s.day)}, delay ±10 menit`}, sumber ${s.sb ? 'CNBC Indonesia. Volume dan dividen terbaru belum tersedia, skor dan plan memakai closing sebelumnya' : 'Yahoo Finance'}. `}Bukan rekomendasi investasi.</p>
   <div class="aksi"><div id="aksi2"></div>${bisaBeli ? `<div id="beliw" hidden><div id="jeda"></div><button class="pil ${s.v === 'menarik' ? 'emas' : ''} lebar" data-act="buy" id="buy"></button></div>` : ''}</div>`, { label: `${s.s}, ${s.n}`, saham: true, dari: code, ulang: () => openStock(code) });
   cur = s; bacaAlarm(code); bacaTeknikal(code); beli = p ? s.p : 0; if (p && lama && lama.beli) beli = Math.max(p.cut, Math.min(p.t1, lama.beli)); dicoba = beli !== 0 && beli !== s.p; if (G) G.buang(); let sr = 0;
   const tb = performance.now(); G = Grafik($('#cv'), { bulat: (x) => fraksi(s, x), garis: ambilGaris(s), rapi: true, gambar: (l, v) => simpanGaris(s, l, v), tumbuh: lama || mundur ? null : () => Math.max(SAMBUNG.sisa(), 300 - (performance.now() - tb)), lukis: gagangPos, rentang: tandaRentang, baca: (i, S, kej) => { if (i < 0) { setChg(); return; } const d = S.d, v = d.c[i] / d.q, b = i ? d.c[i - 1] / d.q : v; if (!$('#px')) return; $('#px').textContent = money(v, s.mk); $('#pc').innerHTML = `${new Date(d.t[i] * 864e5).toLocaleDateString('id-ID', { weekday: 'short', day: 'numeric', month: 'short', year: '2-digit', timeZone: 'UTC' })}, ${arah((v / b - 1) * 100)}`; tulisOHLC(i, kej); } });
@@ -276,7 +278,7 @@ function bagiDividen() {
 }
 function advice(x) {
   const s = BY[x.s]; if (!s || s.old) return ['macet', 'Tidak diperdagangkan. Harga bisa tidak aktual dan posisi belum bisa dijual.'];
-  if (x.plan && s.p < x.plan.cut) return final(s) ? ['sell', `Closing di bawah stop loss ${num(x.plan.cut)}. Sesuai plan: exit.`] : ['sell', `Di bawah stop loss ${num(x.plan.cut)}. Tunggu closing, exit jika tetap di bawah.`];
+  if (x.plan && s.p < x.plan.cut) return final(s) ? ['sell', `Closing di bawah stop loss ${num(x.plan.cut)}. ${kataExit(s)}`] : ['sell', `Di bawah stop loss ${num(x.plan.cut)}. Tunggu closing, exit jika tetap di bawah.`];
   if (x.plan && s.p >= x.plan.t1) return ['win', `Target ${num(x.plan.t1)} tercapai. Take profit.`];
   if (s.v === 'hindari') return ['sell', `Status Hindari. ${s.no || ''} Pertimbangkan exit.`];
   return ['', x.plan ? `Hold. Jarak ke stop loss ${num(x.plan.cut)}: ${F1.format((1 - x.plan.cut / s.p) * 100)}%.` : 'Hold.'];
