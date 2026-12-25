@@ -3,10 +3,10 @@
 const KALKULATOR = (() => {
   const NAMA = { ara: 'ARA/ARB', average: 'Average', pl: 'P/L net', ukuran: 'Position size', pulih: 'Recovery', rights: 'Rights issue' };
   // [kunci, label, jenis]. rp: harga, boleh desimal. bulat: tanpa desimal. fraksi diperiksa untuk harga order saja
-  const M = { tutup: ['Harga penutupan', 'bulat'], q: ['Lot sekarang', 'lot'], a: ['Average sekarang', 'rp'], h: ['Harga beli', 'bulat'], n: ['Beli lagi (lot)', 'bulat'], t: ['Target average', 'rp'], beli: ['Harga beli', 'rp'], jual: ['Harga jual', 'bulat'], pq: ['Jumlah lot', 'lot'], modal: ['Modal (Rp)', 'bulat'], risiko: ['Risiko (% modal)', 'rp'], entry: ['Entry', 'bulat'], sl: ['Stop loss', 'bulat'], rugi: ['Rugi (%)', 'rp'], lama: ['Rasio saham lama', 'bulat'], baru: ['Rasio saham baru', 'bulat'], cum: ['Harga cum', 'bulat'], tebus: ['Harga tebus', 'rp'], rq: ['Lot dimiliki', 'lot'], ra: ['Average sekarang', 'rp'] };
+  const M = { tutup: ['Harga penutupan', 'bulat'], q: ['Lot sekarang', 'lot'], a: ['Average sekarang (tanpa fee)', 'rp'], h: ['Harga beli', 'bulat'], n: ['Beli lagi (lot)', 'bulat'], t: ['Target average', 'rp'], beli: ['Harga beli', 'rp'], jual: ['Harga jual', 'bulat'], pq: ['Jumlah lot', 'lot'], modal: ['Modal (Rp)', 'bulat'], risiko: ['Risiko (% modal)', 'rp'], entry: ['Entry', 'bulat'], sl: ['Stop loss', 'bulat'], rugi: ['Rugi (%)', 'rp'], lama: ['Rasio saham lama', 'bulat'], baru: ['Rasio saham baru', 'bulat'], cum: ['Harga cum', 'bulat'], tebus: ['Harga tebus', 'rp'], rq: ['Lot dimiliki', 'lot'], ra: ['Average sekarang (tanpa fee)', 'rp'] };
   const ISI = { ara: () => ['tutup'], average: () => ['q', 'a', 'h', S.cara === 'target' ? 't' : 'n'], pl: () => ['beli', 'jual', 'pq'], ukuran: () => ['modal', 'risiko', 'entry', 'sl'], pulih: () => ['rugi'], rights: () => ['lama', 'baru', 'cum', 'tebus', 'rq', 'ra'] };
   const LEBAR = ['tutup', 'pq', 'rugi'], ORDER = ['tutup', 'h', 'jual', 'entry', 'sl', 'cum'];
-  let S = KALKU.bersih(store.get('kalku', null)); const simpan = () => store.set('kalku', S), v = (k) => KALKU.baca(S.i[k]), bulat = (k) => v(k) / 100;
+  let S = KALKU.bersih(store.get('kalku', null)); const simpan = () => store.set('kalku', S), v = (k) => KALKU.baca(S.i[k], M[k][1] === 'bulat'), bulat = (k) => v(k) / 100;
   const persen = (x, d = 1) => `${x > 0 ? '+' : x < 0 ? '−' : ''}${new Intl.NumberFormat('id-ID', { minimumFractionDigits: 0, maximumFractionDigits: d }).format(Math.abs(x))}%`, harga = (h) => KALKU.tulis(h), F = (x) => F0.format(x), lot = (q) => lotKata(q);
 
   /* ---------- hasil ---------- */
@@ -14,8 +14,8 @@ const KALKULATOR = (() => {
   const KOSONG = '–', tabel = (kepala, baris) => `<table class="ex-t kk-t"><thead><tr>${kepala.map((t) => `<th>${t}</th>`).join('')}</tr></thead><tbody>${baris.map((b) => `<tr>${b.join('')}</tr>`).join('')}</tbody></table>`;
   const HITUNG = {
     ara() {
-      const kh = S.papan === 'khusus', l = KALKU.beruntun(bulat('tutup'), kh), x = l[0], b = BY[S.s], jalan = b && S.d === b.day && !final(b) && b.p === bulat('tutup'), ket = kh ? 'Batas 10% dua arah. Harga sampai Rp10: Rp1.' : wib() > KALKU.SAMPAI ? 'ARB 7% berlaku sampai 30 Juni 2027. Periksa aturan terbaru di idx.co.id.' : `ARB ${KALKU.ARB}% berlaku sampai 30 Juni 2027.`;
-      return { u: [['ARA besok', x ? F(x.ara) : KOSONG, x ? 'naik' : '', x ? pct(x.naik) : ''], ['ARB besok', x ? F(x.arb) : KOSONG, x ? 'turun' : '', x ? pct(x.turun) : '']], s: !x ? (v('tutup') ? 'Angka terlalu besar.' : 'Isi harga penutupan.') : jalan ? 'Harga masih berjalan. Hitung ulang setelah closing.' : ket, x: l.length ? `<h2>Beruntun 5 hari</h2>${tabel(['Hari', 'ARA', '', 'ARB', ''], l.map((y) => [`<td>${y.n}</td>`, `<td>${F(y.ara)}</td>`, `<td class="naik">${pct(y.naik)}</td>`, `<td>${F(y.arb)}</td>`, `<td class="turun">${pct(y.turun)}</td>`]))}<p class="halus">Persen terhadap harga penutupan awal. Tiap hari dibulatkan ke fraksi harga.</p>` : '' };
+      const kh = S.papan === 'khusus', l = KALKU.beruntun(bulat('tutup'), kh), x = l[0], b = BY[S.s], jalan = b && S.d === b.day && !final(b) && b.p === bulat('tutup'), ket = kh ? 'Batas 10% dua arah. Harga sampai Rp10: Rp1.' : { habis: 'Aturan ARB 7% berakhir 30 Juni 2027. Periksa aturan terbaru di idx.co.id.', lewat: 'Sebagian hari di tabel melewati 30 Juni 2027, akhir masa ARB 7%. Periksa idx.co.id.' }[KALKU.masa(wib(), hariBursa)] || `ARB ${KALKU.ARB}% berlaku sampai 30 Juni 2027. Harga sampai Rp14: ARB Rp1.`;
+      return { u: [['ARA berikutnya', x ? F(x.ara) : KOSONG, x ? 'naik' : '', x ? pct(x.naik) : ''], ['ARB berikutnya', x ? F(x.arb) : KOSONG, x ? 'turun' : '', x ? pct(x.turun) : '']], s: !x ? (v('tutup') ? 'Angka terlalu besar.' : 'Isi harga penutupan. IPO hari pertama: harga IPO.') : jalan ? 'Harga masih berjalan. Hitung ulang setelah closing.' : ket, x: l.length ? `<h2>Beruntun 5 hari</h2>${tabel(['Hari', 'ARA', '', 'ARB', ''], l.map((y) => [`<td>${y.n}</td>`, `<td>${F(y.ara)}</td>`, `<td class="naik">${pct(y.naik)}</td>`, `<td>${F(y.arb)}</td>`, `<td class="turun">${pct(y.turun)}</td>`]))}<p class="halus">Persen terhadap harga penutupan awal. Tiap hari dibulatkan ke fraksi harga.</p>` : '' };
     },
     average() {
       const q = v('q'), a = v('a'), h = v('h'), tg = S.cara === 'target', x = tg ? KALKU.target(q, a, h, v('t')) : KALKU.average(q, a, v('n'), h), ok = x && !x.salah, r = ok ? [['Dana tambahan', 'Termasuk fee beli 0,15%', rp(x.tambah)], ['Modal total', 'Termasuk fee beli', rp(x.modal)], ['Total posisi', '', lot(x.q)], ...(tg ? [['BEP', '', F(x.bep)]] : [])] : [], ubah = ok ? (x.a / a - 1) * 100 : 0;
@@ -24,7 +24,7 @@ const KALKULATOR = (() => {
     },
     pl() {
       const x = KALKU.hasil(v('pq'), v('beli'), v('jual')), w = x ? warnaUang(x.untung) : '';
-      return { u: [[!x ? 'P/L net' : x.untung < 0 ? 'Loss net' : 'Profit net', x ? plus(x.untung) : KOSONG, w, ''], ['BEP', x ? F(x.bep) : KOSONG, '', '']], s: x ? `${persen(x.pct, 2)} dari modal, setelah fee dan pajak.` : !v('beli') || !v('jual') ? 'Isi harga beli dan harga jual.' : !v('pq') ? 'Isi jumlah lot.' : 'Angka terlalu besar.', r: x ? [['Total bayar', `Fee beli 0,15%: ${rp(x.feeBeli)}`, rp(x.modal)], ['Total terima', `Fee jual 0,15%: ${rp(x.feeJual)}, pajak 0,1%: ${rp(x.pajak)}`, rp(x.terima)]] : [] };
+      return { u: [[!x ? 'P/L net' : x.untung < 0 ? 'Loss net' : 'Profit net', x ? plus(x.untung) : KOSONG, w, ''], ['BEP', x ? F(x.bep) : KOSONG, '', '']], s: x ? `${persen(x.pct, 2)} dari modal, setelah fee dan pajak. Belum termasuk dividen.` : !v('beli') || !v('jual') ? 'Isi harga beli dan harga jual.' : !v('pq') ? 'Isi jumlah lot.' : 'Angka terlalu besar.', r: x ? [['Total bayar', `Fee beli 0,15%: ${rp(x.feeBeli)}`, rp(x.modal)], ['Total terima', `Fee jual 0,15%: ${rp(x.feeJual)}, pajak 0,1%: ${rp(x.pajak)}`, rp(x.terima)]] : [] };
     },
     ukuran() {
       const m = bulat('modal'), x = KALKU.ukuran(m, v('risiko'), v('entry'), v('sl')), ok = x && !x.salah;
@@ -35,7 +35,7 @@ const KALKULATOR = (() => {
     },
     rights() {
       const x = KALKU.rights(bulat('lama'), bulat('baru'), v('cum'), v('tebus'), v('rq'), v('ra')), a = v('ra');
-      return { u: [['Harga teoretis', x ? F(x.bulat) : KOSONG, '', ''], ['Nilai HMETD', x ? `Rp${harga(x.hmetd) || 0}` : KOSONG, '', '']], s: !x ? (!v('lama') || !v('baru') ? 'Isi rasio, misalnya 4 saham lama : 1 saham baru.' : 'Isi harga cum dan harga tebus.') : !x.untung ? 'Harga tebus tidak di bawah harga cum, HMETD tidak bernilai.' : `Sebelum dibulatkan ${harga(x.teori)}, ${persen((x.kali - 1) * 100, 2)} dari harga cum.`, r: x ? [...(x.n ? [['HMETD diterima', 'Pecahan tidak dihitung', `${F(x.n)} lembar`], ['Nilai HMETD total', 'Nilai teoretis', rp(x.nilai)], ['Dana untuk tebus', 'Belum termasuk fee sekuritas', rp(x.dana)]] : x.n === 0 ? [['HMETD diterima', 'Kepemilikan di bawah rasio', '0 lembar']] : []), ...(x.a && x.n ? [['Average setelah tebus', `Dari ${harga(a)}`, harga(x.a)]] : []), ['Dilusi', 'Jika tidak ditebus', persen(x.dilusi, 2).slice(1)]] : [] };
+      return { u: [['Harga teoretis', x ? F(x.bulat) : KOSONG, '', ''], ['Nilai HMETD', x ? `Rp${harga(x.hmetd) || 0}` : KOSONG, '', '']], s: !x ? (!v('lama') || !v('baru') ? 'Isi rasio, misalnya 4 saham lama : 1 saham baru.' : 'Isi harga cum dan harga tebus.') : !x.untung ? 'Harga tebus tidak di bawah harga cum, HMETD tidak bernilai.' : `Sebelum dibulatkan ${harga(x.teori)}, ${persen((x.kali - 1) * 100, 2)} dari harga cum.`, r: x ? [...(x.n ? [['HMETD diterima', 'Pecahan tidak dihitung', `${F(x.n)} lembar`], ['Nilai HMETD total', 'Nilai teoretis', rp(x.nilai)], ['Dana untuk tebus', 'Belum termasuk fee sekuritas', rp(x.dana)]] : x.n === 0 ? [['HMETD diterima', 'Kepemilikan di bawah rasio', '0 lembar']] : []), ...(x.a && x.n ? [['Average setelah tebus', `Dari ${harga(a)}, tanpa fee`, harga(x.a)]] : []), ['Dilusi', 'Jika tidak ditebus', persen(x.dilusi, 2).slice(1)]] : [] };
     },
   };
 
@@ -44,33 +44,29 @@ const KALKULATOR = (() => {
   const atas = () => (S.k === 'ara' ? seg('kkpapan', [['reguler', 'Reguler'], ['khusus', 'FCA / Akselerasi']], S.papan) : S.k === 'average' ? seg('kkcara', [['lot', 'Beli lagi'], ['target', 'Target average']], S.cara) : '');
   const sumber = () => (S.s ? `Terisi dari ${S.s}, ${S.d ? `${day(S.d)}, ` : ''}Rp${num(S.p)}` : 'Fee beli 0,15%, jual 0,25%');
   function buka(s) {
-    S = KALKU.bersih(store.get('kalku', null)); if (s) isiDari(s);
+    S = KALKU.bersih(store.get('kalku', null)); if (s) isiDari(s, true); else if (S.s && BY[S.s]) isiDari(BY[S.s], false); // dari menu: harga dan posisi yang terisi otomatis tetap mengikuti data
     openSheet(`<div class="kk"><div class="sb-kpl"><div><h2>Kalkulator saham</h2><small id="kk-s">${esc(sumber())}</small></div><button class="ikon" data-act="close" aria-label="Tutup">${ICON.x}</button></div>
     <div class="kk-pilih" role="group" aria-label="Jenis kalkulator">${KALKU.PILIHAN.map((k) => `<button class="keping" data-kk="${k}" aria-pressed="${S.k === k}">${NAMA[k]}</button>`).join('')}</div>
-    <div class="kk-hasil" id="kk-h" role="status"></div><div id="kk-i"></div><p class="keterangan kecil" id="kk-n" aria-live="polite"></p><div id="kk-r"></div><button class="tautan" data-act="kkkosong" id="kk-k">Kosongkan isian</button><div class="kk-ruang" aria-hidden="true"></div></div>`, { label: 'Kalkulator saham', ulang: () => buka() }); isian();
+    <div class="kk-hasil" id="kk-h" role="status"></div><div id="kk-i"></div><p class="keterangan kecil" id="kk-f"></p><p class="keterangan kecil" id="kk-n" aria-live="polite"></p><div id="kk-r"></div><button class="tautan" data-act="kkkosong" id="kk-k">Kosongkan isian</button><div class="kk-ruang" aria-hidden="true"></div></div>`, { label: 'Kalkulator saham', ulang: () => buka() }); isian();
   }
   function isian() { const e = $('#kk-i', SB); if (!e) return; e.innerHTML = `${atas()}<div class="kk-isi">${ISI[S.k]().map(medan).join('')}</div>`; hitung(); }
   const besar = ([t, n, w, k]) => `<div><small>${t}</small><b class="${w}${n.length > 13 ? ' pjg' : n.length > 10 ? ' sdg' : ''}">${n}</b>${k ? `<span class="${w}">${k}</span>` : ''}</div>`;
   function hitung() {
     const h = $('#kk-h', SB); if (!h) return; const x = HITUNG[S.k](), tulis = (e, t) => { if (e.dataset.t !== t) { e.innerHTML = t; e.dataset.t = t; } }; tulis(h, `<div class="kk-u" style="--n:${x.u.length}">${x.u.map(besar).join('')}</div><p>${esc(x.s)}</p>`);
     tulis($('#kk-r', SB), (x.r && x.r.length ? `<dl class="rinci">${x.r.map(([t, k, n, w = '']) => `<dt>${t}${k ? `<small>${k}</small>` : ''}</dt><dd class="${w}">${n}</dd>`).join('')}</dl>` : '') + (x.x || ''));
-    const f = ISI[S.k]().filter((k) => ORDER.includes(k)).map((k) => [k, KALKU.fraksi(v(k))]).find((y) => y[1]); $('#kk-n', SB).textContent = f ? `${M[f[0]][0]} ${S.i[f[0]]} tidak sesuai fraksi harga, terdekat ${F(f[1])}.` : ''; $('#kk-k', SB).hidden = !ISI[S.k]().some((k) => S.i[k]);
+    const f = ISI[S.k]().filter((k) => ORDER.includes(k)).map((k) => [k, KALKU.fraksi(v(k))]).find((y) => y[1]); $('#kk-n', SB).textContent = f ? `${M[f[0]][0]} ${S.i[f[0]]} tidak sesuai fraksi harga, terdekat ${F(f[1])}.` : ''; const ps = KALKU.posisi(S), riil = ps && ISI[S.k]().some((k) => ['a', 'ra', 'beli'].includes(k) && v(k) === ps.a); $('#kk-f', SB).textContent = riil ? `Average dari portofolio ${rp(ps.modal / ps.q)} termasuk fee.` : ''; $('#kk-k', SB).hidden = !ISI[S.k]().some((k) => S.i[k]);
   }
 
   /* ---------- isian dari halaman saham ---------- */
-  // Saham dan harga yang sama: isian terakhir dibiarkan. Saham lain: posisi dan rasio saham sebelumnya dibuang supaya tidak tercampur
-  function isiDari(s) {
-    if (S.s === s.s && S.p === s.p) return; const i = S.i, h = KALKU.tulis(Math.round(s.p * 100)); if (S.s !== s.s) for (const k of ['q', 'a', 'n', 't', 'jual', 'pq', 'sl', 'lama', 'baru', 'tebus', 'rq', 'ra']) delete i[k]; S.s = s.s; S.p = s.p; S.d = s.day; S.papan = s.jg && s.jg.l ? 'khusus' : 'reguler';
-    i.tutup = i.h = i.entry = i.cum = i.beli = h; const p = rencana(s); if (p && s.v !== 'hindari' && p.cut > 0 && p.cut < s.p) i.sl = KALKU.tulis(p.cut * 100); else delete i.sl;
-    const x = posisiRiil(s.s); if (x) { i.q = i.rq = i.pq = KALKU.tulis(x.q); i.a = i.ra = i.beli = KALKU.tulis(ASLI.kali(x.modal, 1e6, 10015 * x.q)); i.jual = h; } simpan(); // average di portofolio memuat fee beli 0,15%, di sini tanpa fee
-  }
+  // Aturannya di KALKU.isiDari. Posisi yang riwayatnya belum termuat tidak dianggap habis
+  function isiDari(s, kosong) { const p = rencana(s), x = posisiRiil(s.s), dulu = JSON.stringify(S); S = KALKU.isiDari(S, { s: s.s, p: s.p, d: s.day, cut: p && s.v !== 'hindari' ? p.cut : 0, khusus: !!(s.jg && s.jg.l), pos: x ? { q: x.q, modal: x.modal } : asliAda() && kurangRiwayat() ? undefined : null }, kosong); if (JSON.stringify(S) !== dulu) simpan(); }
   const tombol = (s) => (s.mk !== 'id' ? '' : `<button class="lanjut dc-buka" data-act="kalku" data-k="${s.s}"><b>Kalkulator</b><span>ARA/ARB, average, P/L net</span></button>`);
 
   /* ---------- peristiwa ---------- */
   document.addEventListener('input', (e) => {
-    const t = e.target, k = t.dataset && t.dataset.kki; if (!k) return; const dulu = S.i[k] || '', kanan = t.value.slice(t.selectionEnd).replace(/[^\d,]/g, '').length, b = /^delete/.test(e.inputType || '') ? false : e.data == null || /[.,]/.test(e.data), n = KALKU.rapikan(t.value, dulu, M[k][1] === 'bulat', b); t.value = n; let i = n.length, j = 0; while (i > 0 && j < kanan) if (/[\d,]/.test(n[--i])) j++; try { t.setSelectionRange(i, i); } catch (x) {} if (n) S.i[k] = n; else delete S.i[k]; simpan(); hitung();
+    const t = e.target, k = t.dataset && t.dataset.kki; if (!k) return; const dulu = S.i[k] || ''; if (KALKU.kabur(t.value) && (!e.inputType || /Paste|Drop|Replacement/.test(e.inputType))) { const x = t.value.trim(); t.value = dulu; $('#kk-n', SB).textContent = `${x} bisa berarti ribuan atau desimal. Ketik ulang, titik untuk ribuan.`; return; } const kanan = t.value.slice(t.selectionEnd).replace(/[^\d,]/g, '').length, b = /^delete/.test(e.inputType || '') ? false : e.data == null || /[.,]/.test(e.data), n = KALKU.rapikan(t.value, dulu, M[k][1] === 'bulat', b); t.value = n; let i = n.length, j = 0; while (i > 0 && j < kanan) if (/[\d,]/.test(n[--i])) j++; try { t.setSelectionRange(i, i); } catch (x) {} if (n) S.i[k] = n; else delete S.i[k]; simpan(); hitung();
   });
-  document.addEventListener('change', (e) => { const t = e.target, k = t.dataset && t.dataset.kki; if (!k) return; const n = KALKU.tulis(KALKU.baca(t.value)); t.value = n; if (n) S.i[k] = n; else delete S.i[k]; simpan(); hitung(); });
+  document.addEventListener('change', (e) => { const t = e.target, k = t.dataset && t.dataset.kki; if (!k) return; const n = KALKU.tulis(KALKU.baca(t.value, M[k][1] === 'bulat')); t.value = n; if (n) S.i[k] = n; else delete S.i[k]; simpan(); hitung(); });
   document.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.dataset && e.target.dataset.kki) e.target.blur(); });
   document.addEventListener('click', (e) => {
     const b = e.target.closest('button'); if (!b) return; const sg = b.parentNode.dataset && b.parentNode.dataset.seg;
@@ -82,6 +78,6 @@ const KALKULATOR = (() => {
   document.addEventListener('focusin', (e) => { if (!e.target.dataset || !e.target.dataset.kki) return; $('.kk', SB)?.classList.add('ketik'); if (matchMedia('(pointer:coarse)').matches) terlihat(); });
   document.addEventListener('focusout', (e) => { if (e.target.dataset && e.target.dataset.kki) setTimeout(() => { if (!document.activeElement?.dataset?.kki) $('.kk', SB)?.classList.remove('ketik'); }, 0); });
   window.visualViewport?.addEventListener('resize', terlihat);
-  Object.assign(ACT, { kalku: (b) => buka(b && BY[b.dataset.k]), kkkosong: () => { const dulu = JSON.stringify(S); for (const k of ISI[S.k]()) delete S.i[k]; S.s = ''; delete S.p; delete S.d; simpan(); buzz(5); $('#kk-s', SB).textContent = sumber(); isian(); toast('Isian dikosongkan', 'Batalkan', () => { S = KALKU.bersih(JSON.parse(dulu)); simpan(); const e = $('#kk-s', SB); if (e) buka(); }); } });
+  Object.assign(ACT, { kalku: (b) => buka(b && BY[b.dataset.k]), kkkosong: () => { const dulu = JSON.stringify(S); for (const k of ISI[S.k]()) delete S.i[k]; S.s = ''; delete S.p; delete S.d; delete S.c; delete S.pos; simpan(); buzz(5); $('#kk-s', SB).textContent = sumber(); isian(); toast('Isian dikosongkan', 'Batalkan', () => { S = KALKU.bersih(JSON.parse(dulu)); simpan(); const e = $('#kk-s', SB); if (e) buka(); }); } });
   return { buka, tombol, hitung };
 })();

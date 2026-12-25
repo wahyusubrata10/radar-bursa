@@ -13,7 +13,7 @@ const KALKU = (() => {
   const fraksi = (h) => { const x = dekat(h / 100); return !(h > 0) || x * 100 === h ? null : x; };
 
   /* ---------- ARA dan ARB ---------- */
-  // ARB 7% sejak 19 Oktober 2026 sampai 30 Juni 2027 (Kep-00186/BEI/12-2026). Sama dengan A.arPct di engine/analysis.js, dan ujinya membandingkan keduanya.
+  // ARB 7% sejak 19 Oktober 2026: sampai 31 Desember 2026 menurut Kep-00158/BEI/10-2026, lalu 1 Januari sampai 30 Juni 2027 menurut Kep-00186/BEI/12-2026. Sama dengan A.arPct di engine/analysis.js, dan ujinya membandingkan keduanya.
   // Papan pemantauan khusus (FCA) dan akselerasi: 10% dua arah. Harga sampai Rp10: Rp1 di semua papan. Harga minimum Rp1
   const ARB = 7, KHUSUS = 10, SAMPAI = '2027-06-30';
   function batas(p, khusus) {
@@ -25,6 +25,9 @@ const KALKU = (() => {
   function beruntun(p, khusus, n = 5) {
     const l = []; let a = p, b = p; for (let i = 1; i <= n; i++) { const x = batas(a, khusus), y = batas(b, khusus); if (!x || !y) return l; a = x.ara; b = y.arb; l.push({ n: i, ara: a, naik: (a / p - 1) * 100, arb: b, turun: (b / p - 1) * 100 }); } return l;
   }
+
+  // Masa berlaku ARB terhadap n hari bursa sesudah hari ini: 'habis' bila batas berikutnya sudah di luar masa berlaku, 'lewat' bila baru sebagian. buka(ms): hari bursa atau bukan
+  function masa(hari, buka, n = 5) { let t = Date.parse(hari), awal = ''; for (let i = 0, j = 0; i < n && j < 60; j++) { t += 864e5; if (buka(t)) { i++; awal ||= new Date(t).toISOString().slice(0, 10); } } return awal > SAMPAI ? 'habis' : new Date(t).toISOString().slice(0, 10) > SAMPAI ? 'lewat' : ''; }
 
   /* ---------- BEP ---------- */
   // Harga jual terendah yang sah dan hasil bersihnya menutup modal (rupiah). Hasilnya rupiah
@@ -54,9 +57,11 @@ const KALKU = (() => {
   function ukuran(modal, risiko, entry, sl) {
     if (!(modal > 0) || !(risiko > 0) || risiko > 1e4 || !sah(LOT, entry) || !sah(LOT, sl)) return null; if (sl >= entry) return { salah: 'sl' };
     const maks = Math.floor((modal * risiko) / 1e4), one = A.bayar(LOT, entry), rugi1 = one - A.terima(LOT, sl), rugi = (n) => A.bayar(n * LOT, entry) - A.terima(n * LOT, sl); let lot = P.lot(one, rugi1, modal, maks); if (lot && !sah(lot * LOT, entry)) return { salah: 'besar' };
-    while (lot && (rugi(lot) > maks || A.bayar(lot * LOT, entry) > modal)) lot--; // pembulatan rupiah per lot bisa meleset sedikit di jumlah besar
+    // PILIH.lot memakai rupiah bulat per lot, jadi di jumlah besar bisa meleset sedikit ke dua arah. Di sini dicocokkan dengan hitungan seluruh posisi
+    const muat = (n) => sah(n * LOT, entry) && rugi(n) <= maks && A.bayar(n * LOT, entry) <= modal; while (lot && !muat(lot)) lot--;
+    if (lot) { let d = 1; while (muat(lot + d)) { lot += d; d *= 2; } for (; d >= 1; d = Math.floor(d / 2)) if (muat(lot + d)) lot += d; }
     if (!lot) return { salah: 'kecil', perlu: Math.max(one, Math.ceil((rugi1 * 1e4) / risiko)) };
-    const bayar = A.bayar(lot * LOT, entry), r = rugi(lot); return { lot, q: lot * LOT, bayar, rugi: r, maks, porsi: (bayar / modal) * 100, rugiPct: (r / modal) * 100, jarak: (1 - sl / entry) * 100, ikat: P.lot(one, rugi1, Infinity, maks) > lot ? 'modal' : 'risiko' };
+    const bayar = A.bayar(lot * LOT, entry), r = rugi(lot); return { lot, q: lot * LOT, bayar, rugi: r, maks, porsi: (bayar / modal) * 100, rugiPct: (r / modal) * 100, jarak: (1 - sl / entry) * 100, ikat: rugi(lot + 1) <= maks ? 'modal' : 'risiko' };
   }
 
   /* ---------- recovery ---------- */
@@ -74,24 +79,42 @@ const KALKU = (() => {
 
   /* ---------- isian ---------- */
   const kelompok = (d) => d.replace(/\B(?=(\d{3})+$)/g, '.');
+  const INGGRIS = /^\d{1,3}(,\d{3})+(\.\d*)?$/;
+  // Tempelan "1,500" bisa berarti 1.500 atau 1,5. Tidak ditebak; layar memberi tahu
+  const kabur = (t) => /^[1-9]\d{0,2},\d{3}$/.test(String(t).replace(/[^\d.,]/g, ''));
   /* Merapikan angka saat diketik. dulu: isi sebelumnya, bulat: tanpa desimal, titik: yang baru masuk memuat titik (atau tempelan).
-     Titik yang diketik sendiri bisa berarti desimal (papan ketik Inggris) atau ribuan. Dibiarkan dulu: dengan tiga angka di belakangnya menjadi ribuan, selain itu desimal */
+     Titik yang diketik sendiri bisa berarti desimal (papan ketik Inggris) atau ribuan. Dibiarkan dulu: dengan tiga angka di belakangnya menjadi ribuan, selain itu desimal.
+     Isian bulat: angka di belakang koma dibuang, komanya tetap tampak sampai isian ditinggalkan supaya angka berikutnya tidak menyambung ke ribuan */
   function rapikan(t, dulu = '', bulat = false, titik = true) {
-    t = String(t).replace(/[^\d.,]/g, ''); if (dulu.startsWith(t)) titik = false; if (bulat) return kelompok(t.replace(/\D/g, '').slice(0, 13).replace(/^0+(?=\d)/, ''));
-    const k = t.indexOf(','); if (k >= 0) return `${kelompok(t.slice(0, k).replace(/\D/g, '').slice(0, 11).replace(/^0+(?=\d)/, '') || '0')},${t.slice(k + 1).replace(/\D/g, '').slice(0, 2)}`;
-    const i = t.lastIndexOf('.'), ekor = i < 0 ? '' : t.slice(i + 1), bebas = dulu.includes('.') && dulu !== kelompok(dulu.replace(/\./g, '')), depan = t.slice(0, Math.max(0, i)).replace(/\./g, '').replace(/^0+(?=\d)/, '');
-    if (i > 0 && ekor.length < 3 && (bebas || titik)) return `${kelompok(depan.slice(0, 11))}.${ekor}`; return kelompok(t.replace(/\./g, '').slice(0, 11).replace(/^0+(?=\d)/, ''));
+    t = String(t).replace(/[^\d.,]/g, ''); if (dulu.startsWith(t)) titik = false; if (INGGRIS.test(t) && !kabur(t)) t = t.replace(/,/g, '').replace('.', ','); // 1,532.50 dan 1,500,000
+    const maks = bulat ? 13 : 11, utuh = (x) => kelompok(x.replace(/\D/g, '').slice(0, maks).replace(/^0+(?=\d)/, '')), k = t.indexOf(','); if (k >= 0) return `${utuh(t.slice(0, k)) || '0'},${bulat ? '' : t.slice(k + 1).replace(/\D/g, '').slice(0, 2)}`;
+    const i = t.lastIndexOf('.'), ekor = i < 0 ? '' : t.slice(i + 1), bebas = dulu.includes('.') && dulu !== kelompok(dulu.replace(/\./g, '')); if (i > 0 && ekor.length < 3 && (bebas || titik)) return `${utuh(t.slice(0, i))}.${ekor}`; return utuh(t);
   }
-  // Isian menjadi per seratus (sen, atau lembar bila isiannya lot). Kosong atau keliru: 0
-  const baca = (t) => { const s = String(t ?? '').trim(), i = s.lastIndexOf('.'), x = !s.includes(',') && i > 0 && s.length - i <= 3 ? `${s.slice(0, i)},${s.slice(i + 1)}` : s; if (!/^\d[\d.]*(,\d{0,2})?$/.test(x)) return 0; const [a, b = ''] = x.replace(/\./g, '').split(','), v = +(a + b.padEnd(2, '0')); return Number.isSafeInteger(v) ? v : 0; };
+  // Isian menjadi per seratus (sen, atau lembar bila isiannya lot). bulat: desimalnya dibuang. Kosong atau keliru: 0
+  const baca = (t, bulat = false) => { const s = String(t ?? '').trim(), i = s.lastIndexOf('.'), x = !s.includes(',') && i > 0 && s.length - i <= 3 ? `${s.slice(0, i)},${s.slice(i + 1)}` : s; if (!/^\d[\d.]*(,\d{0,2})?$/.test(x)) return 0; const [a, b = ''] = x.replace(/\./g, '').split(','), v = +(a + (bulat ? '00' : b.padEnd(2, '0'))); return Number.isSafeInteger(v) ? v : 0; };
   const tulis = (h) => { const [a, b = ''] = (h / 100).toFixed(2).replace(/\.?0+$/, '').split('.'); return h > 0 ? kelompok(a) + (b ? `,${b}` : '') : ''; };
 
   /* ---------- simpanan ---------- */
   const PILIHAN = ['ara', 'average', 'pl', 'ukuran', 'pulih', 'rights'], MEDAN = ['tutup', 'q', 'a', 'h', 'n', 't', 'beli', 'jual', 'pq', 'modal', 'risiko', 'entry', 'sl', 'rugi', 'lama', 'baru', 'cum', 'tebus', 'rq', 'ra'];
   function bersih(j) {
     const o = { v: 1, k: 'ara', papan: 'reguler', cara: 'lot', s: '', i: {} }; if (!j || typeof j !== 'object' || j.v !== 1) return o; if (PILIHAN.includes(j.k)) o.k = j.k; if (j.papan === 'khusus') o.papan = 'khusus'; if (j.cara === 'target') o.cara = 'target'; if (typeof j.s === 'string' && /^[A-Z0-9]{2,8}$/.test(j.s)) o.s = j.s;
-    if (o.s && Number.isFinite(j.p) && j.p > 0) o.p = j.p; if (o.s && typeof j.d === 'string' && /^20\d\d-\d\d-\d\d$/.test(j.d)) o.d = j.d; if (j.i && typeof j.i === 'object') for (const k of MEDAN) if (typeof j.i[k] === 'string' && j.i[k].length <= 20 && baca(j.i[k]) > 0) o.i[k] = j.i[k]; return o;
+    if (o.s && Number.isFinite(j.p) && j.p > 0) o.p = j.p; if (o.s && typeof j.d === 'string' && /^20\d\d-\d\d-\d\d$/.test(j.d)) o.d = j.d; if (o.s && Number.isFinite(j.c) && j.c > 0) o.c = j.c; if (o.s && typeof j.pos === 'string' && /^\d{1,12}\/\d{1,16}$/.test(j.pos)) o.pos = j.pos; if (j.i && typeof j.i === 'object') for (const k of MEDAN) if (typeof j.i[k] === 'string' && j.i[k].length <= 20 && baca(j.i[k]) > 0) o.i[k] = j.i[k]; return o;
   }
-  return { batas, beruntun, bep, average, target, hasil, ukuran, pulih, rights, fraksi, rapikan, baca, tulis, bersih, PILIHAN, ARB, KHUSUS, SAMPAI };
+
+  /* ---------- isian dari halaman saham ---------- */
+  // x: { s, p: harga, d: tanggal harga, cut: stop loss trading plan atau 0, khusus, pos: { q, modal } | null | undefined }. pos undefined: riwayat belum termuat, posisi belum diketahui.
+  // Yang diperbarui hanya isian otomatis yang belum diubah tangan. Posisi riil yang berubah mengisi ulang, dan posisi yang habis dihapus. kosong: isian kosong ikut diisi
+  const averagePos = (x) => A.kali(x.modal, 1e6, 10015 * x.q); // average di portofolio memuat fee beli 0,15%, di sini tanpa fee
+  function isiDari(j, x, kosong = true) {
+    const o = { ...j, i: { ...j.i } }, i = o.i, lain = o.s !== x.s, h = tulis(Math.round(x.p * 100)), lama = o.p > 0 ? tulis(Math.round(o.p * 100)) : '', ganti = (k, baru, dulu) => { if (lain || (i[k] ? i[k] === dulu : kosong)) { if (baru) i[k] = baru; else delete i[k]; } };
+    if (lain) { for (const k of ['q', 'a', 'n', 't', 'jual', 'pq', 'lama', 'baru', 'tebus', 'rq', 'ra']) delete i[k]; delete o.pos; o.papan = x.khusus ? 'khusus' : 'reguler'; }
+    for (const k of ['tutup', 'h', 'entry', 'cum', 'beli']) ganti(k, h, lama); if (i.jual && i.jual === lama) i.jual = h; ganti('sl', x.cut > 0 && x.cut < x.p ? tulis(Math.round(x.cut * 100)) : '', o.c > 0 ? tulis(Math.round(o.c * 100)) : '');
+    o.s = x.s; o.p = x.p; o.d = x.d; if (x.cut > 0 && x.cut < x.p) o.c = x.cut; else delete o.c;
+    if (x.pos !== undefined) { const kunci = x.pos ? `${x.pos.q}/${x.pos.modal}` : ''; if (kunci !== (o.pos || '')) { if (kunci) { i.q = i.rq = i.pq = tulis(x.pos.q); i.a = i.ra = i.beli = tulis(averagePos(x.pos)); i.jual ??= h; o.pos = kunci; } else { for (const k of ['q', 'a', 'pq', 'rq', 'ra']) delete i[k]; if (i.jual === h) delete i.jual; i.beli = h; delete o.pos; } } }
+    return o;
+  }
+  // Posisi riil yang mengisi: { q, modal, a: average tanpa fee dalam sen }
+  const posisi = (j) => { if (!j.pos) return null; const [q, modal] = j.pos.split('/').map(Number); return { q, modal, a: averagePos({ q, modal }) }; };
+  return { isiDari, posisi, kabur, masa, batas, beruntun, bep, average, target, hasil, ukuran, pulih, rights, fraksi, rapikan, baca, tulis, bersih, PILIHAN, ARB, KHUSUS, SAMPAI };
 })();
 if (typeof module === 'object') module.exports = KALKU;

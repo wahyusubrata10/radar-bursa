@@ -429,7 +429,7 @@ textarea{width:100%;border:0;background:var(--naung);border-radius:var(--r);padd
 .kk-hasil p{margin-top:.2rem;min-height:2.7em;font-size:var(--f-ket);line-height:1.35;color:var(--redup)}
 #kk-i .seg{margin-top:.8rem}#kk-i .seg button{min-height:40px}.kk-isi{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.6rem;margin-top:.7rem}.kk-m{display:block;min-width:0}.kk-m.lebar{grid-column:1/-1}.kk-m span{display:block;margin-bottom:.25rem;font-size:var(--f-ket);font-weight:560;color:var(--redup)}
 .kk-m input{display:block;width:100%;min-width:0;height:max(46px,2.875rem);padding:0 .8rem;border:0;outline:0;border-radius:var(--r);background:var(--naung);color:var(--ink);font-weight:700;font-size:max(16px,1.0625rem);font-variant-numeric:tabular-nums}.kk-m input::placeholder{color:var(--redup);opacity:.7;font-weight:560}.kk-m input:focus{box-shadow:0 0 0 2px var(--ink)}
-#kk-n{margin-top:.5rem}#kk-n:empty{display:none}#kk-r h2{margin:1.2rem 0 0}#kk-r .rinci{margin-top:1rem}.kk-t{font-variant-numeric:tabular-nums}.kk-t td.naik{color:var(--naik)}.kk-t td.turun{color:var(--turun)}.kk-ruang{height:0}.kk.ketik .kk-ruang{height:50vh}
+.kk-isi{align-items:end}.kk-m span{text-wrap:balance}#kk-n,#kk-f{margin-top:.5rem}:is(#kk-n,#kk-f):empty{display:none}#kk-r h2{margin:1.2rem 0 0}#kk-r .rinci{margin-top:1rem}.kk-t{font-variant-numeric:tabular-nums}.kk-t td.naik{color:var(--naik)}.kk-t td.turun{color:var(--turun)}.kk-ruang{height:0}.kk.ketik .kk-ruang{height:50vh}
 @media (max-width:350px){.kk-pilih{gap:.3rem}.kk-pilih .keping{font-size:var(--f-label);padding:0}}
 /* Money flow (arus.js) */
 .mf-buka{margin-top:1rem;border-block:1px solid var(--garis)}.mf-buka+.lipatan{margin-top:0}.mf-buka b{font-weight:700}.mf-buka em{font-style:normal;font-weight:680}
