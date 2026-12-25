@@ -9,8 +9,8 @@ const tulisOHLC = (i, kej) => { const e = $('#ohlc'); if (!e || !G || !G.S.d || 
 const tandaRentang = (n, semua) => { const N = hist ? hist.c.length : 510, p = panjang && panjang.s === cur?.s, r = semua ? (p ? 1260 : [22, 66, 250, 510].find((x) => x >= N - 1) || 510) : [22, 66, 250, 510].find((x) => Math.abs(n + 1 - x) <= (G && G.S.tf === 'M' ? 22 : G && G.S.tf === 'W' ? 6 : 2)); setSeg($('[data-seg=rg]'), r); };
 let panjang = null;
 // Riwayat lima tahun disambung di depan riwayat dua tahun, yang lebih segar
-async function muatPanjang(s) {
-  if (panjang && panjang.s === s.s) return panjang; const r = await fetch(`data/l/${encodeURIComponent(s.s)}.json`); if (!r.ok) throw new Error(r.status); const l = uraiLilin(await r.json()), h = hist; if (!h || cur !== s) return null; const k = h.q / l.q, n = l.t.findIndex((t) => t >= h.t[0]), pas = n < 0 ? 0 : n, o = { ...h, s: s.s };
+async function muatPanjang(s, h = hist, masih = () => cur === s) {
+  if (panjang && panjang.s === s.s) return panjang; const r = await fetch(`data/l/${encodeURIComponent(s.s)}.json`); if (!r.ok) throw new Error(r.status); const l = uraiLilin(await r.json()); if (!h || !masih()) return null; const k = h.q / l.q, n = l.t.findIndex((t) => t >= h.t[0]), pas = n < 0 ? 0 : n, o = { ...h, s: s.s };
   if (n >= 0 && Math.abs((l.c[n] * k) / h.c[l.t[n] === h.t[0] ? 0 : 1] - 1) > .1) return (panjang = o); // tidak sambung: jangan dipaksakan
   for (const f of ['t', 'o', 'h', 'l', 'c', 'vol']) o[f] = [...l[f].slice(0, pas).map((x) => ('ohlc'.includes(f) ? x * k : x)), ...h[f]]; return (panjang = o);
 }
@@ -55,7 +55,7 @@ function tangga(s) {
   const q = hist.q, n = hist.c.length, z = hist.z || [], p = s.v !== 'hindari' ? rencana(s) : null, f = n > 40 ? TK.profil(hist, Math.max(0, n - 120), n - 1) : null, o = [[s.p, 'Last price', 'ink']], tambah = (v, t, w) => { if (v > 0 && !o.some((x) => x[1] === t)) o.push([v, t, w]); }, tg = (x) => (x.lo + x.hi) / 2 / q;
   tambah(s.hi, '52W high', 'redup'); tambah(s.lo, '52W low', 'redup'); z.filter((x) => x.j === 'a').slice(0, 2).forEach((x, i) => tambah(tg(x), i ? 'Resistance 2' : 'Resistance 1', 'air')); z.filter((x) => x.j === 'b').slice(0, 2).forEach((x, i) => tambah(tg(x), i ? 'Support 2' : 'Support 1', 'air'));
   if (p) { tambah(p.t1, 'Target', 'h1'); tambah(p.hi, 'Batas atas entry', 'matahari'); tambah(p.cut, 'Stop loss', 'm1'); } if (f) tambah((f.ramai[0] + f.ramai[1]) / 2 / q, 'Point of control', 'ungu');
-  o.sort((a, b) => b[0] - a[0] || (a[1] === 'Last price' ? -1 : 1)); { const at = o.filter((x) => /Resistance/.test(x[1]) && x[0] > s.p).at(-1), lt = o.find((x) => /Support/.test(x[1]) && x[0] < s.p), y = at || lt; if (y) $('#r-tangga').textContent = `${at ? 'Resistance' : 'Support'} ${num(fraksi(s, y[0]))}`; } return `<p class="keterangan">Level kunci dan jaraknya dari last price. ATR ${s.s} ${F1.format(s.x.at)}% per hari.</p><div class="tangga">${o.map(([v, t, w]) => { const kini = t === 'Last price', x = fraksi(s, v); return `<div class="${kini ? 'kini' : ''}"><span><i style="--w:var(--${w})"></i>${t}</span><b>${num(kini ? s.p : x)}</b><span>${kini ? '' : pct((x / s.p - 1) * 100)}</span></div>`; }).join('')}</div>`;
+  o.sort((a, b) => b[0] - a[0] || (a[1] === 'Last price' ? -1 : 1)); { const at = o.filter((x) => /Resistance/.test(x[1]) && x[0] > s.p).at(-1), lt = o.find((x) => /Support/.test(x[1]) && x[0] < s.p), y = at || lt; if (y) $('#r-tangga').innerHTML = `${at ? 'Resistance' : 'Support'} ${num(fraksi(s, y[0]))}<em class="tmb">${pct((fraksi(s, y[0]) / s.p - 1) * 100)}</em>`; } return `<p class="keterangan">Level kunci dan jaraknya dari last price. ATR ${s.s} ${F1.format(s.x.at)}% per hari.</p><div class="tangga">${o.map(([v, t, w]) => { const kini = t === 'Last price', x = fraksi(s, v); return `<div class="${kini ? 'kini' : ''}"><span><i style="--w:var(--${w})"></i>${t}</span><b>${num(kini ? s.p : x)}</b><span>${kini ? '' : pct((x / s.p - 1) * 100)}</span></div>`; }).join('')}</div>`;
 }
 
 /* ---------- uji aturan ---------- */
@@ -63,10 +63,16 @@ const ATURAN_T = {
   silang: ['MA cross', 'Buy: MA20 memotong MA50 ke atas. Sell: memotong ke bawah.'], m200: ['MA200', 'Hold selama harga di atas MA200. Sell saat di bawahnya.'], tembus: ['Breakout', 'Buy: menembus high 20 hari. Sell: menembus low 10 hari.'],
   macd: ['MACD', 'Buy: MACD bullish cross. Sell: bearish cross.'], rsi: ['RSI reversal', 'Buy: RSI naik kembali dari bawah 30. Sell: RSI 55.'], bb: ['Bollinger reversal', 'Buy: close di bawah lower band. Sell: kembali ke middle band.'],
 };
-let AT = 'silang'; const bukaUji = () => { const s = cur; if (!s || !hist) return; muatPanjang(s).catch(() => { if (hist && cur === s) panjang = { ...hist, s: s.s, pendek: 1 }; }).then(() => cur === s && gambarUji()); };
+let AT = 'silang', UJS = null; // UJS: saham di lembar backtest. Halaman sahamnya sudah tertutup, jadi harganya dibawa atau dimuat sendiri
+async function ujiSheet(code) {
+  const s = BY[code]; if (!s) return; UJS = s; const dari = hist && hist.s === code ? hist : null;
+  openSheet(`<h2>Backtest strategi</h2><div id="uji-s"><p class="keterangan">Memuat data 5 tahun</p></div>`, { label: 'Backtest ' + code, ulang: () => ujiSheet(code) }); const e = $('#uji-s'), masih = () => UJS === s && e.isConnected;
+  try { const h = dari || uraiLilin(await loadHist(code)); try { await muatPanjang(s, h, masih); } catch (x) { if (masih()) panjang = { ...h, s: code, pendek: 1 }; } if (masih()) gambarUji(); }
+  catch (x) { if (masih()) e.innerHTML = `<p class="keterangan">Belum bisa dihitung, data historis belum dimuat.</p><button class="pil lebar" data-ujis="${code}" style="margin-top:.8rem">Coba lagi</button>`; }
+}
 const jarang = (a, n = 130) => (a.length <= n ? a : Array.from({ length: n }, (_, i) => a[Math.round((i / (n - 1)) * (a.length - 1))]));
 function gambarUji() {
-  const e = $('#uji-s'), s = cur, d = panjang; if (!e || !s || !d || d.s !== s.s) return; const biaya = { beli: FEE.b, jual: FEE.s }, r = d.r || (d.r = TK.deret(d)), h = TK.uji(d, AT, { ...biaya, r }), geser = $('.geser', e)?.scrollLeft || 0, T = TEK && TEK.aturan && TEK.aturan[AT], terbuka = !!$('details[open]', e);
+  const e = $('#uji-s'), s = UJS, d = panjang; if (!e || !s || !d || d.s !== s.s) return; const biaya = { beli: FEE.b, jual: FEE.s }, r = d.r || (d.r = TK.deret(d)), h = TK.uji(d, AT, { ...biaya, r }), geser = $('.geser', e)?.scrollLeft || 0, T = TEK && TEK.aturan && TEK.aturan[AT], terbuka = !!$('details[open]', e);
   if (!h) { e.innerHTML = '<p class="keterangan">Data historis belum cukup untuk backtest.</p>'; return; }
   const L = h.tx.slice().reverse(), sejak = tglT(d.t[h.mulai], { month: 'long', year: 'numeric' });
   e.innerHTML = `<p class="keterangan">Backtest di ${s.s} sejak ${sejak}, modal awal Rp1 juta.</p><div class="geser" style="margin:.5rem calc(var(--tepi)*-1) .3rem;padding-inline:var(--tepi)">${Object.entries(ATURAN_T).map(([k, x]) => `<button class="keping" data-aturan="${k}" aria-pressed="${k === AT}">${x[0]}</button>`).join('')}</div><p class="keterangan kecil">${ATURAN_T[AT][1]}</p>
@@ -96,7 +102,7 @@ const TB = Object.assign({ k: 'harga', i: 1, a: -1 }, store.get('tabel', null) |
 const barisTabel = (s) => `<button class="tb" data-open="${s.s}"><span><b>${s.s}</b></span>${KOLOM[TB.k][1].map((c) => c[2](c[1](s))).join('')}</button>`;
 function gambarTabel(l) {
   const K = KOLOM[TB.k][1], v = (s) => (TB.i < 0 ? null : K[TB.i][1](s)); l = TB.i < 0 ? l.slice().sort((a, b) => TB.a * (a.s < b.s ? -1 : 1)) : l.slice().sort((a, b) => { const x = v(a), y = v(b); return (x == null) - (y == null) || TB.a * (x - y); });
-  $('#urut').innerHTML = Object.entries(KOLOM).map(([k, x]) => `<button class="keping" data-kolom="${k}" aria-pressed="${TB.k === k}">${x[0]}</button>`).join(''); const jd = (i, t) => { const on = TB.i === i; return `<button data-urutkol="${i}" aria-pressed="${on}" ${on ? `aria-label="${t}, urut dari yang ${TB.a < 0 ? 'terbesar' : 'terkecil'}"` : ''}>${t}${on ? (TB.a < 0 ? ' ↓' : ' ↑') : ''}</button>`; };
+  $('#urut').innerHTML = SUSUN.pasar() + Object.entries(KOLOM).map(([k, x]) => `<button class="keping" data-kolom="${k}" aria-pressed="${TB.k === k}">${x[0]}</button>`).join(''); const jd = (i, t) => { const on = TB.i === i; return `<button data-urutkol="${i}" aria-pressed="${on}" ${on ? `aria-label="${t}, urut dari yang ${TB.a < 0 ? 'terbesar' : 'terkecil'}"` : ''}>${t}${on ? (TB.a < 0 ? ' ↓' : ' ↑') : ''}</button>`; };
   const el = $('#lst'); el.innerHTML = `<div class="tabel"><div class="jd">${jd(-1, 'Saham')}${K.map((c, i) => jd(i, c[0])).join('')}</div><div id="tbi">${l.slice(0, 40).map(barisTabel).join('')}</div></div>`; clearTimeout(listStocks.t); const susul = (i) => { if (i >= l.length || !$('#tbi')) return; $('#tbi').insertAdjacentHTML('beforeend', l.slice(i, i + 50).map(barisTabel).join('')); listStocks.t = setTimeout(susul, 32, i + 50); }; if (l.length > 40) listStocks.t = setTimeout(susul, 60, 40);
 }
 
@@ -132,4 +138,4 @@ Object.assign(ACT, { gdatar: () => pakaiAlat('h'), gmiring: () => pakaiAlat('t')
 document.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
   if (d.kolom) { Object.assign(TB, { k: d.kolom, i: d.kolom === 'harga' ? 1 : 0, a: -1 }); store.set('tabel', TB); buzz(4); listStocks(); } else if (d.urutkol) { const i = +d.urutkol; TB.a = TB.i === i ? -TB.a : i < 0 ? 1 : -1; TB.i = i; store.set('tabel', TB); buzz(4); listStocks(); $(`[data-urutkol="${i}"]`)?.focus({ preventScroll: true }); }
   else if (d.sektor) sektorSheet(d.sektor, d.mk, d.masa); else if (d.aturan) { AT = d.aturan; buzz(4); gambarUji(); $(`[data-aturan="${AT}"]`)?.focus({ preventScroll: true }); }
-  else if (d.loncat) { buzz(4); pilihBagian(d.loncat); } });
+  else if (d.ujis) ujiSheet(d.ujis); else if (d.loncat) { buzz(4); pilihBagian(d.loncat); } });

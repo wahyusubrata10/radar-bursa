@@ -60,7 +60,7 @@ const KALKULATOR = (() => {
   /* ---------- isian dari halaman saham ---------- */
   // Aturannya di KALKU.isiDari. Posisi yang riwayatnya belum termuat tidak dianggap habis
   function isiDari(s, kosong) { const p = rencana(s), x = posisiRiil(s.s), dulu = JSON.stringify(S); S = KALKU.isiDari(S, { s: s.s, p: s.p, d: s.day, cut: p && s.v !== 'hindari' ? p.cut : 0, khusus: !!(s.jg && s.jg.l), pos: x ? { q: x.q, modal: x.modal } : asliAda() && kurangRiwayat() ? undefined : null }, kosong); if (JSON.stringify(S) !== dulu) simpan(); }
-  const tombol = (s) => (s.mk !== 'id' ? '' : `<button class="lanjut dc-buka" data-act="kalku" data-k="${s.s}"><b>Kalkulator</b><span>ARA/ARB, average, P/L net</span></button>`);
+  const pintu = (s) => (s && s.mk !== 'id' ? null : ['Kalkulator', 'ARA/ARB, average, P/L net, dan position size.', `data-act="kalku"${s ? ` data-k="${s.s}"` : ''}`]);
 
   /* ---------- peristiwa ---------- */
   document.addEventListener('input', (e) => {
@@ -79,5 +79,5 @@ const KALKULATOR = (() => {
   document.addEventListener('focusout', (e) => { if (e.target.dataset && e.target.dataset.kki) setTimeout(() => { if (!document.activeElement?.dataset?.kki) $('.kk', SB)?.classList.remove('ketik'); }, 0); });
   window.visualViewport?.addEventListener('resize', terlihat);
   Object.assign(ACT, { kalku: (b) => buka(b && BY[b.dataset.k]), kkkosong: () => { const dulu = JSON.stringify(S); for (const k of ISI[S.k]()) delete S.i[k]; S.s = ''; delete S.p; delete S.d; delete S.c; delete S.pos; simpan(); buzz(5); $('#kk-s', SB).textContent = sumber(); isian(); toast('Isian dikosongkan', 'Batalkan', () => { S = KALKU.bersih(JSON.parse(dulu)); simpan(); const e = $('#kk-s', SB); if (e) buka(); }); } });
-  return { buka, tombol, hitung };
+  return { buka, pintu, hitung };
 })();

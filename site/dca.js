@@ -9,7 +9,7 @@ const DCA = (() => {
   const nama = (c) => (c === IX ? 'Indeks Harga Saham Gabungan' : BY[c].n), tf = (o) => new Intl.DateTimeFormat('id-ID', { ...o, timeZone: 'UTC' }), FB = tf({ month: 'short', year: 'numeric' }), FH = tf({ day: 'numeric', month: 'short', year: 'numeric' }), FS = tf({ month: 'short' }), bln = (b) => FB.format(Date.UTC(Math.floor(b / 12), b % 12, 1)), hariT = (d) => FH.format(Math.floor(d) * 864e5);
   const NAMA = () => ({ dca: `DCA ${kode}`, sekali: 'Lump sum', ihsg: 'IHSG', deposito: 'Deposito 3% net' }), lawanAda = () => (kode === IX && lawan === 'ihsg' ? null : lawan);
 
-  const tombol = (s) => (DATA.demo || s.mk !== 'id' ? '' : `<button class="lanjut dc-buka" data-dca="${s.s}"><b>Simulasi DCA</b><span>Setoran bulanan, 1–5 tahun</span></button>`);
+  const pintu = (s) => (DATA.demo || s.mk !== 'id' ? null : ['Simulasi DCA', 'Setoran bulanan, 1–5 tahun.', `data-dca="${s.s}"`]);
   const kartu = () => (DATA.demo ? '' : `<section class="bagian lanjutan"><button class="lanjut" data-dca=""><b>Simulasi DCA</b><span>Setoran bulanan saham atau IHSG</span></button></section>`);
 
   function buka(c) {
@@ -106,5 +106,5 @@ const DCA = (() => {
     else if (d.v && b.parentNode.dataset.seg === 'dcah' && D && G) { const ujung = i === S.n - 1; H = hx = +d.v; catat(); if (ujung) i = D.bln.length - hx; titik = -1; segarkan(); } });
   document.addEventListener('input', (e) => { if (e.target.id === 'dc-q') $('#dc-dl', SB).innerHTML = daftar(e.target.value); else if (e.target.id === 'dc-m' && G) { const m = SETOR[+e.target.value]; if (m === M) return; M = m; buzz(4); segarkan('jari'); } });
   document.addEventListener('change', (e) => { if (e.target.id === 'dc-m' && G) { catat(); segarkan(); } });
-  Object.assign(ACT, { dcapilih: pilih, dcaulang: () => buka() }); return { tombol, kartu, buka };
+  Object.assign(ACT, { dcapilih: pilih, dcaulang: () => buka() }); return { pintu, kartu, buka };
 })();

@@ -43,6 +43,8 @@ const RUMAH = (() => {
     for (const x of a) { const k = `${x.s}|${x.d || ''}`; if (lihat.has(k) || (x.j !== 'stop' && !x.d && sebut.has(x.s))) continue; lihat.add(k); sebut.add(x.s); o.push(x); }
     const utama = o[0] && U[o[0].j] < 9 ? o[0] : null; return { utama, sisa: o.filter((x) => x !== utama && U[x.j] !== U.lolos && U[x.j] !== U.tunggu) };
   }
-  return { tanggal, riwayat, garis, status, urut };
+  // Agenda posisi: ex-date saham yang dipegang (q > 0) dari hari ini sampai n hari lagi. l: keluaran CEK.kalender
+  const agenda = (l, hari, n = 7) => l.filter((x) => { const j = ke(x.t) - ke(hari); return x.j === 'dividen' && x.q > 0 && j >= 0 && j <= n; }).sort((a, b) => (a.t < b.t ? -1 : a.t > b.t ? 1 : 0));
+  return { tanggal, riwayat, garis, status, urut, agenda };
 })();
 if (typeof module === 'object') module.exports = RUMAH;

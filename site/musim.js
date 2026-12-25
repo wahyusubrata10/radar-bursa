@@ -4,7 +4,7 @@
 const MUSIM = (() => {
   const H = MUSIMH, IX = { IHSG: ['IHSG', 'id'], SPX: ['S&P 500', 'us'] }, simpan = new Map(); let kode = 'IHSG', asal = 'IHSG', ke = 0;
   const pilihan = () => (IX[asal] ? Object.keys(IX).filter((k) => DATA[IX[k][1]]).map((k) => [k, IX[k][0]]) : [[asal, asal], BY[asal]?.mk === 'us' ? ['SPX', 'S&P 500'] : ['IHSG', 'IHSG']]);
-  const tombol = (s) => (DATA.demo ? '' : `<button class="lanjut dc-buka" data-musim="${s.s}"><b>Seasonality</b><span>Return per bulan, maks. 20 tahun</span></button>`);
+  const pintu = (k) => (DATA.demo ? null : [k === 'IHSG' ? 'Seasonality IHSG' : 'Seasonality', 'Return per bulan, maks. 20 tahun.', `data-musim="${k}"`]);
   const tombolIndeks = () => (DATA.demo ? '' : '<div style="margin-top:1rem"><button class="lanjut dc-buka ms-ix" data-musim="IHSG"><b>Seasonality IHSG</b><span>Return per bulan, 20 tahun</span></button></div>');
   const nama = (k) => (IX[k] ? IX[k][0] : k);
 
@@ -30,5 +30,5 @@ const MUSIM = (() => {
     ${S.cukup ? `<h2>Statistik per bulan</h2><p class="keterangan">${uji(k === 'IHSG' || !s || s.mk === 'us' ? null : j.u)}</p><table class="ex-t ms-s"><thead><tr><th scope="col">Bulan</th><th scope="col">Median</th><th scope="col">Naik</th><th scope="col">Tahun</th></tr></thead><tbody>${S.bulan.map((b) => `<tr${tkb(b.m)}><td>${H.NAMA[b.m]}${b.m === kini ? '<i class="cap">Kini</i>' : ''}</td><td class="${kls(b.med)}">${pct(b.med)}</td><td>${F0.format(b.naik)}%</td><td>${b.n}</td></tr>`).join('')}</tbody></table>` : `<div class="kosong" style="padding-inline:0;margin-top:1rem"><b>Riwayat &lt; ${H.MIN} tahun</b>Median dan persentase bulan naik belum dihitung.</div>`}`;
   }
   document.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.musim) buka(b.dataset.musim); else if (b.dataset.v && b.parentNode?.dataset.seg === 'msk' && b.dataset.v !== kode) { kode = b.dataset.v; muat(); } });
-  Object.assign(ACT, { musimulang: muat }); return { tombol, tombolIndeks, buka };
+  Object.assign(ACT, { musimulang: muat }); return { pintu, tombolIndeks, buka };
 })();
