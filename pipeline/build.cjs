@@ -136,6 +136,7 @@ async function market(mk) {
   const off = us ? 0 : 25200, ixDays = [...ix.cd.t, ...(ixLive ? [ixLive.t] : [])].map((t) => dayOf(t, off)); const behind = (s) => { const d = dayOf(s.live ? s.live.t : s.cd.t[s.cd.t.length - 1], off); return ixDays.filter((x) => x > d).length; };
   const out = all.map((s) => pack(s, mk, rules, behind(s))).sort((a, b) => b.sc - a.sc); const hist = all.map((s) => history(s, mk));
   let th; try { th = require('./alert.cjs').pasang(out, hist); } catch (e) { log('status alert gagal:', e.message); } // tanpa ini situs tetap terbit, alert teknikal menunggu
+  try { require('./arus.cjs').pasang(out, hist); } catch (e) { log('money flow gagal:', e.message); } // tanpa ini money flow tidak tampil
   if (ixLive) for (const k in ixLive) ix.cd[k].push(ixLive[k]); const c = ix.cd.c, n = c.length; const up = all.filter((s) => s.f.aboveEma50).length;
   const res = { th, reg, rr: Math.max(1.3, rules.minRR), comp: M.regime.comp.map((x) => ({ k: x.k, s: x.s })), up, n: all.length, w0: dayOf(ix.cd.t[n - 6], us ? 0 : 25200), ix: { p: sig(c[n - 1]), d: r2((c[n - 1] / c[n - 2] - 1) * 100), m: r2((c[n - 1] / c[n - 22] - 1) * 100), sp: c.slice(-66).map(sig) }, adv: out.filter((s) => !s.old && s.d > 0).length, dec: out.filter((s) => !s.old && s.d < 0).length, day: dayOf(ix.cd.t[n - 1], us ? 0 : 25200), stocks: out, hist, ixr: us ? null : { t: ix.cd.t.map((t) => Math.floor((t + 25200) / 86400)), c: [...c] }, ff: !!ff, macro: us ? null : M.data };
   Object.assign(A, { tick: keep.tick, limits: keep.limits }); RB.RK = keep.RK;

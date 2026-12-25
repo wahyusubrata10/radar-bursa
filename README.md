@@ -37,6 +37,7 @@ Setiap perubahan di `main` membuat tanda versi baru. Aplikasi yang sudah terpasa
 ## Market movers
 
 Menu Pasar, bagian Movers. Kontributor IHSG adalah estimasi dari market cap penuh, sedangkan IHSG memakai free float, jadi jumlahnya ditampilkan di samping perubahan IHSG yang sebenarnya. Nilai transaksi dan status ARA/ARB dihitung `pipeline/movers.cjs` dengan aturan `engine/analysis.js`.
+
 ## Kalkulator saham
 
 ARA/ARB, average, P/L net, position size, recovery, dan rights issue. Hitungannya di `site/kalku-hitung.js`, memakai fee, fraksi harga, dan jumlah lot dari berkas hitungan lain. ARB 7% berlaku sampai 30 Juni 2027: sesudah itu ubah `ARB` dan `SAMPAI` di sana serta `A.arPct` di `engine/analysis.js`. Ujinya gagal bila keduanya berbeda.
@@ -44,6 +45,16 @@ ARA/ARB, average, P/L net, position size, recovery, dan rights issue. Hitunganny
 ## Alert teknikal
 
 Syarat (breakout 55 hari, RVOL, RSI 14, tembus MA50/MA200) dinilai dari closing, saat menyeberang, satu kali per kejadian. `pipeline/alert.cjs` menyisipkan status 6 closing terakhir semua saham ke `latest.json`; HP dan `site/sw.js` mencocokkannya sendiri dengan `site/alert-hitung.js`, rumus yang sama dengan grafik riwayat pemicu di layar. Hari ex-date, stock split, dan hari tanpa transaksi tidak memicu.
+
+## Money flow
+
+Estimasi dari harga dan volume, bukan broker summary. Rumusnya di `site/arus-hitung.js`, dipakai bersama oleh pipeline dan HP:
+
+- Tekanan harian: letak closing di antara high dan low, dengan closing kemarin (dikurangi dividen saat ex-date) ikut membatasi rentang. Money flow 20 hari adalah rata-ratanya, ditimbang nilai transaksi, dari −1 sampai +1.
+- Fase: akumulasi mulai +0,15, distribusi mulai −0,15. Divergensi: flow minimal 0,10 yang berlawanan dengan return 20 hari.
+- Intensity: nilai transaksi dibagi median 60 hari sebelumnya, tanpa arah. Lilin yang belum selesai tidak ikut.
+
+`pipeline/build.cjs` menyisipkan angkanya ke `latest.json`. `pipeline/arus.cjs` menghitung rekam jejak tiap fase dari harga lima tahun: return 20 hari dibanding rata-rata saham lain di hari yang sama. Hasilnya ditulis di layar apa adanya: akumulasi belum signifikan, dan akumulasi saat harga tidak naik justru di bawah saham lain.
 
 ## Push notification
 

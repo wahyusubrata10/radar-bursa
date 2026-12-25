@@ -54,6 +54,14 @@ jobs:
       - run: node pipeline/putar.cjs
         continue-on-error: true
         timeout-minutes: 2
+      # Rekam jejak money flow per fase, dari simpanan harga di atas. Kalau gagal, hasil sebelumnya dipakai
+      - run: node pipeline/arus.cjs
+        continue-on-error: true
+        timeout-minutes: 1
+      # Seasonality: return per bulan sampai 20 tahun. Yahoo ditanya sekali sebulan. Kalau gagal, lembarnya menulis bahwa riwayat belum tersedia
+      - run: node pipeline/musim.cjs
+        continue-on-error: true
+        timeout-minutes: 3
       # Bahan Dompet Asli: riwayat IHSG, dividen, dan pemecahan saham lima tahun. Kalau gagal, yang lama tetap dipakai
       - run: node pipeline/asli.cjs
         continue-on-error: true
@@ -62,10 +70,6 @@ jobs:
       - run: node pipeline/band.cjs
         continue-on-error: true
         timeout-minutes: 1
-      # Seasonality: return per bulan sampai 20 tahun. Yahoo ditanya sekali sebulan. Kalau gagal, lembarnya menulis bahwa riwayat belum tersedia
-      - run: node pipeline/musim.cjs
-        continue-on-error: true
-        timeout-minutes: 3
       # Komoditas mana yang benar-benar menggerakkan saham mana, dihitung sekali sehari
       - run: node pipeline/ikut.cjs
         continue-on-error: true

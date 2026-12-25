@@ -38,12 +38,15 @@ const SINYAL = {
   balik: { n: 'Oversold reversal', q: 'RSI maks. 35 dengan divergence atau stochastic cross.', r: (s) => `1 bulan ${pct(s.m)}` },
   jebol: { n: 'Breakdown', q: 'Close di bawah support, RVOL min. 1,5x.', r: kali, awas: 1 },
   lepas: { n: 'Distribusi', q: 'Estimasi dari harga dan volume, bukan broker summary.', r: (s) => `Skor distribusi ${s.x.ds}`, awas: 1 },
+  // Money flow (arus-hitung.js): satu ukuran saja, sedangkan Akumulasi di atas skor gabungan volume, OBV, CMF, dan absorption. mf: kunci rekam jejaknya
+  arus: { n: 'Money flow positif', q: 'Money flow 20 hari min. +0,15. Estimasi, bukan broker summary.', r: (s) => (s.mf ? `Money flow ${MFLOW.fl(s.mf[0])}, ${s.mf[3]} hari` : ''), mf: 'a' },
+  intens: { n: 'Intensity ≥3x', q: 'Nilai transaksi min. 3x median 60 hari. Tidak menunjukkan arah.', r: (s) => (s.mf ? `Intensity ${MFLOW.kaliI(s.mf[1])}` : ''), mf: 'i' },
 };
 const punyaSinyal = (s, k) => (s.sg || []).includes(k); let SG = (store.get('sinyal', null) || []); if (!Array.isArray(SG)) SG = []; SG = SG.filter((k) => SINYAL[k]);
 // Rekam jejak apa adanya: sinyal yang belum terbukti tidak boleh terdengar menjanjikan
-const jejak = (k) => { const u = UJI && UJI.sinyal && UJI.sinyal[k]; if (!u || u.untungPct == null || u.n < 30) return ''; const a = F0.format(u.untungPct), b = F0.format(u.acakPct); return `Backtest BEI, 20 hari: win rate ${a}%, pilihan acak ${b}%. ${/^belum/.test(u.cap) ? 'Belum signifikan.' : /buruk/.test(u.cap) ? 'Signifikan lebih buruk.' : 'Ada indikasi positif.'}`; };
+const jejak = (k) => { if (SINYAL[k].mf) return MFLOW.jejak(SINYAL[k].mf); const u = UJI && UJI.sinyal && UJI.sinyal[k]; if (!u || u.untungPct == null || u.n < 30) return ''; const a = F0.format(u.untungPct), b = F0.format(u.acakPct); return `Backtest BEI, 20 hari: win rate ${a}%, pilihan acak ${b}%. ${/^belum/.test(u.cap) ? 'Belum signifikan.' : /buruk/.test(u.cap) ? 'Signifikan lebih buruk.' : 'Ada indikasi positif.'}`; };
 // Satu baris di lembar Filter untuk sinyal yang terakhir ditekan
-const kataSinyal = (k) => { const e = $('#sgk'), u = UJI && UJI.sinyal && UJI.sinyal[k]; if (!e) return; e.hidden = !k; e.textContent = k ? `${SINYAL[k].q}${u && u.untungPct != null && u.n >= 30 ? ` Win rate ${F0.format(u.untungPct)}%, acak ${F0.format(u.acakPct)}%${/^belum/.test(u.cap) ? ', belum signifikan' : ''}.` : ''}` : ''; };
+const kataSinyal = (k) => { const e = $('#sgk'), u = UJI && UJI.sinyal && UJI.sinyal[k]; if (!e) return; e.hidden = !k; e.textContent = k ? `${SINYAL[k].q}${SINYAL[k].mf ? ' ' + jejak(k) : u && u.untungPct != null && u.n >= 30 ? ` Win rate ${F0.format(u.untungPct)}%, acak ${F0.format(u.acakPct)}%${/^belum/.test(u.cap) ? ', belum signifikan' : ''}.` : ''}` : ''; };
 function sinyalHasil(k) {
   const c = SINYAL[k], u = (t) => (t ? t[0].toUpperCase() + t.slice(1) : ''), l = semesta().filter((s) => punyaSinyal(s, k)).sort((a, b) => (b.v === 'menarik') - (a.v === 'menarik') || (a.v === 'hindari') - (b.v === 'hindari') || b.sc - a.sc);
   openSheet(`<div class="kepala"><h2>${c.n}</h2><button class="ikon" data-act="close" aria-label="Tutup">${ICON.x}</button></div><p class="keterangan">${c.q}</p><p class="keterangan" style="margin-top:.4rem">${jejak(k)}</p><button class="pil" data-act="gabung" data-k="${k}" style="margin:.8rem 0">Tambah filter</button><div style="margin:0 calc(var(--tepi)*-1)">${l.map((s) => row(s, u(c.r(s)) || s.n)).join('') || '<div class="kosong"><b>Tidak ada saham hari ini</b></div>'}</div>`, { label: c.n, ulang: () => sinyalHasil(k) });

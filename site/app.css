@@ -431,3 +431,11 @@ textarea{width:100%;border:0;background:var(--naung);border-radius:var(--r);padd
 .kk-m input{display:block;width:100%;min-width:0;height:max(46px,2.875rem);padding:0 .8rem;border:0;outline:0;border-radius:var(--r);background:var(--naung);color:var(--ink);font-weight:700;font-size:max(16px,1.0625rem);font-variant-numeric:tabular-nums}.kk-m input::placeholder{color:var(--redup);opacity:.7;font-weight:560}.kk-m input:focus{box-shadow:0 0 0 2px var(--ink)}
 #kk-n{margin-top:.5rem}#kk-n:empty{display:none}#kk-r h2{margin:1.2rem 0 0}#kk-r .rinci{margin-top:1rem}.kk-t{font-variant-numeric:tabular-nums}.kk-t td.naik{color:var(--naik)}.kk-t td.turun{color:var(--turun)}.kk-ruang{height:0}.kk.ketik .kk-ruang{height:50vh}
 @media (max-width:350px){.kk-pilih{gap:.3rem}.kk-pilih .keping{font-size:var(--f-label);padding:0}}
+/* Money flow (arus.js) */
+.mf-buka{margin-top:1rem;border-block:1px solid var(--garis)}.mf-buka+.lipatan{margin-top:0}.mf-buka b{font-weight:700}.mf-buka em{font-style:normal;font-weight:680}
+.mf-tunggu{min-height:32rem;margin-top:1rem}.mf-kini b{font-size:1.5rem;line-height:1.25}#mf-isi>.seg{margin-top:.8rem}#mf-d{margin-top:.6rem}
+#mf-g{display:block;width:calc(100% + 2*var(--tepi));margin:.7rem calc(-1*var(--tepi)) 0;height:clamp(19rem,54vh,27rem);cursor:crosshair}
+.mf-skala{flex-wrap:wrap;gap:.2rem 1rem;margin:.5rem 0 .4rem}.mf-skala span{display:inline-flex;align-items:center;gap:.4rem}.mf-skala i{flex:none;width:.7rem;height:.7rem;border-radius:2px;margin:0!important}#mf-rj h2{margin-top:1.3rem}
+.mf-rj thead th{white-space:nowrap}.mf-rj .kini :is(td,th){font-weight:740;background:var(--naung)}
+.mf-lebar{margin-top:.9rem}#mf-p{margin:.7rem calc(-1*var(--tepi)) .5rem;padding-inline:var(--tepi)}#mf-p~.penuh{margin-top:.35rem}
+#jl-cari:not([hidden]){display:flex;flex-wrap:wrap;gap:0 1.1rem}#jl-cari .tautan+.tautan{margin-left:0}
