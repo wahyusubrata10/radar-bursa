@@ -133,7 +133,7 @@ function home() {
   $('#v-home').innerHTML = `
   <header class="atas"><span class="merek"><img src="icons/icon-192.png" alt="" width="26" height="26" decoding="sync">Fin Sabana</span><button class="segar" data-act="refresh" aria-label="Perbarui data. ${sejakData(d)}">${d.demo ? 'Contoh. ' : offline ? 'Offline. ' : ''}${sejakData(d)}</button><button class="ikon" data-act="settings" aria-label="Pengaturan">${ICON.gear}</button></header>
   <div class="isi">
-    <section class="bagian jawab"><h1>${H}</h1><p class="kata">${K}${bukaLagi()}</p></section>${kartuTeknikal()}
+    <section class="bagian jawab"><h1>${H}</h1><p class="kata">${K}${bukaLagi()}</p></section>${typeof kartuTeknikal === 'function' ? kartuTeknikal() : ''}
     ${old && !d.demo ? `<section class="bagian"><p class="contoh">Data terakhir ${day(d.id.day)}. Bursa libur atau data terlambat, jangan dipakai untuk keputusan hari ini.</p></section>` : ''}
     ${nT ? `<section class="bagian">${RL.tugas.join('')}${tugas.map(([x, a]) => { const u = hasilPos(x), s = BY[x.s]; return `<button class="tugas" data-pos="${x.s}" style="--w:var(--${WARNA_TUGAS[a[0]]})"><b>${x.s} (simulasi): ${{ sell: 'exit', win: 'target tercapai', macet: 'suspensi' }[a[0]] || 'perlu tindakan'}</b><span>${a[1]}${s && a[0] !== 'macet' ? ` ${u < 0 ? 'Rugi' : 'Untung'} berjalan ${rp(Math.abs(u))}, termasuk biaya.` : ''}${x.surat ? ` <q>${esc(x.surat)}</q>` : ''}</span></button>`; }).join('')}</section>` : ''}
     ${RL.html}${W.pos.length ? `<section class="bagian"><div class="kepala"><h2>Portofolio simulasi</h2><span class="nilai">${rp(tot)}<small class="${kls(g)}">${pct(g)}</small></span></div>

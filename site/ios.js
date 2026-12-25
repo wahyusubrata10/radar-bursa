@@ -6,6 +6,9 @@ const IOS = (() => {
   const hp = /iPhone|iPad|iPod/.test(nav.userAgent) || (nav.platform === 'MacIntel' && nav.maxTouchPoints > 1), terpasang = () => nav.standalone === true || matchMedia('(display-mode:standalone)').matches;
   if (hp) akar.dataset.hp = 'ios';
 
+  // Satu skrip gagal diunduh (sinyal putus di kunjungan pertama): muat ulang satu kali, tidak dibiarkan macet setengah jadi
+  addEventListener('error', (e) => { if (e.target?.tagName !== 'SCRIPT') return; try { if (sessionStorage.getItem('yh.ulang')) return; sessionStorage.setItem('yh.ulang', '1'); } catch (x) { return; } setTimeout(() => location.reload(), 1200); }, true);
+
   /* ---------- warna sejak gambar pertama ---------- */
   const t0 = simpanan('tema') || 'auto', u0 = simpanan('ukuran'); akar.toggleAttribute('data-gelap', t0 === 'dark' || (t0 === 'auto' && matchMedia('(prefers-color-scheme:dark)').matches)); if (u0 === 'lega' || u0 === 'rapat') akar.dataset.ukuran = u0;
 

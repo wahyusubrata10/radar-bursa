@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
   schedule:
     # Jam bursa Indonesia (09.00-16.15 WIB), kira-kira tiap 30 menit. Jam GitHub memakai UTC.
-    - cron: '17,47 2-9 * * 1-5'
+    - cron: '17,47 2-10 * * 1-5'
     # Setelah bursa Amerika tutup
     - cron: '23 22 * * 1-5'
 

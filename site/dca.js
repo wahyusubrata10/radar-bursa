@@ -4,7 +4,7 @@ const DCA = (() => {
   const SETOR = [1e5, 2e5, 3e5, 5e5, 75e4, 1e6, 15e5, 2e6, 3e6, 5e6, 75e5, 1e7, 15e6, 2e7, 3e7, 5e7], JANGKA = [12, 24, 36, 48, 60], N = 241, simpan = new Map(), IX = 'IHSG', bisa = (c) => c === IX || (BY[c] && BY[c].mk === 'id');
   const WARNA = { sekali: 'ungu', ihsg: 'air', deposito: 'matahari' }, jt = (x) => (x >= 1e9 ? `${F1.format(x / 1e9).replace(',0', '')} M` : x >= 1e6 ? `${F1.format(x / 1e6).replace(',0', '')} jt` : `${F0.format(x / 1e3)} rb`);
   let kode = IX, M = 1e6, H = 36, i = 0, lawan = 'ihsg', D = null, S = null, R = null, G = null, B = null, titik = -1, ke = 0, raf = 0, geserB = false;
-  { const l = store.get('dca', null); if (l && typeof l === 'object') { if (typeof l.s === 'string') kode = l.s; if (SETOR.includes(l.m)) M = l.m; if (JANGKA.includes(l.h)) H = l.h; if (l.l === null || WARNA[l.l]) lawan = l.l; } }
+  { const l = store.get('dca', null); if (l && typeof l === 'object') { if (typeof l.s === 'string') kode = l.s; if (SETOR.includes(l.m)) M = l.m; if (JANGKA.includes(l.h)) H = l.h; if (l.l === null || Object.keys(WARNA).includes(l.l)) lawan = l.l; } }
   const catat = () => store.set('dca', { s: kode, m: M, h: H, l: lawan });
   const nama = (c) => (c === IX ? 'Indeks Harga Saham Gabungan' : BY[c].n), tf = (o) => new Intl.DateTimeFormat('id-ID', { ...o, timeZone: 'UTC' }), FB = tf({ month: 'short', year: 'numeric' }), FH = tf({ day: 'numeric', month: 'short', year: 'numeric' }), FS = tf({ month: 'short' }), bln = (b) => FB.format(Date.UTC(Math.floor(b / 12), b % 12, 1)), hariT = (d) => FH.format(Math.floor(d) * 864e5);
   const NAMA = () => ({ dca: `DCA ${kode}`, sekali: 'Lump sum', ihsg: 'IHSG', deposito: 'Deposito 3% net' }), lawanAda = () => (kode === IX && lawan === 'ihsg' ? null : lawan);
