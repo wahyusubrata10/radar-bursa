@@ -24,6 +24,6 @@ test('MFI dan OBV berhenti di closing terakhir yang volumenya lengkap', () => {
   for (const x of ['mfi', 'obv']) eq.deepEqual(k(kini, x), k(dulu, x)); eq.deepEqual(k(kini, 'rsi'), k(TK.baca(d), 'rsi'));
 });
 test('alert teknikal dan money flow membuang semua lilin yang belum lengkap, bukan hanya satu', () => {
-  const n = 260, c = Array.from({ length: n }, (_, i) => Math.round(1000 + 80 * Math.sin(i / 9) + i)), d = (k, open) => ({ t0: 20000, dt: Array(k - 1).fill(1), t: c.slice(0, k).map((_, i) => 20000 + i), q: 1, open, o: c.slice(0, k), h: c.slice(0, k).map((x) => x + 9), l: c.slice(0, k).map((x) => x - 9), c: c.slice(0, k), vol: c.slice(0, k).map((_, i) => (i >= n - 2 ? 0 : 100 + (i % 7) * 30)) });
-  for (const M of [require('../site/alert-hitung.js'), require('../site/arus-hitung.js')]) eq.deepEqual(JSON.stringify(M.deret(d(n, 2), [])), JSON.stringify(M.deret(d(n - 2, 0), [])));
+  const TKN = require('../site/teknikal.js'), n = 260, c = Array.from({ length: n }, (_, i) => Math.round(1000 + 80 * Math.sin(i / 9) + i)), d = (k, open) => ({ t0: 20000, dt: Array(k - 1).fill(1), t: c.slice(0, k).map((_, i) => 20000 + i), q: 1, open, o: c.slice(0, k), h: c.slice(0, k).map((x) => x + 9), l: c.slice(0, k).map((x) => x - 9), c: c.slice(0, k), vol: c.slice(0, k).map((_, i) => (i >= n - 2 ? 0 : 100 + (i % 7) * 30)) });
+  for (const M of [require('../site/alert-hitung.js'), require('../site/arus-hitung.js')]) eq.deepEqual(JSON.stringify(M.deret(d(n, 2), [], TKN)), JSON.stringify(M.deret(d(n - 2, 0), [], TKN)));
 });
