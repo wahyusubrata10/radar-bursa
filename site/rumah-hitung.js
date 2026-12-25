@@ -26,10 +26,10 @@ const RUMAH = (() => {
     return o.reverse();
   }
 
-  /* Label status di kepala. w: waktu WIB sebagai Date yang dibaca lewat UTC. o: { contoh, luring, telat, buka: tanggal buka lagi bila hari ini libur, data: "23 Des", jam: "10.15" bila datanya dari hari ini } */
+  /* Label status di kepala. w: waktu WIB sebagai Date yang dibaca lewat UTC. o: { contoh, luring, telat, buka: tanggal buka lagi bila hari ini libur, data: "23 Des", telat: ada hari bursa yang terlewat, kalimatnya ada di bawah kepala, jam: "10.15" bila datanya dari hari ini } */
   const SESI = (h) => (h === 5 ? [[540, 690], [840, 960]] : [[540, 720], [810, 960]]); // sesi reguler BEI, sampai penutupan 16.00
   function status(w, o) {
-    if (o.contoh) return ['Data contoh', true]; if (o.luring) return [`Offline, data ${o.data}`, true]; if (o.telat) return [`Data terlambat, ${o.data}`, true]; if (o.buka) return [`Libur, buka ${o.buka}`, false];
+    if (o.contoh) return ['Data contoh', true]; if (o.luring) return [`Offline, data ${o.data}`, true]; if (o.telat) return [`Data ${o.data}`, true]; if (o.buka) return [`Libur, buka ${o.buka}`, false];
     const m = w.getUTCHours() * 60 + w.getUTCMinutes(), [a, b] = SESI(w.getUTCDay()), d = o.jam ? `data ${o.jam}` : `data ${o.data}`;
     if ((m >= a[0] && m < a[1]) || (m >= b[0] && m < b[1])) return [`Buka, ${d}`, false]; if (m >= a[1] && m < b[0]) return [`Istirahat, ${d}`, false]; return [`Tutup, ${o.final ? 'closing' : 'data'} ${o.data}`, false];
   }

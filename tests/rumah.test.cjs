@@ -35,7 +35,7 @@ test('status bursa', () => {
   const s = (t, o = {}) => R.status(new Date(t + 'Z'), { data: '23 Des', final: true, ...o })[0]; // jamnya WIB
   assert.equal(s('2026-12-23T08:59'), 'Tutup, closing 23 Des'); assert.equal(s('2026-12-23T09:00', { jam: '09.05' }), 'Buka, data 09.05'); assert.equal(s('2026-12-23T12:10', { jam: '12.05' }), 'Istirahat, data 12.05'); assert.equal(s('2026-12-23T13:30'), 'Buka, data 23 Des'); assert.equal(s('2026-12-23T16:00'), 'Tutup, closing 23 Des'); assert.equal(s('2026-12-23T16:00', { final: false }), 'Tutup, data 23 Des');
   assert.equal(s('2026-12-18T11:45'), 'Istirahat, data 23 Des', 'Jumat istirahat 11.30 sampai 14.00'); assert.equal(s('2026-12-18T13:45'), 'Istirahat, data 23 Des'); assert.equal(s('2026-12-25T10:00', { buka: '28 Des' }), 'Libur, buka 28 Des');
-  assert.deepEqual(R.status(new Date(0), { luring: true, buka: '28 Des', data: '23 Des' }), ['Offline, data 23 Des', true]); assert.deepEqual(R.status(new Date(0), { telat: true, data: '18 Des' }), ['Data terlambat, 18 Des', true]);
+  assert.deepEqual(R.status(new Date(0), { luring: true, buka: '28 Des', data: '23 Des' }), ['Offline, data 23 Des', true]); assert.deepEqual(R.status(new Date(0), { telat: true, data: '18 Des' }), ['Data 18 Des', true]);
 });
 test('urutan tindakan: stop loss, alert, tanpa stop loss, menunggu entry', () => {
   const x = (s, j, d = '') => ({ s, j, d }), n = (r) => [r.utama && r.utama.s, r.sisa.map((y) => y.s + y.j)];
