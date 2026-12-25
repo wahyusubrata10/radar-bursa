@@ -34,6 +34,16 @@ Setiap perubahan di `main` membuat tanda versi baru. Aplikasi yang sudah terpasa
 
 Syarat (breakout 55 hari, RVOL, RSI 14, tembus MA50/MA200) dinilai dari closing, saat menyeberang, satu kali per kejadian. `pipeline/alert.cjs` menyisipkan status 6 closing terakhir semua saham ke `latest.json`; HP dan `site/sw.js` mencocokkannya sendiri dengan `site/alert-hitung.js`, rumus yang sama dengan grafik riwayat pemicu di layar. Hari ex-date, stock split, dan hari tanpa transaksi tidak memicu.
 
+## Money flow
+
+Estimasi dari harga dan volume, bukan broker summary. Rumusnya di `site/arus-hitung.js`, dipakai bersama oleh pipeline dan HP:
+
+- Tekanan harian: letak closing di antara high dan low, dengan closing kemarin (dikurangi dividen saat ex-date) ikut membatasi rentang. Money flow 20 hari adalah rata-ratanya, ditimbang nilai transaksi, dari −1 sampai +1.
+- Fase: akumulasi mulai +0,15, distribusi mulai −0,15. Divergensi: flow minimal 0,10 yang berlawanan dengan return 20 hari.
+- Intensity: nilai transaksi dibagi median 60 hari sebelumnya, tanpa arah. Lilin yang belum selesai tidak ikut.
+
+`pipeline/build.cjs` menyisipkan angkanya ke `latest.json`. `pipeline/arus.cjs` menghitung rekam jejak tiap fase dari harga lima tahun: return 20 hari dibanding rata-rata saham lain di hari yang sama. Hasilnya ditulis di layar apa adanya: akumulasi belum signifikan, dan akumulasi saat harga tidak naik justru di bawah saham lain.
+
 ## Push notification
 
 HP membuat kunci pengirimnya sendiri di Pengaturan, bagian Alert. Kode aktivasinya disimpan pemilik repo sebagai secret GitHub Actions bernama `NOTIF` (perangkat kedua `NOTIF2`). `pipeline/dorong.cjs` mengirim ringkasan pasar setelah sesi I dan setelah penutupan. Isinya hanya data pasar; alert dan portofolio dicocokkan di HP oleh `site/sw.js`. Tanpa secret, langkah ini tidak melakukan apa-apa.

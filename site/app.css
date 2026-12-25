@@ -408,3 +408,12 @@ textarea{width:100%;border:0;background:var(--naung);border-radius:var(--r);padd
 .laci{position:fixed;overflow:hidden;pointer-events:none}.laci>div{position:absolute;inset:0 0 0 auto;display:flex;pointer-events:auto;will-change:transform}.laci button{width:5.25rem;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.1rem;font-size:var(--f-label);font-weight:680;background:var(--ink);color:var(--dasar)}.laci button+button{background:var(--matahari);color:var(--di-matahari)}.laci svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.laci [aria-pressed=true] svg{fill:currentColor}.laci button:active{opacity:.85}.laci button:focus-visible{outline-offset:-4px}.ditahan{background:var(--bidang)!important}
 .gulir{display:inline-block!important;position:relative;clip-path:inset(0 -1px);font-style:normal}.gulir>i{display:block;font-style:normal}.gulir>i+i{position:absolute;inset:0}.pindah>*{background:var(--dasar)}
 .barisbaru{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 .8rem;align-items:center;width:100%;min-height:3.4rem;padding-block:.55rem;text-align:left;border-top:1px solid var(--garis)}h2+.barisbaru{border-top:0;margin-top:.3rem}.barisbaru b{font-weight:660}.barisbaru span{grid-column:1;font-size:var(--f-ket);line-height:1.35;color:var(--redup)}.barisbaru svg{grid-area:1/2/3/3;width:18px;height:18px;fill:none;stroke:var(--redup);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+
+/* Money flow (arus.js) */
+.mf-buka{margin-top:1rem;border-block:1px solid var(--garis)}.mf-buka+.lipatan{margin-top:0}.mf-buka b{font-weight:700}.mf-buka em{font-style:normal;font-weight:680}
+.mf-tunggu{min-height:32rem;margin-top:1rem}.mf-kini b{font-size:1.5rem;line-height:1.25}#mf-isi>.seg{margin-top:.8rem}#mf-d{margin-top:.6rem}
+#mf-g{display:block;width:calc(100% + 2*var(--tepi));margin:.7rem calc(-1*var(--tepi)) 0;height:clamp(19rem,54vh,27rem);cursor:crosshair}
+.mf-skala{flex-wrap:wrap;gap:.2rem 1rem;margin:.5rem 0 .4rem}.mf-skala span{display:inline-flex;align-items:center;gap:.4rem}.mf-skala i{flex:none;width:.7rem;height:.7rem;border-radius:2px;margin:0!important}#mf-rj h2{margin-top:1.3rem}
+.mf-rj thead th{white-space:nowrap}.mf-rj .kini :is(td,th){font-weight:740;background:var(--naung)}
+.mf-lebar{margin-top:.9rem}#mf-p{margin:.7rem calc(-1*var(--tepi)) .5rem;padding-inline:var(--tepi)}#mf-p~.penuh{margin-top:.35rem}
+#jl-cari:not([hidden]){display:flex;flex-wrap:wrap;gap:0 1.1rem}#jl-cari .tautan+.tautan{margin-left:0}
