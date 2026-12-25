@@ -39,8 +39,8 @@ const AH = (() => {
   const tengah = (l) => { const b = [...l].sort((x, y) => x - y), n = b.length; return n ? (n % 2 ? b[n >> 1] : (b[n / 2 - 1] + b[n / 2]) / 2) : null; };
   // Riwayat pemicu dua tahun terakhir. bulan: panjang riwayat yang benar-benar bisa dinilai
   const riwayat = (k, D, lama = 730) => {
-    const N = D.c.length, akhir = D.t[N - 1]; let a = awal(k, D); while (a < N && D.t[a] <= akhir - lama) a++; const i = []; for (let j = a; j < N; j++) if (terpicu(k, D.r, D.v, D.b, j)) i.push(j); const f = (j) => (D.c[j + MAJU] / D.c[j] - 1) * 100, q = i.filter((j) => j + MAJU < N).map(f);
-    const o = { i, n: i.length, a, bulan: a < N ? Math.round((akhir - D.t[a]) / 30.4) : 0, sampel: q.length, med: null, semua: null }; if (q.length >= MIN) { o.med = tengah(q); const s = []; for (let j = a; j + MAJU < N; j++) s.push(f(j)); o.semua = tengah(s); } return o;
+    const N = D.c.length, akhir = D.t[N - 1]; let a = awal(k, D); while (a < N && D.t[a] <= akhir - lama) a++; const i = []; for (let j = a; j < N; j++) if (terpicu(k, D.r, D.v, D.b, j)) i.push(j); const f = (j) => (D.c[j + 1 + MAJU] / D.c[j + 1] - 1) * 100 /* dari closing esoknya: alert baru terbaca sesudah closing */, q = i.filter((j) => j + 1 + MAJU < N).map(f);
+    const o = { i, n: i.length, a, bulan: a < N ? Math.round((akhir - D.t[a]) / 30.4) : 0, sampel: q.length, med: null, semua: null }; if (q.length >= MIN) { o.med = tengah(q); const s = []; for (let j = a; j + 1 + MAJU < N; j++) s.push(f(j)); o.semua = tengah(s); } return o;
   };
 
   /* ---------- status ringkas di latest.json: [RSI x10, RVOL x100, tanda] untuk 6 closing terakhir. Tanggalnya di th per bursa; elemen keempat hanya bila berbeda ---------- */

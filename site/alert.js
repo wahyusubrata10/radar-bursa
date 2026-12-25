@@ -40,9 +40,9 @@ const isiTeknikal = () => `<div class="geser al-templat" role="group" aria-label
   <div class="al-tetap"><p class="al-jml"><b id="al-n">Memuat riwayat</b> <span id="al-lama"></span></p><p class="kecil diam" id="al-ket">&nbsp;</p><canvas id="al-cv" class="kunci" role="img" aria-label="Riwayat pemicu"></canvas><button class="tautan" id="al-ulang" data-act="ulangtek" hidden>Coba lagi</button></div>
   <h2>Syarat</h2><p class="kecil diam">Semua harus terpenuhi di closing yang sama.</p>
   ${barisSyarat('hi', `Breakout ${AH.HIGH} hari`)}${barisSyarat('rv', 'RVOL', geserTek('rv', 'Di atas', 1, 5, .1))}${barisSyarat('rsi', 'RSI 14', `${seg('al-rsi', [['-1', 'Di bawah'], ['1', 'Di atas']], uTek.rsi.v)}${geserTek('rsi', 'Ambang', 10, 90, 1)}`)}${barisSyarat('m50', 'Close menembus MA50', seg('al-m50', [['1', 'Ke atas'], ['-1', 'Ke bawah']], uTek.m50.v))}${barisSyarat('m200', 'Close menembus MA200', seg('al-m200', [['1', 'Ke atas'], ['-1', 'Ke bawah']], uTek.m200.v))}
-  <div class="al-hasil"><h2>Return median 20 hari</h2><dl class="rinci al-med"><dt>Sesudah pemicu<small id="al-smp">&nbsp;</small></dt><dd id="al-med">–</dd><dt>Semua hari<small>Saham dan periode yang sama</small></dt><dd id="al-sem">–</dd></dl></div>
+  <div class="al-hasil"><h2>Return median 20 hari</h2><dl class="rinci al-med"><dt>Sesudah pemicu<small id="al-smp">&nbsp;</small></dt><dd id="al-med">–</dd><dt>Semua hari<small>Saham dan periode yang sama</small></dt><dd id="al-sem">–</dd></dl><p class="keterangan kecil">Dihitung dari closing esoknya. Sampel kecil dan tumpang tindih, selisih bisa kebetulan.</p></div>
   <button class="pil emas lebar" id="at-b" data-act="pasangteknikal">Pasang alert</button><p class="kecil diam" id="al-b-ket" style="margin-top:.6rem" aria-live="polite"></p>
-  <p class="halus">Alert menandai kondisi, bukan sinyal beli. Setelah biaya tidak terbukti unggul.</p>`;
+  <p class="halus">Alert menandai kondisi, bukan sinyal beli. Setelah biaya tidak terbukti unggul. Pemicu di hari ex-date atau stock split dilewati.</p>`;
 function isiJenis() {
   const s = BY[IS], e = $('#al-isi', SB); if (!s || !e) return; gTek?.buang(); gTek = null; $('#al-daftar').innerHTML = daftarAL();
   if (jenisAL === 'harga') { e.innerHTML = formHarga(s); return kataIngat(); }
@@ -70,7 +70,7 @@ function hitungTek(langsung) {
     if (!sah) { tulisTek($('#al-n'), 'Nyalakan minimal satu syarat'); tulisTek($('#al-lama'), ''); tulisTek($('#al-ket'), ' '); }
     else if (!h.bulan) { tulisTek($('#al-n'), 'Riwayat belum cukup'); tulisTek($('#al-lama'), ''); tulisTek($('#al-ket'), 'Saham ini belum lama listing. Alert tetap bisa dipasang.'); }
     else { tulisTek($('#al-n'), `Terpicu ${n}x`); tulisTek($('#al-lama'), `dalam ${tahunTek(h.bulan)}`); ketTek(); }
-    tulisTek($('#al-med'), h && h.med != null ? pct(h.med) : '–'); $('#al-med').className = h && h.med != null ? kls(h.med) : 'diam'; tulisTek($('#al-sem'), h && h.med != null ? pct(h.semua) : '–'); $('#al-sem').className = h && h.med != null ? kls(h.semua) : 'diam'; tulisTek($('#al-smp'), h && h.med != null ? `${h.sampel} sampel, tanpa dividen dan biaya` : `Sampel ${h ? h.sampel : 0}, minimal ${AH.MIN}`);
+    tulisTek($('#al-med'), h && h.med != null ? pct(h.med) : '–'); $('#al-med').className = h && h.med != null ? '' : 'diam'; tulisTek($('#al-sem'), h && h.med != null ? pct(h.semua) : '–'); $('#al-sem').className = h && h.med != null ? '' : 'diam'; tulisTek($('#al-smp'), h && h.med != null ? `${h.sampel} sampel, tanpa dividen dan biaya` : `Sampel ${h ? h.sampel : 0}, minimal ${AH.MIN}`);
     $('#al-cv').setAttribute('aria-label', h ? `Riwayat pemicu ${IS}: ${n} kali dalam ${tahunTek(h.bulan)}.` : 'Riwayat pemicu'); gTek?.isi(D, k, h, langsung);
   }
   r.setAttribute('aria-valuetext', `RSI ${uTek.rsi.v < 0 ? 'di bawah' : 'di atas'} ${th}${h ? `, terpicu ${n} kali` : ''}`); v.setAttribute('aria-valuetext', `RVOL di atas ${F1.format(uTek.rv.x)} kali${h ? `, terpicu ${n} kali` : ''}`);
