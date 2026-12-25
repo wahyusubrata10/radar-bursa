@@ -25,6 +25,11 @@ Di repo ini buka Settings, Pages, lalu pada Source pilih "GitHub Actions". Setel
 
 Setiap perubahan di `main` membuat tanda versi baru. Aplikasi yang sudah terpasang mencarinya saat dibuka, saat kembali dibuka, dan tiap 10 menit, lalu memasangnya sendiri. Kalau sedang dipakai, muncul tawaran "Versi baru siap". Catatan di HP tidak tersentuh.
 
+## Dividen
+
+- Estimasi 12 bulan ke depan mengulang ex-date 12 bulan terakhir, setelah pajak 10%. Dividen tahun lalu yang ex-date-nya maju tahun ini tidak dihitung dua kali.
+- Analisis ex-date butuh minimal empat ex-date. Membeli di cum-date demi dividen secara historis kalah dari saham lain, dan itu ditulis di layarnya.
+
 ## Alert teknikal
 
 Syarat (breakout 55 hari, RVOL, RSI 14, tembus MA50/MA200) dinilai dari closing, saat menyeberang, satu kali per kejadian. `pipeline/alert.cjs` menyisipkan status 6 closing terakhir semua saham ke `latest.json`; HP dan `site/sw.js` mencocokkannya sendiri dengan `site/alert-hitung.js`, rumus yang sama dengan grafik riwayat pemicu di layar. Hari ex-date, stock split, dan hari tanpa transaksi tidak memicu.
