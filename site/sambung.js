@@ -65,7 +65,8 @@ const SAMBUNG = (() => {
     return { ...o, kode: A.kode, ikut, sembunyi, garis, D: Math.max(240, a.top - t.top - g), p: new Pegas(0) };
   }
   const taruh = (x) => { J.p.x0 = J.p.ke = x; J.p.v0 = 0; J.p.jalan = false; for (const [e, f] of J.ikut) Object.assign(e.style, f(x)); };
-  const main = (ke, v) => { const j = J, x = j.p.kini()[0]; if (hemat.matches || Math.abs(x - ke) < .5) return selesai(); j.p.batal?.(); j.p.menuju(ke, { v: v ?? j.p.kini()[1], resp: ke ? TUTUP : BUKA }); j.sampai = performance.now() + j.p.lama() * 1000; putar(j.p, j.ikut, selesai); };
+  // Sudah di tujuan (jari menariknya sampai ujung): tetap selesai sesudah pemanggilnya, karena closeSheet baru menurunkan isOpen setelah ini
+  const main = (ke, v) => { const j = J, x = j.p.kini()[0]; if (hemat.matches || Math.abs(x - ke) < .5) return queueMicrotask(selesai); j.p.batal?.(); j.p.menuju(ke, { v: v ?? j.p.kini()[1], resp: ke ? TUTUP : BUKA }); j.sampai = performance.now() + j.p.lama() * 1000; putar(j.p, j.ikut, selesai); };
   // Melepas semua yang ditempelkan gerak. Mengembalikan posisi terakhir supaya gerak berikutnya bisa meneruskan
   function henti() {
     if (!J) return null; const j = J; J = null; j.p.batal?.(); for (const t of ['touchstart', 'touchmove', 'touchend', 'touchcancel']) removeEventListener(t, jari[t], true); const x = j.p.kini()[0];
