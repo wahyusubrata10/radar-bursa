@@ -71,9 +71,11 @@ function barisPosisi(s) {
   if (x) { const g = hasilPos(x), a = advice(x)[0]; l.push(t(`Simulasi ${sebutan(x, s)}`, g, (g / x.cost) * 100, `data-pos="${s.s}"`, r && a ? { sell: 'Exit', win: 'Take profit', macet: 'Tidak diperdagangkan' }[a] : '', a)); }
   return l.length ? `<div class="miliks n${l.length}">${l.join('')}</div>` : '';
 }
+// Target trading plan untuk saham yang dipegang: hanya bila masih di atas harga sekarang dan harga rata-rata
+const targetMilik = (s, avg) => (rencana(s) && s.v !== 'hindari' && s.plan.t1 > s.p && s.plan.t1 > avg ? s.plan.t1 : 0);
 // Isi lajur: posisi riil, lalu posisi simulasi, lalu plan, lalu support dan resistance. Di tab Plan selalu plan-nya, karena di sana entry baru dihitung
 function susunLajur(s) {
-  const p = rencana(s), ada = p && s.v !== 'hindari', r = posisiRiil(s.s), x = r ? null : simulasi(s), bisa = ada && bertugas(s.s) !== 'sell', t1 = (avg) => (ada && s.plan.t1 > s.p && s.plan.t1 > avg ? s.plan.t1 : 0);
+  const p = rencana(s), ada = p && s.v !== 'hindari', r = posisiRiil(s.s), x = r ? null : simulasi(s), bisa = ada && bertugas(s.s) !== 'sell', t1 = (avg) => targetMilik(s, avg);
   if ((r || x) && !(bisa && SB.dataset.bag === 'rencana') && !dicoba) {
     const avg = r ? r.modal / r.q : x.cost / x.q / idr(s, 1), cut = r ? (r.sl ? r.sl.h / 100 : 0) : x.plan ? x.plan.cut : 0, kena = cut > 0 && s.p < cut, t = kena ? 0 : r ? t1(avg) : x.plan && x.plan.t1 > avg && x.plan.t1 > s.p ? x.plan.t1 : 0, un = (h) => (r ? ASLI.hasilDi(r, Math.round(h * 100)) : jualSim(x, s, h)), nC = cut ? un(cut) : 0;
     return { j: 'posisi', avg: s.mk === 'us' ? Math.round(avg * 100) / 100 : Math.round(avg), cut, t1: t, kena, nC, uC: cut ? singkat(nC) : '', uT: t ? singkat(un(t)) : '', kaki: t || (cut && !kena) ? ['seluruh posisi, net', 'net'] : [] };
