@@ -1,0 +1,30 @@
+/* Lembar posisi riil: hitungan tanpa layar. Rumus uangnya tetap milik asli-hitung.js; di sini hanya persen, urutan, dan pembanding IHSG. */
+const POSISI = (() => {
+  const A = typeof ASLI === 'object' ? ASLI : require('./asli-hitung.js');
+  // o: hasil ASLI.hitung untuk satu saham. sen: harga jual. Hasil terhadap modal posisi yang masih terbuka, setelah fee
+  const hasil = (o, sen) => { if (!o || !(o.q > 0) || !(o.modal > 0) || !(sen > 0)) return null; const u = A.hasilDi(o, sen); return { u, pct: (u / o.modal) * 100 }; };
+  // Berapa persen harga p (rupiah) masih boleh turun sampai stop loss (sen). Negatif: sudah lewat
+  const jarak = (sen, p) => (sen > 0 && p > 0 ? (1 - sen / 100 / p) * 100 : null);
+
+  /* Terdekat ke stop loss lebih dulu, yang sudah lewat paling atas. Sesudahnya yang tanpa stop loss, lalu yang harganya tidak bisa dipakai.
+     Di dalam kelompok yang sama urutan semula (nilai terbesar) dipertahankan. saham: { KODE: butir latest } */
+  function urutan(l, saham) {
+    const k = (x) => { const b = saham[x.s]; if (!b || b.old || !(b.p > 0)) return [2, 0]; return x.sl ? [0, jarak(x.sl.h, b.p)] : [1, 0]; };
+    return l.map((x, i) => [x, k(x), i]).sort(([, a, i], [, b, j]) => a[0] - b[0] || a[1] - b[1] || i - j).map((x) => x[0]);
+  }
+
+  /* Return saham dan IHSG sejak posisi yang sekarang dibuka. IHSG dibeli dan dijual di tanggal, nominal, dan bagian yang sama (ASLI.hitung), jadi pembelian bertahap ikut benar.
+     Dividen tidak ikut di kedua sisi, karena IHSG yang tersedia hanya indeks harga. null: tidak sebanding, jadi tidak ditampilkan */
+  function sejakBeli(j, B, s) {
+    const R = B.riwayat, b = B.saham[s]; if (!R || !(B.ihsg > 0) || !b || b.old || !(b.p > 0) || (b.day && b.day !== B.hari)) return null; // harga saham dan IHSG harus dari hari yang sama
+    const semua = j.tx.filter((t) => t.s === s); if (!semua.length) return null;
+    const ukur = (tx) => A.hitung({ v: 1, banding: 'ihsg', tx }, B).l[0], awal = ukur(semua); if (!awal.q || awal.salah || !(awal.buka < B.hari)) return null;
+    const tx = semua.filter((t) => t.t >= awal.buka), x = tx.length === semua.length ? awal : ukur(tx); // putaran yang sudah ditutup tidak ikut
+    if (x.salah || x.kembar == null || x.q !== awal.q || x.buka !== awal.buka) return null;
+    if (tx.some((t) => t.t > R.sampai && t.t < B.hari)) return null; // IHSG tanggal itu belum ada di riwayat
+    if (((R.d[s] && R.d[s].r) || []).some(([d]) => d > x.buka && d <= B.hari)) return null; // rights issue: nilai haknya tidak diketahui
+    return { t: x.buka, saham: ((x.untung - x.dividen) / x.beli) * 100, ihsg: ((x.kembar - x.beli) / x.beli) * 100, tahap: tx.length > 1, dividen: x.dividen > 0 };
+  }
+  return { hasil, jarak, urutan, sejakBeli };
+})();
+if (typeof module === 'object') module.exports = POSISI;
