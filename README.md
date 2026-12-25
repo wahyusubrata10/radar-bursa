@@ -74,7 +74,7 @@ HP membuat kunci pengirimnya sendiri di Pengaturan, bagian Alert. Kode aktivasin
 ## Batasan
 
 - Harga bisa terlambat sekitar 10 menit, dan jadwal GitHub kadang mundur.
-- Jadwal bawaan GitHub tidak bisa diandalkan, jadi `jaga.yml` (`pipeline/jadwal.cjs`) berantai selama jam bursa dan memicu `update.yml` tiap 25 menit, plus satu kali sesudah closing BEI dan AS. Tiap giliran paling lama 11 menit di runner kecil; di luar jam bursa langsung selesai. Kalau data tetap telat satu jam sesi atau lebih, aplikasi menulis "Telat" di kepala dan di kartu stop loss.
+- Jadwal bawaan GitHub tidak bisa diandalkan, jadi `jaga.yml` (`pipeline/jadwal.cjs`) berantai di hari bursa (05.00 WIB sampai data penutupan masuk) dan memicu `update.yml` tiap 25 menit, plus satu kali sesudah closing BEI dan AS. Tiap giliran paling lama 11 menit di runner kecil; di luar jam itu langsung selesai. Kalau data tetap telat satu jam sesi atau lebih, aplikasi menulis "Telat" di kepala dan di kartu stop loss.
 - Yahoo Finance tidak punya layanan resmi untuk pemakaian seperti ini, jadi sumbernya bisa berubah sewaktu-waktu. Kalau gagal, data lama tetap tampil beserta tanggalnya.
 - Saham yang sudah hilang dari bursa tidak ada di data, jadi hasil uji masa lalu sedikit terlalu bagus.
 - Kalender libur bursa ditulis di `site/app.js` (`LIBUR`), dan jadwal The Fed di `site/cek-hitung.js` (`FED`), sampai akhir 2027. Perbarui tiap akhir tahun.

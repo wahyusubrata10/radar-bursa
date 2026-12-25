@@ -1,12 +1,13 @@
 name: Penjaga jadwal
 
-# Jadwal GitHub bisa telat atau dilewati. Alur ini berantai selama jam bursa (08.00-16.45 WIB) dan memicu pembaruan data tiap 25 menit.
+# Jadwal GitHub bisa telat atau dilewati. Alur ini berantai di hari bursa (05.00 WIB sampai data penutupan masuk) dan memicu pembaruan data tiap 25 menit.
 # Banyak jam mulai supaya rantainya hampir pasti hidup sebelum bursa buka. Yang jatuh di luar jam jaga selesai dalam hitungan detik.
 on:
   workflow_dispatch:
   schedule:
-    - cron: '7,27,47 22,23 * * 0-5'
-    - cron: '3,13,23,33,43,53 0-9 * * 1-5'
+    - cron: '3/5 21-23 * * 0-5'
+    - cron: '3/5 0-3 * * 1-5'
+    - cron: '8,23,38,53 4-10 * * 1-5'
 
 permissions:
   contents: read
