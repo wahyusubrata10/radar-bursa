@@ -60,7 +60,7 @@ const KALKULATOR = (() => {
   /* ---------- isian dari halaman saham ---------- */
   // Aturannya di KALKU.isiDari. Posisi yang riwayatnya belum termuat tidak dianggap habis
   function isiDari(s, kosong) { const p = rencana(s), x = posisiRiil(s.s), dulu = JSON.stringify(S); S = KALKU.isiDari(S, { s: s.s, p: s.p, d: s.day, cut: p && s.v !== 'hindari' ? p.cut : 0, khusus: !!(s.jg && s.jg.l), pos: x ? { q: x.q, modal: x.modal } : asliAda() && kurangRiwayat() ? undefined : null }, kosong); if (JSON.stringify(S) !== dulu) simpan(); }
-  const pintu = (s) => (s && s.mk !== 'id' ? null : ['Kalkulator', 'ARA/ARB, average, P/L net, dan position size.', `data-act="kalku"${s ? ` data-k="${s.s}"` : ''}`]);
+  const pintu = (s) => (s && s.mk !== 'id' ? null : ['Kalkulator', 'ARA/ARB, average, P/L net, dan lot.', `data-act="kalku"${s ? ` data-k="${s.s}"` : ''}`]);
 
   /* ---------- peristiwa ---------- */
   document.addEventListener('input', (e) => {
