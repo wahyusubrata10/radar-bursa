@@ -64,9 +64,9 @@ function gambarPutus(coba) { const e = $('.putus', SB); if (!e || !cur) return; 
 const PANAH = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg>';
 // Riil dan simulasi berdampingan dalam satu baris; satu saja memakai seluruh lebar
 function barisPosisi(s) {
-  const l = [], r = posisiRiil(s.s), x = posisi(s.s), t = (j, u, p, at, ket) => `<button class="milik" ${at}><b>${j}</b><span class="${u < 0 ? 'turun' : u > 0 ? 'naik' : ''}">${ket || `${u > 0 ? '+' : ''}${rp(u)} <i>(${pct(p)})</i>`}${PANAH}</span></button>`;
-  if (r) { const [k, p] = statusRiil(r); l.push(t(`Riil ${lotKata(r.q)}`, r.untung, (r.untung / (r.beli || 1)) * 100, `data-act="aslipos" data-kode="${s.s}"`, k === 'lain' ? p : '')); }
-  if (x) { const g = hasilPos(x), a = advice(x)[0]; l.push(t(`Simulasi ${sebutan(x, s)}`, g, (g / x.cost) * 100, `data-pos="${s.s}"`, r && a ? { sell: 'Exit', win: 'Take profit', macet: 'Tidak diperdagangkan' }[a] : '')); }
+  const l = [], r = posisiRiil(s.s), x = posisi(s.s), t = (j, u, p, at, ket, k = '') => `<button class="milik ${k}" ${at}><b>${j}</b><span class="${u < 0 ? 'turun' : u > 0 ? 'naik' : ''}">${ket || `${u > 0 ? '+' : ''}${rp(u)} <i>(${pct(p)})</i>`}${PANAH}</span></button>`;
+  if (r) { const [k, p] = statusRiil(r); l.push(t(`Riil ${lotKata(r.q)}`, r.untung, (r.untung / (r.beli || 1)) * 100, `data-act="aslipos" data-kode="${s.s}"`, k === 'lain' ? p : '', k === 'sell' ? k : '')); }
+  if (x) { const g = hasilPos(x), a = advice(x)[0]; l.push(t(`Simulasi ${sebutan(x, s)}`, g, (g / x.cost) * 100, `data-pos="${s.s}"`, r && a ? { sell: 'Exit', win: 'Take profit', macet: 'Tidak diperdagangkan' }[a] : '', a)); }
   return l.length ? `<div class="miliks n${l.length}">${l.join('')}</div>` : '';
 }
 // Isi lajur: posisi riil, lalu posisi simulasi, lalu plan, lalu support dan resistance. Di tab Plan selalu plan-nya, karena di sana entry baru dihitung
