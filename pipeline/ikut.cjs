@@ -5,7 +5,7 @@ const BB = 'AADI ADRO PTBA ITMG BUMI INDY BSSR HRUM GEMS BYAN DOID UNTR ADMR DEW
 // id di latest.json -> [simbol Yahoo, saham penjual (+), saham pemakai (-)]
 const PASANG = { MTFF: ['MTF=F', BB, 'INTP SMGR'], GCF: ['GC=F', AU, ''], SIF: ['SI=F', 'ANTM MDKA BRMS', ''], HGF: ['HG=F', 'AMMN MDKA ANTM INCO', ''], BZF: ['BZ=F', 'MEDC ENRG ELSA AKRA PGAS', 'GIAA TPIA BRPT'], ZLF: ['ZL=F', SAWIT, 'UNVR ICBP'], IDRX: ['IDR=X', 'ITMG AADI ADRO INCO INKP TKIM', 'KLBF ERAA MAPI ICBP INDF CTRA BSDE BBRI BBCA BMRI'] };
 exports.PASANG = PASANG;
-const ok = Number.isFinite, HARI = 86400, r1 = (x) => Math.round(x * 10) / 10;
+const { berhenti } = require('./jaga.cjs'), ok = Number.isFinite, HARI = 86400, r1 = (x) => Math.round(x * 10) / 10;
 // Minggu ke berapa (Senin-Minggu) menurut jam setempat; geser: detik dari UTC
 const minggu = (t, geser) => Math.floor(((t + geser) / HARI + 3) / 7);
 // Harga terakhir tiap minggu. Untuk barang luar negeri, Jumat dibuang: pasarnya tutup sesudah BEI, jadi belum bisa memengaruhi minggu itu.
@@ -18,7 +18,7 @@ const wajar = (v) => Math.abs(v) < .45;
 exports.hitung = (h, ambang) => {
   const ix = gerak(akhir(h['^JKSE'])), hasil = {}; let uji = 0;
   for (const [id, [sym, plus, minus]] of Object.entries(PASANG)) {
-    if (!h[sym]) continue; const k = gerak(akhir(h[sym], true)), l = [];
+    if (!h[sym] || berhenti(h[sym].t, h[sym].c, 1000 * h['^JKSE'].t.at(-1), 30)) continue; const k = gerak(akhir(h[sym], true)), l = [];
     for (const [daftar, arah] of [[plus, 1], [minus, -1]]) for (const s of daftar.split(' ').filter(Boolean)) {
       const d = h[s + '.JK']; if (!d) continue; const g = gerak(akhir(d)), w = [...g.keys()].filter((v) => k.has(v) && ix.has(v) && wajar(g.get(v)) && wajar(k.get(v))).sort((a, b) => a - b);
       if (w.length < 80) { l.push({ s, arah, n: w.length }); continue; } // baru melantai: riwayatnya belum cukup

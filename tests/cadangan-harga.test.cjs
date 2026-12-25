@@ -65,3 +65,7 @@ test('sekring: Yahoo yang mati cepat ditinggal, dan langkah berikutnya hanya men
   eq.equal(jalan(10, buruk), '20 10 true'); eq.ok(fs.existsSync(t)); eq.equal(jalan(10, buruk), '5 10 true'); eq.equal(jalan(3, baik), '4 0 false'); eq.ok(!fs.existsSync(t));
   fs.writeFileSync(t, String(Date.now() - 36e5)); eq.equal(jalan(2, "return new Response('',{status:404})"), '3 2 false');
 });
+test('seri yang berhenti diisi sumbernya tidak dianggap harga terakhir', () => {
+  const { berhenti } = require('../pipeline/jaga.cjs'), k = wib('2026-12-25T11:00:00'), t = [400, 300, 3, 2, 1].map((h) => k / 1000 - h * 86400);
+  eq.equal(berhenti(t, [100, 96, null, null, null], k), true); eq.equal(berhenti(t, [100, 96, 97, null, null], k), false); eq.equal(berhenti(t, [null, null, null, null, null], k), true); eq.equal(berhenti([], [], k), true);
+});
