@@ -5,7 +5,7 @@ const LP = Object.assign({ rencana: true, lantai: true, lilin: true, m20: true, 
 const juta1 = (x) => `Rp${x >= 1 ? F2.format(x) + ' juta' : F0.format(Math.round(x * 1000)) + ' ribu'}`, tglT = (t, o = { day: 'numeric', month: 'short', year: '2-digit' }) => new Date(t * 864e5).toLocaleDateString('id-ID', { ...o, timeZone: 'UTC' });
 
 /* ---------- grafik besar ---------- */
-const tulisOHLC = (i, kej) => { const e = $('#ohlc'); if (!e || !G || !G.S.d) return; const d = G.S.d, k = i < 0 ? d.c.length - 1 : i; e.innerHTML = kej && kej.length ? `<b>${esc(kej[0])}</b>` : [['Open', d.o], ['High', d.h], ['Low', d.l]].map(([n, a]) => `${n} <b>${num(a[k] / d.q)}</b>`).join(''); };
+const tulisOHLC = (i, kej) => { const e = $('#ohlc'); if (!e || !G || !G.S.d || G.S.kosong) return; const d = G.S.d, k = i < 0 ? d.c.length - 1 : i; e.innerHTML = kej && kej.length ? `<b>${esc(kej[0])}</b>` : [['Open', d.o], ['High', d.h], ['Low', d.l]].map(([n, a]) => `${n} <b>${num(a[k] / d.q)}</b>`).join(''); };
 const tandaRentang = (n, semua) => { const N = hist ? hist.c.length : 510, p = panjang && panjang.s === cur?.s, r = semua ? (p ? 1260 : [22, 66, 250, 510].find((x) => x >= N - 1) || 510) : [22, 66, 250, 510].find((x) => Math.abs(n + 1 - x) <= (G && G.S.tf === 'M' ? 22 : G && G.S.tf === 'W' ? 6 : 2)); setSeg($('[data-seg=rg]'), r); };
 let panjang = null;
 // Riwayat lima tahun disambung di depan riwayat dua tahun, yang lebih segar
@@ -79,8 +79,9 @@ function gambarUji() {
 /* ---------- bagian halaman saham: isinya sungguh berganti, jadi halamannya pendek ---------- */
 function pilihBagian(k, diam) {
   const b = $$('.loncat [data-loncat]', SB), l = b.map((x) => x.dataset.loncat), dari = l.indexOf(SB.dataset.bag), ke = l.indexOf(k); if (ke < 0) return; SB.dataset.bag = k; if (cur) { BAG[cur.s] = k; BAG._ = { k, at: Date.now() }; }
-  b.forEach((x, i) => { x.setAttribute('aria-selected', i === ke); x.tabIndex = i === ke ? 0 : -1; }); for (const e of SB.children) if (e.dataset.p) { e.hidden = e.dataset.p !== k; if (!diam && !e.hidden && !hemat.matches && !e.matches('.gr')) { e.classList.remove('masuk'); void e.offsetWidth; e.style.setProperty('--arah', ke < dari ? -1 : 1); e.classList.add('masuk'); } }
-  if (!diam) { const n = $('.loncat', SB), y = n.previousElementSibling.offsetTop + n.previousElementSibling.offsetHeight + parseFloat(getComputedStyle(n).marginTop) - 44; if (SB.scrollTop > y) SB.scrollTop = y; } if (k === 'rencana') uang(); if (k === 'usaha') BAND.buka(); if (k === 'grafik') { gagangPos(); G?.minta(); } gambarAksi();
+  b.forEach((x, i) => { x.setAttribute('aria-selected', i === ke); x.tabIndex = i === ke ? 0 : -1; }); for (const e of SB.children) if (e.dataset.p) { e.hidden = e.dataset.p !== k; if (!diam && !e.hidden && !hemat.matches) { e.classList.remove('masuk'); void e.offsetWidth; e.style.setProperty('--arah', ke < dari ? -1 : 1); e.classList.add('masuk'); } }
+  if (!diam) { const n = $('.loncat', SB), y = n.previousElementSibling.offsetTop + n.previousElementSibling.offsetHeight + parseFloat(getComputedStyle(n).marginTop) - 44; SB.scrollTo({ top: k === 'grafik' ? 0 : y, behavior: hemat.matches ? 'auto' : 'smooth' }); } // grafik tetap di atas; bagian lain naik sampai barisnya menempel
+  if (k === 'rencana') uang(); if (k === 'usaha') BAND.buka(); isiLajur(); gagangPos(); gambarAksi();
 }
 SB.addEventListener('keydown', (e) => { if (e.target.getAttribute('role') !== 'tab' || !/^Arrow(Left|Right)$/.test(e.key)) return; const b = $$('.loncat [data-loncat]', SB), i = (b.indexOf(e.target) + (e.key === 'ArrowRight' ? 1 : -1) + b.length) % b.length; pilihBagian(b[i].dataset.loncat); b[i].focus(); });
 

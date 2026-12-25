@@ -54,7 +54,6 @@ function statusRiil(x) {
   return ['sell', final(b) ? `Closing ${num(b.p)}, stop loss ${num(h)}. Exit lewat aplikasi sekuritas.` : `Last ${num(b.p)}, stop loss ${num(h)}. Tunggu closing, exit jika tetap di bawah.`];
 }
 const posisiRiil = (s) => (asliAda() && !kurangRiwayat() && AS.tx.some((t) => t.s === s) ? ASLI.hitung(AS, bahan()).l.find((x) => x.s === s && x.q > 0) || null : null);
-const punyaRiil = (s) => { const x = posisiRiil(s.s); if (!x) return ''; const [k, p] = statusRiil(x); return `<button class="milik ${k === 'sell' ? k : ''}" data-act="aslipos" data-kode="${s.s}"><b>Posisi riil ${lotKata(x.q)}, ${x.untung < 0 ? 'rugi' : 'untung'} ${rp(Math.abs(x.untung))}.</b>${p ? ` ${p.replace(/\.?$/, '.')}` : ''}</button>`; };
 function posAsli(s) {
   bacaAsli(); const { l } = ASLI.hitung(AS, bahan()), x = l.find((z) => z.s === s); if (!x) { openSheet.mundur = openSheet.kiri = false; return closeSheet(); } const b = BY[s], tx = AS.tx.filter((t) => t.s === s).sort((a, c) => (a.t < c.t ? 1 : a.t > c.t ? -1 : 0)), n = AS.banding && NAMA_BANDING[AS.banding], terbit = ((RW && RW.d[s] && RW.d[s].r) || []).map((z) => z[0]).filter((d) => tx.length && d > tx.at(-1).t && x.q).at(-1);
   openSheet(`<h2>${esc(s)}</h2><p class="keterangan">${esc(b ? b.n : '')}${x.q ? `. ${lotKata(x.q)}${b ? `, harga ${b.old ? 'terakhir' : 'sekarang'} ${rp(b.p)}` : ''}` : '. Posisi ditutup'}</p>
