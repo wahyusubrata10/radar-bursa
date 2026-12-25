@@ -42,16 +42,24 @@ test('pilihan stop loss: dari harga order bila di bawah harga sekarang, yang ter
   eq.deepEqual(l(7000), l(6000), 'order di atas harga sekarang'); eq.deepEqual(l(0), l(6000), 'pembelian yang sudah lewat'); eq.deepEqual(l(6000, { pasang: 5400, plan: 5550 }), [['Terpasang', 5400, true], ['−15%', 5100, false], ['Trading plan', 5550, false]]);
   eq.deepEqual(C.stop(S.AAPL, 200).map((y) => y.h), [180, 170]);
 });
-test('korelasi: hanya bursa dan hari yang sama, data lengkap, dan harga yang bergerak', () => {
-  const naik = Array.from({ length: 22 }, (_, i) => 100 + (i % 3) * 2 + i), s = (sp, o = {}) => ({ mk: 'id', day: HARI, sp, ...o }), a = s(naik); dekat(C.korelasi(a, s(naik.map((v) => v * 7))).r, 1); eq.equal(C.korelasi(a, s(naik)).n, 21);
-  const balik = [100]; for (let i = 1; i < 22; i++) balik.push(balik[i - 1] * (2 - naik[i] / naik[i - 1])); dekat(C.korelasi(a, s(balik)).r, -1);
-  for (const b of [s(naik, { mk: 'us' }), s(naik, { day: '2026-12-22' }), s(naik, { old: true }), s(naik.slice(0, 10)), s(naik.map(() => 50)), s(naik.map((v, i) => (i === 4 ? null : v))), undefined]) eq.equal(C.korelasi(a, b), null);
+test('harga beli di bawah stop loss: hanya untuk pembelian yang direncanakan atau di hari data, bukan tanggal lampau', () => {
+  const d = (h, t, s = 5500) => C.dibawah(B(), { s: 'BBCA', q: 100, h: h * 100, ...(t ? { t } : {}) }, s); eq.equal(d(5400), true); eq.equal(d(5400, HARI), true); eq.equal(d(5400, '2026-12-24'), true); eq.equal(d(5400, '2026-12-22'), false); eq.equal(d(5400, '2024-03-01'), false);
+  eq.equal(d(5500), false, 'tepat di stop loss'); eq.equal(d(5600), false); eq.equal(d(7000, '', 6500), true, 'harga sekarang 6.000 sudah di bawahnya'); eq.equal(d(7000, '2024-03-01', 6500), false); eq.equal(d(0), false); eq.equal(d(5400, '', 0), false);
 });
-test('korelasi tertinggi: saham itu sendiri tidak ikut, yang lemah ditandai, yang tidak bisa dibandingkan disebut', () => {
-  const g = (f) => Array.from({ length: 22 }, (_, i) => 1000 + f(i)), saham = { X: { mk: 'id', day: HARI, sp: g((i) => (i % 2) * 40) }, Y: { mk: 'id', day: HARI, sp: g((i) => (i % 2) * 40 + (i % 5)) }, Z: { mk: 'id', day: HARI, sp: g((i) => (i % 7) * 20) }, U: { mk: 'us', day: HARI, sp: g((i) => i) } }, b = { saham };
-  const k = C.tertinggi(b, 'X', ['Z', 'X', 'Y', 'U', 'Q']); eq.equal(k.s, 'Y'); eq.ok(k.r > .95 && k.nyata); eq.deepEqual(k.tanpa, ['U', 'Q']); eq.equal(C.tertinggi(b, 'X', ['Z']).nyata, false); eq.equal(C.tertinggi(b, 'X', ['X']), null); eq.equal(C.tertinggi(b, 'X', []), null); eq.equal(C.tertinggi(b, 'X', ['U']).s, null);
+const KOR = { v: 1, at: 1, id: { w: 250, h: HARI, k: ['BBCA', 'BBRI', 'TLKM', 'UNVR'], r: [73, 20, -5, 11, 40, null] }, us: { w: 250, h: HARI, k: ['AAPL', 'MSFT'], r: [55] } };
+test('korelasi: segitiga atas terbaca benar dari dua arah, beda bursa atau data kurang tidak ada', () => {
+  const r = (a, b) => { const x = C.korelasi(KOR, a, b); return x && x.r; }; eq.deepEqual([r('BBCA', 'BBRI'), r('BBCA', 'TLKM'), r('BBCA', 'UNVR'), r('BBRI', 'TLKM'), r('BBRI', 'UNVR'), r('TLKM', 'UNVR')], [.73, .2, -.05, .11, .4, null]);
+  eq.equal(r('UNVR', 'BBRI'), .4); eq.equal(r('MSFT', 'AAPL'), .55); eq.equal(r('BBCA', 'AAPL'), null); eq.equal(r('BBCA', 'GOTO'), null); eq.equal(r('BBCA', 'BBCA'), null);
 });
-test('termuat di halaman dan di simpanan offline, tersambung ke formulir dan halaman saham, tanpa permintaan berkas dan tanpa label aman', () => {
+test('korelasi tertinggi: saham itu sendiri tidak ikut, yang lemah ditandai, yang tidak bisa dibandingkan disebut, berkas tidak ada berarti tidak tampil', () => {
+  eq.deepEqual(C.tertinggi(KOR, 'BBCA', ['TLKM', 'BBCA', 'BBRI', 'AAPL', 'GOTO']), { s: 'BBRI', r: .73, w: 250, nyata: true, tanpa: ['AAPL', 'GOTO'] }); eq.equal(C.tertinggi(KOR, 'BBRI', ['TLKM']).nyata, false, '0,11 di bawah 2/akar(250)');
+  eq.equal(C.tertinggi(KOR, 'BBCA', ['BBCA']), null); eq.equal(C.tertinggi(KOR, 'BBCA', []), null); eq.equal(C.tertinggi(KOR, 'BBCA', ['AAPL']).s, null); eq.equal(C.tertinggi(null, 'BBCA', ['BBRI']), null);
+});
+test('kor.json yang rusak atau disisipi ditolak sebelum masuk layar', () => {
+  eq.ok(C.korUtuh(KOR)); const u = (f) => { const j = structuredClone(KOR); f(j); return C.korUtuh(j); };
+  for (const f of [(j) => { j.v = 2; }, (j) => { delete j.id; }, (j) => { j.id.w = '250<b>'; }, (j) => { j.id.r[0] = '<img>'; }, (j) => { j.id.r[0] = 101; }, (j) => { j.id.r[0] = .5; }, (j) => { j.id.r.pop(); }, (j) => { j.id.k[0] = '<b>'; }, (j) => { j.id.k[1] = 'BBCA'; }, (j) => { j.id.h = 'kemarin'; }, (j) => { j.us = null; }]) eq.equal(u(f), false, String(f)); eq.equal(C.korUtuh(null), false);
+});
+test('termuat di halaman dan di simpanan offline, tersambung ke formulir dan halaman saham, tanpa permintaan berkas per saham dan tanpa label aman', () => {
   const b = (f) => fs.readFileSync(path.join(__dirname, '../site', f), 'utf8'), h = b('index.html'); for (const f of ['cekbeli-hitung.js', 'cekbeli.js']) { eq.ok(h.includes(`src="${f}"`)); eq.ok(b('sw.js').includes(`'${f}'`)); eq.ok(!/fetch\(|loadHist|localStorage|store\.set/.test(b(f)), f); eq.ok(!/\baman\b/i.test(b(f)), f); }
   eq.ok(h.indexOf('asli-hitung.js') < h.indexOf('cekbeli-hitung.js') && h.indexOf('asli.js') < h.indexOf('cekbeli.js')); eq.ok(b('asli.js').includes('id="cb-f"') && b('asli.js').includes('CEKBELI.formulir()')); eq.ok(b('app.js').includes('CEKBELI.tombol(s)'));
 });

@@ -54,6 +54,10 @@ jobs:
       - run: node pipeline/putar.cjs
         continue-on-error: true
         timeout-minutes: 2
+      # Korelasi antar saham untuk Cek sebelum beli, dari simpanan harga di atas. Kalau gagal, berkas lama dipakai
+      - run: node pipeline/korelasi.cjs
+        continue-on-error: true
+        timeout-minutes: 1
       # Rekam jejak money flow per fase, dari simpanan harga di atas. Kalau gagal, hasil sebelumnya dipakai
       - run: node pipeline/arus.cjs
         continue-on-error: true
