@@ -13,7 +13,7 @@ const AH = (() => {
   const syarat = (k) => { if (!k || typeof k !== 'object' || Array.isArray(k)) return null; const o = {}; for (const x of Object.keys(k)) { if (!Object.prototype.hasOwnProperty.call(SAH, x) || !SAH[x](k[x])) return null; o[x] = k[x]; } return !Object.keys(o).length || (o.rb != null && o.ra != null) ? null : o; };
   const sama = (a, b) => Object.keys(SAH).every((x) => a[x] === b[x]);
   const TGL = /^\d{4}-\d\d-\d\d$/, sahTgl = (d) => typeof d === 'string' && TGL.test(d) && ada(Date.parse(d));
-  const bersih = (l) => { const id = new Set(), o = []; for (const a of Array.isArray(l) ? l : []) { if (!a || typeof a !== 'object' || typeof a.s !== 'string' || !/^[A-Z0-9.-]{1,8}$/.test(a.s) || !ada(a.at) || a.at < 0 || !sahTgl(a.dari)) continue; const k = syarat(a.k), i = String(a.id ?? '').slice(0, 24).replace(/[^\w.-]/g, ''); if (!k || !i || id.has(i)) continue; id.add(i); o.push({ id: i, s: a.s, k, dari: a.dari, at: a.at, picu: [...new Set((Array.isArray(a.picu) ? a.picu : []).filter(sahTgl))].sort().slice(-30), baca: a.baca !== false }); if (o.length === 40) break; } return o; };
+  const bersih = (l) => { const id = new Set(), o = []; for (const a of Array.isArray(l) ? l : []) { if (!a || typeof a !== 'object' || typeof a.s !== 'string' || !/^[A-Z0-9.-]{1,8}$/.test(a.s) || !ada(a.at) || a.at < 0 || !sahTgl(a.dari) || Date.parse(a.dari) > Date.now() + 2 * 864e5) continue; const k = syarat(a.k), i = String(a.id ?? '').slice(0, 24).replace(/[^\w.-]/g, ''); if (!k || !i || id.has(i)) continue; id.add(i); o.push({ id: i, s: a.s, k, dari: a.dari, at: a.at, picu: [...new Set((Array.isArray(a.picu) ? a.picu : []).filter(sahTgl))].sort().slice(-30), baca: a.baca !== false }); if (o.length === 40) break; } return o; };
   const nama = (k) => [k.hi && `Breakout ${HIGH} hari`, k.m50 && `Tembus MA50 ${k.m50 > 0 ? 'naik' : 'turun'}`, k.m200 && `Tembus MA200 ${k.m200 > 0 ? 'naik' : 'turun'}`, k.rb != null && `RSI < ${n1.format(k.rb)}`, k.ra != null && `RSI > ${n1.format(k.ra)}`, k.rv != null && `RVOL > ${n1.format(k.rv)}x`].filter(Boolean).join(' + ');
 
   /* ---------- penilaian satu closing: r RSI, v RVOL, b tanda. null berarti datanya belum cukup ---------- */
@@ -52,7 +52,7 @@ const AH = (() => {
   const hari = (d) => new Date(d + 'T00:00:00Z').toLocaleDateString('id-ID', { day: 'numeric', month: 'short', timeZone: 'UTC' });
   const cek = (l, L) => { const by = {}, o = []; for (const s of (L && L.stocks) || []) by[s.s] = s; for (const a of bersih(l)) for (const [d, r, v] of kejadian(a, by[a.s], L)) o.push({ id: `k:${a.id}:${d}`, a: a.id, d, s: a.s, judul: `${a.s}: ${nama(a.k)}`, isi: `Terpicu di closing ${hari(d)}. ${[ada(r) && `RSI ${n1.format(r)}`, ada(v) && `RVOL ${n2.format(v)}x`].filter(Boolean).join(', ')}. Bukan sinyal beli.` }); return o; };
   // Beberapa kejadian dari alert yang sama menumpuk selagi HP mati: cukup yang terakhir dikabarkan
-  const terbaru = (l) => { const m = {}; for (const x of l) if (x.a && (!m[x.a] || m[x.a].d < x.d)) m[x.a] = x; return l.filter((x) => !x.a || m[x.a] === x); };
+  const terbaru = (l) => { const m = Object.create(null); for (const x of l) if (x.a && (!m[x.a] || m[x.a].d < x.d)) m[x.a] = x; return l.filter((x) => !x.a || m[x.a] === x); };
   return { HARI, HIGH, MIN, MAJU, B, syarat, sama, bersih, nama, nilai, deret, sambung, riwayat, kemas, status, kejadian, cek, terbaru, tengah, tgl };
 })();
 if (typeof module !== 'undefined') module.exports = AH;

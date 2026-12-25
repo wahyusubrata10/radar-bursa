@@ -2,7 +2,7 @@
 'use strict';
 const BANDH = (() => {
   const HARI = 864e5, ke = (t) => Math.floor(Date.parse(t) / HARI), tgl = (d) => new Date(d * HARI).toISOString().slice(0, 10);
-  const pitaSah = (p) => p && (typeof p.x === 'string' || (p.m > 0 && p.sd > 0)), naik = (l) => Array.isArray(l) && l.length > 0 && l.every((x, i) => Number.isFinite(x[0]) && typeof x[1] === 'string' && Number.isFinite(x[2]) && (!i || x[0] >= l[i - 1][0]));
+  const pitaSah = (p) => p && ((typeof p.x === 'string' && (p.p == null || Number.isFinite(p.p))) || (p.m > 0 && p.sd > 0)), naik = (l) => Array.isArray(l) && l.length > 0 && l.every((x, i) => Number.isFinite(x[0]) && typeof x[1] === 'string' && Number.isFinite(x[2]) && (!i || x[0] >= l[i - 1][0]));
   const utuh = (j) => !!j && j.v === 1 && typeof j.s === 'string' && pitaSah(j.pe) && pitaSah(j.pb) && (!!(j.pe.x && j.pb.x) || (Array.isArray(j.c) && Array.isArray(j.dt) && j.c.length === j.dt.length + 1 && j.c.length > 20 && (!j.k || j.k.length === j.c.length) && naik(j.e) && naik(j.b)));
   // Nilai per lembar yang berlaku pada hari h: indeks di l, atau -1
   const berlaku = (l, h) => { let k = -1; while (k + 1 < l.length && l[k + 1][0] <= h) k++; return k; };
