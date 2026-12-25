@@ -54,8 +54,8 @@ function blokTindakan({ utama: x, sisa }, R) {
 
 /* ---------- status bursa ---------- */
 function bahanStatus() {
-  const d = DATA, a = new Date(d.at + 7 * 36e5), h = hariData(), b = bukaLagi(), sama = a.toISOString().slice(0, 10) === h && h === wib();
-  return [new Date(Date.now() + 7 * 36e5), { contoh: d.demo, luring: offline, telat: missed(h) > 0, buka: b && day(b), data: day(h), jam: sama ? jam(d.at).replace(' WIB', '') : '', menit: sama ? a.getUTCHours() * 60 + a.getUTCMinutes() : null, final: !d.jalan && d.at >= Date.parse(h + 'T09:00:00Z') }];
+  const d = DATA, t = d.jalan || d.at, a = new Date(t + 7 * 36e5), h = hariData(), b = bukaLagi(), sama = a.toISOString().slice(0, 10) === h && h === wib();
+  return [new Date(Date.now() + 7 * 36e5), { contoh: d.demo, luring: offline, telat: missed(h) > 0, buka: b && day(b), data: day(h), jam: sama ? jam(t).replace(' WIB', '') : '', menit: sama ? a.getUTCHours() * 60 + a.getUTCMinutes() : null, final: !d.jalan && d.at >= Date.parse(h + 'T09:00:00Z') }];
 }
 const statusBursa = () => RUMAH.status(...bahanStatus());
 // Dipasang di kartu yang bergantung pada harga segar (stop loss, target, alert)

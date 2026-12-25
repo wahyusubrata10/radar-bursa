@@ -86,7 +86,13 @@ test('IHSG tidak tersambung: saham lain ikut tidak ditempel', async () => {
   const d = baru(), r = { [IX]: ix(H, [5000, 5100, 5189]), 'BBCA.JK': riwayat(H, [5800, 5900, 5975]) }, [P] = penjaga(d, async (s) => bungkus(r[s]), {}, wib('2026-12-24T09:00:00')); for (const s in r) await P.harian(s, s); P.simpan();
   const [Q] = penjaga(d, mati, { [IX]: { ...px, pc: 5300 }, 'BBCA.JK': x0 }); await Q.siap(); await Q.harian('u', IX); await Q.harian('u', 'BBCA.JK'); eq.deepEqual(Q.tempel, {}); eq.equal(Q.segar.size, 0);
 });
-test('stop loss saat harga cadangan: saham pembagi dividen diminta cek ex-date, bukan langsung exit', () => {
+test('stop loss saat harga cadangan: diminta cek ex-date, bukan langsung exit', () => {
   const I = require('../site/ingat.js'), m = { milik: [{ s: 'A', cut: 100, t1: 200, at: 0, r: 1 }] }, s = { s: 'A', p: 90, day: '2026-12-28' }, isi = (x) => I.cek(m, [{ ...s, ...x }])[0].isi;
-  eq.match(isi({ sb: 1, dv: [['2025-06-01', 0]] }), /ex-date/); eq.doesNotMatch(isi({ sb: 1 }), /ex-date/); eq.doesNotMatch(isi({ dv: [['2025-06-01', 0]] }), /ex-date/);
+  eq.match(isi({ sb: 1 }), /ex-date/); eq.doesNotMatch(isi({ dv: [['2025-06-01', 0]] }), /ex-date/);
+});
+test('selama harga cadangan aktif, tidak ada kalimat yang langsung menyuruh exit atau menyebut closing yang belum terjadi', () => {
+  const t = fs.readFileSync(path.join(__dirname, '../site/app.js'), 'utf8'), ambil = (n) => t.match(new RegExp(`^const (?:day|jam|final|sejakData|kataExit) =.*$`, 'gm')).join('\n'), f = (D) => new Function('DATA', `${ambil()}; return { sejakData, final, kataExit, kataTunggu };`)(D);
+  const at = wib('2026-12-28T16:30:00'), s = { day: '2026-12-28', mk: 'id' }, d = { at, id: { day: '2026-12-28' } }, A = f({ ...d, jalan: wib('2026-12-28T15:20:00') }), B = f(d);
+  eq.equal(A.final({ ...s, sb: 1 }), false); eq.equal(A.final(s), true); eq.equal(B.final({ ...s, sb: 1 }), true); eq.match(A.sejakData({ ...d, at: wib('2026-12-29T08:00:00'), jalan: wib('2026-12-28T15:20:00') }), /^Data 28 Des, 15.20/); eq.match(B.sejakData({ ...d, at: wib('2026-12-29T08:00:00') }), /^Closing/);
+  for (const k of ['kataExit', 'kataTunggu']) { eq.match(A[k]({ sb: 1 }), /ex-date/); eq.doesNotMatch(A[k]({ sb: 1 }), /exit/); eq.match(A[k]({}), /exit/); }
 });

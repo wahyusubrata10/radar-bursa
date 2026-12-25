@@ -18,7 +18,8 @@ const cls = (x) => (x == null || Math.abs(x) < 0.05 ? 'fl' : x > 0 ? 'up' : 'dn'
 const day = (s) => new Date(s + 'T00:00:00Z').toLocaleDateString('id-ID', { day: 'numeric', month: 'short', timeZone: 'UTC' });
 const wib = () => new Date(Date.now() + 7 * 36e5).toISOString().slice(0, 10), hari = (d) => (d === wib() ? 'hari ini' : day(d));
 // Jam hanya ditulis bila datanya dari hari bursa yang sama; sebelum bursa buka, yang tampil harga penutupan kemarin
-const sejakData = (d) => (new Date(d.at + 7 * 36e5).toISOString().slice(0, 10) === (typeof d.id.day === 'number' ? new Date(d.id.day).toISOString() : String(d.id.day)).slice(0, 10) ? `Data ${day(d.id.day)}, ${jam(d.at)}` : `Closing ${day(d.id.day)}`);
+// jalan: jam harga cadangan yang belum closing. Selama terisi, tidak ada yang boleh disebut closing
+const sejakData = (d) => (d.jalan || new Date(d.at + 7 * 36e5).toISOString().slice(0, 10) === (typeof d.id.day === 'number' ? new Date(d.id.day).toISOString() : String(d.id.day)).slice(0, 10) ? `Data ${day(d.id.day)}, ${jam(d.jalan || d.at)}` : `Closing ${day(d.id.day)}`);
 const jam = (t) => new Date(t).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Jakarta' }) + ' WIB';
 
 const arah = (x) => (x == null ? '–' : Math.abs(x) < 0.05 ? '0,0%' : `${x > 0 ? '↑' : '↓'} ${F1.format(Math.abs(x))}%`);
@@ -106,7 +107,7 @@ const missed = (d) => { let n = 0; const end = Date.parse(wib()); for (let t = D
 // harga hari itu sudah harga penutupan?
 const final = (s) => !(s.sb && DATA.jalan) && DATA.at >= Date.parse(s.day + (s.mk === 'us' ? 'T21:05:00Z' : 'T09:20:00Z'));
 // Harga cadangan tidak membawa dividen. Di hari ex-date harganya turun sebesar dividen, jadi stop loss bisa tampak kena padahal belum
-const tanpaDiv = (s) => !!(s.sb && s.dv && s.dv.length), kataExit = (s) => (tanpaDiv(s) ? 'Cek ex-date dulu, dividen terbaru belum tercatat.' : 'Sesuai plan: exit.');
+const kataExit = (s) => (s.sb ? 'Cek ex-date dulu, dividen terbaru belum tercatat.' : 'Sesuai plan: exit.'), kataTunggu = (s) => (s.sb ? 'Tunggu closing dan cek ex-date, dividen terbaru belum tercatat.' : 'Tunggu closing, exit jika tetap di bawah.');
 const word = (x) => (x >= 65 ? 'Kuat' : x >= 40 ? 'Netral' : 'Lemah');
 // Kabar tentang saham milik sendiri sejak aplikasi terakhir dibuka
 function kabar() {
@@ -278,7 +279,7 @@ function bagiDividen() {
 }
 function advice(x) {
   const s = BY[x.s]; if (!s || s.old) return ['macet', 'Tidak diperdagangkan. Harga bisa tidak aktual dan posisi belum bisa dijual.'];
-  if (x.plan && s.p < x.plan.cut) return final(s) ? ['sell', `Closing di bawah stop loss ${num(x.plan.cut)}. ${kataExit(s)}`] : ['sell', `Di bawah stop loss ${num(x.plan.cut)}. Tunggu closing, exit jika tetap di bawah.`];
+  if (x.plan && s.p < x.plan.cut) return final(s) ? ['sell', `Closing di bawah stop loss ${num(x.plan.cut)}. ${kataExit(s)}`] : ['sell', `Di bawah stop loss ${num(x.plan.cut)}. ${kataTunggu(s)}`];
   if (x.plan && s.p >= x.plan.t1) return ['win', `Target ${num(x.plan.t1)} tercapai. Take profit.`];
   if (s.v === 'hindari') return ['sell', `Status Hindari. ${s.no || ''} Pertimbangkan exit.`];
   return ['', x.plan ? `Hold. Jarak ke stop loss ${num(x.plan.cut)}: ${F1.format((1 - x.plan.cut / s.p) * 100)}%.` : 'Hold.'];
