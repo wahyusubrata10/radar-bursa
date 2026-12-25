@@ -15,23 +15,24 @@ const putus = (y) => { if (y.mati) return; y.mati = true; console.log(`Yahoo (${
 exports.lain = (u, k) => (k % 2 && pilih(u) ? u.replace(/^https:\/\/query([12])/, (_, n) => `https://query${n === '1' ? 2 : 1}`) : u);
 exports.get = async (url, as = 'json') => {
   const y = pilih(url), tolak = () => new Error('Yahoo tidak menjawab'); if (y && y.mati) throw tolak();
-  const kali = y && y.curiga ? 1 : 4; let r, err;
+  const kali = y && y.curiga ? 1 : 4; let r, err, isi = '';
   for (let k = 0; k < kali; k++) {
     err = null; const at = Math.max(Date.now(), next); next = at + GAP; if (at > Date.now()) await sleep(at - Date.now()); const mulai = Date.now();
     try {
       r = await fetch(exports.lain(url, k), { headers: Object.assign({ 'User-Agent': UA, Accept: '*/*' }, cookie ? { Cookie: cookie } : {}), signal: AbortSignal.timeout(k ? 12000 : 20000) });
       const sc = r.headers.getSetCookie ? r.headers.getSetCookie() : [];
       if (sc.length && /yahoo/.test(url)) cookie = sc.map((c) => c.split(';')[0]).join('; ');
-      if (r.status !== 429 && r.status < 500) break;
+      if (r.status !== 429 && r.status < 500) { if (r.ok) isi = await r.text(); if (y) y.tunggu += Math.max(0, Date.now() - mulai - 3000); break; } // isinya bisa tersendat sesudah header datang, jadi dibaca di sini. Jawaban yang sah tetapi sangat lambat ikut dihitung
     } catch (e) { err = e; }
     const jeda = k < kali - 1 ? 1200 * 2 ** k : 0; if (y) { y.tunggu += Date.now() - mulai + jeda; if (y.tunggu >= TUNGGU) putus(y); if (y.mati) break; }
     if (jeda) await sleep(jeda);
   }
   if (y) {
+    if (y.tunggu >= TUNGGU) putus(y);
     if (err || r.status === 429 || r.status >= 500) { if (++y.gagal >= (y.curiga ? 1 : BATAS)) putus(y); }
     else { y.gagal = 0; if (y.curiga) { y.curiga = false; try { fs.rmSync(y.f, { force: true }); } catch (e) {} } }
   }
   if (err) throw err;
   if (!r.ok) { const e = new Error('HTTP ' + r.status); e.status = r.status; throw e; }
-  return as === 'json' ? r.json() : r.text();
+  return as === 'json' ? JSON.parse(isi) : isi;
 };

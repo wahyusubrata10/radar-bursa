@@ -111,3 +111,7 @@ test('selama harga cadangan aktif, tidak ada kalimat yang langsung menyuruh exit
   eq.equal(A.final({ ...s, sb: 1 }), false); eq.equal(A.final(s), true); eq.equal(B.final({ ...s, sb: 1 }), true); eq.match(A.sejakData({ ...d, at: wib('2026-12-29T08:00:00'), jalan: wib('2026-12-28T15:20:00') }), /^Data 28 Des, 15.20/); eq.match(B.sejakData({ ...d, at: wib('2026-12-29T08:00:00') }), /^Closing/);
   for (const k of ['kataExit', 'kataTunggu']) { eq.match(A[k]({ sb: 1 }), /ex-date/); eq.doesNotMatch(A[k]({ sb: 1 }), /exit/); eq.match(A[k]({}), /exit/); }
 });
+test('sekring: jawaban yang tersendat sesudah header, dan jawaban sah yang sangat lambat, ikut dihitung', () => {
+  eq.equal(jalan(tanda(), 10, "return{ok:true,status:200,headers:new Headers(),text:async()=>{throw new Error('tersendat')}}"), '16 10');
+  const lambat = "const N=Date.now;let maju=globalThis.MJ||0;globalThis.MJ=maju+8000;if(!globalThis.NA){globalThis.NA=N;Date.now=()=>NA()+(globalThis.MJ||0)}return new Response('{}')", [k, g] = jalan(tanda(), 100, lambat).split(' ').map(Number); eq.ok(k > 40 && k < 60 && g === 100 - k, `${k} ${g}`);
+});
