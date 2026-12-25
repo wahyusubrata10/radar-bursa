@@ -294,7 +294,7 @@ function dompet() {
     ${nilai.length ? `<div class="porsi" aria-hidden="true">${nilai.map(([, v], i) => `<i style="flex:${v};background:${w(i)}"></i>`).join('')}${W.cash > 0 ? `<i style="flex:${W.cash};background:var(--garis)"></i>` : ''}</div>` : `<p class="keterangan" style="margin-top:.8rem">Paper trading dengan dana virtual. Buka saham, lalu tekan Simulasi beli.</p><button class="pil emas lebar" data-act="find" style="margin-top:.9rem">Cari saham</button>`}</section>
   <section class="bagian" style="padding-block:.3rem"><div class="penuh">${nilai.map(([x, v], i) => { const q = hasilPos(x), a = advice(x), s = BY[x.s]; return `<button class="lapis ${a[0]}" data-pos="${x.s}"><b><i class="w" style="--w:${w(i)}"></i>${x.s}</b><b>${rp(v)}</b><small>${sebutan(x, s)}, ${pct((v / tot) * 100, 0).replace('+', '')} dari portofolio</small><small class="${q < 0 ? 'turun' : 'naik'}">${q >= 0 ? '+' : ''}${rp(q)} (${pct((q / x.cost) * 100)})</small>${a[0] || !s || !x.plan ? `<span class="pesan">${a[1]}</span>` : garisan({ cut: x.plan.cut, t1: x.plan.t1 }, s.p)}</button>`; }).join('')}
     <div class="lapis"><b><i class="w" style="--w:var(--garis)"></i>Kas</b><b>${rp(W.cash)}</b><small>${pct((W.cash / (tot || 1)) * 100, 0).replace('+', '')} dari portofolio</small><small></small></div></div></section>
-  ${risikoDompet(LR, tot)}${performaDompet()}
+  ${XRAY.pintu()}${risikoDompet(LR, tot)}${performaDompet()}
   <section class="bagian" id="kebiasaan" ${W.tx.length < 3 ? 'hidden' : ''}></section>${latihanKotak()}
   ${pantauDompet()}
   ${barisCadangan()}
