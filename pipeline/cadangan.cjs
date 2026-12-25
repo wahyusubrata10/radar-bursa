@@ -42,16 +42,17 @@ exports.sambung = (r, x, sela = [], antara = () => []) => {
   return { r: o, n: s.length + 1, cek: true };
 };
 const sesi = (dari, ke, hari) => { const h = (j) => Date.parse(`${hari}T${j}:00+07:00`) / 1000, jumat = new Date(hari).getUTCDay() === 5; return [['09:00', jumat ? '11:30' : '12:00'], [jumat ? '14:00' : '13:30', '16:00']].reduce((a, [x, y]) => a + Math.max(0, Math.min(ke, h(y)) - Math.max(dari, h(x))), 0); };
-exports.macet = (a, x) => !!x && x.o > 0 && a > 0 && tglWib(a) <= x.hari && sesi(a, x.t, x.hari) > 3600;
+exports.macet = (a, x, batas = 3600) => !!x && x.o > 0 && a > 0 && tglWib(a) <= x.hari && sesi(a, x.t, x.hari) > batas;
 
 /* ---------- mengambil ---------- */
 const kodeCnbc = (s) => (s === IX ? '.JKSE' : s), tidur = (ms) => new Promise((f) => setTimeout(f, ms));
-exports.pengambil = ({ f = fetch, jeda = 150, kini = Date.now } = {}) => {
-  let next = 0, gagal = 0; return async (s) => {
-    if (gagal >= 8) return null; const kode = kodeCnbc(s);
+exports.pengambil = ({ f = fetch, jeda = 150, kini = Date.now, sabar = 18e4 } = {}) => {
+  let next = 0, gagal = 0, tunggu = 0; return async (s) => { // berhenti sesudah 8 kegagalan berturut-turut, atau sesudah terlalu lama menunggu halaman yang tidak datang
+    if (gagal >= 8 || tunggu >= sabar) return null; const kode = kodeCnbc(s);
     for (let k = 0; k < 2; k++) {
-      const at = Math.max(Date.now(), next); next = at + jeda; if (at > Date.now()) await tidur(at - Date.now());
+      const at = Math.max(Date.now(), next); next = at + jeda; if (at > Date.now()) await tidur(at - Date.now()); const mulai = Date.now();
       try { const r = await f(`https://www.cnbcindonesia.com/market-data/quote/${kode}`, { headers: { 'User-Agent': 'Mozilla/5.0' }, signal: AbortSignal.timeout(12000) }); if (r.status === 404) return null; if (r.ok) { const x = exports.urai(await r.text(), kode, kini()); if (x) { gagal = 0; return x; } break; } if (r.status !== 429 && r.status < 500) break; } catch (e) {}
+      tunggu += Date.now() - mulai; if (tunggu >= sabar) return null;
       if (!k) await tidur(jeda * 10);
     }
     gagal++; return null;
@@ -60,7 +61,10 @@ exports.pengambil = ({ f = fetch, jeda = 150, kini = Date.now } = {}) => {
 
 /* Penjaga satu jalan pembuatan data. ambil: yahoo.get, lihat: pengambil() */
 exports.buat = ({ cache, ambil, lihat = exports.pengambil(), kini = Date.now, libur = new Set() }) => {
-  const F = path.join(cache, 'harian.json'); let g = null; try { g = JSON.parse(fs.readFileSync(F, 'utf8')); } catch (e) {} if (!g || g.v !== 1 || !g.d || !g.sela) g = { v: 1, d: {}, sela: {} };
+  const F = path.join(cache, 'harian.json'); let g = null; try { g = JSON.parse(fs.readFileSync(F, 'utf8')); } catch (e) {} if (!g || g.v !== 1 || typeof g.d !== 'object' || typeof g.sela !== 'object' || !g.d || !g.sela) g = { v: 1, d: {}, sela: {} };
+  // Simpanan yang bentuknya rusak dibuang satu per satu, bukan menggagalkan semuanya
+  for (const s in g.d) if (!g.d[s] || !(g.d[s].at > 0) || !exports.utuh({ chart: { result: [g.d[s].r] } })) delete g.d[s];
+  for (const s in g.sela) if (!Array.isArray(g.sela[s]) || !g.sela[s].every((y) => Array.isArray(y) && /^20\d\d-\d\d-\d\d$/.test(y[0]) && y.slice(1, 5).every((v) => v > 0))) delete g.sela[s];
   const o = { tempel: {}, segar: new Set(), lama: new Set(), macet: false, patokan: null, basi: false, tutup: false }; let hariIX = null;
   const hariBursa = (a, b) => { const l = []; for (let t = Date.parse(a) + HARI; t < Date.parse(b); t += HARI) { const d = new Date(t).toISOString().slice(0, 10); if (new Date(t).getUTCDay() % 6 && !libur.has(d)) l.push(d); } return l; };
   const catatIX = (r, t = 0) => { hariIX = [...new Set([...r.timestamp, ...(t ? [t] : [])].map(tglWib))].sort(); };
@@ -76,9 +80,10 @@ exports.buat = ({ cache, ambil, lihat = exports.pengambil(), kini = Date.now, li
   };
   // Riwayat harian satu simbol: Yahoo, atau simpanan ditambah harga cadangan
   o.harian = async (url, s) => {
-    let r = null, sebab; try { const j = await ambil(url); r = exports.utuh(j); if (!r) throw new Error('jawaban kosong'); if (s === IX) o.macet = exports.macet(r.meta.regularMarketTime || r.timestamp.at(-1), o.patokan); if (!(o.macet && bei(s))) { g.d[s] = { at: kini(), r: exports.bekukan(r, kini()) }; const z = tglWib(r.timestamp.at(-1)); if (g.sela[s]) { g.sela[s] = g.sela[s].filter((y) => y[0] > z); if (!g.sela[s].length) delete g.sela[s]; } if (s === IX) catatIX(r, r.meta.regularMarketTime); o.segar.add(s); return j; } } catch (e) { sebab = e; }
+    let r = null, sebab; try { const j = await ambil(url); r = exports.utuh(j); if (!r) throw new Error('jawaban kosong'); if (s === IX) o.macet = exports.macet(r.meta.regularMarketTime || r.timestamp.at(-1), o.patokan, o.tutup ? 900 : 3600); // sesudah closing batasnya lebih ketat, supaya harga pukul 15.05 tidak terbit sebagai closing
+      if (!(o.macet && bei(s))) { g.d[s] = { at: kini(), r: exports.bekukan(r, kini()) }; const z = tglWib(r.timestamp.at(-1)); if (g.sela[s]) { g.sela[s] = g.sela[s].filter((y) => y[0] > z); if (!g.sela[s].length) delete g.sela[s]; } if (s === IX) catatIX(r, r.meta.regularMarketTime); o.segar.add(s); return j; } } catch (e) { sebab = e; }
     // Yahoo macet: hari yang ada di cadangan dibuang dari jawaban Yahoo, karena bisa berisi harga setengah hari
-    if (r) return pakai(s, exports.bekukan(potong(r, (t) => tglWib(t) < o.patokan.hari), kini()));
+    if (r && o.macet && bei(s)) return pakai(s, exports.bekukan(potong(r, (t) => tglWib(t) < o.patokan.hari), kini()));
     const a = g.d[s]; if (!a || kini() - a.at > exports.UMUR[bei(s) ? 'bei' : 'lain'] * HARI) throw sebab; return pakai(s, potong(a.r, () => true));
   };
   o.simpan = () => { fs.mkdirSync(cache, { recursive: true }); fs.writeFileSync(F + '.baru', JSON.stringify(g)); fs.renameSync(F + '.baru', F); };

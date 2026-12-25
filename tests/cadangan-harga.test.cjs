@@ -66,10 +66,25 @@ test('pengambil berhenti sesudah delapan kegagalan, dan halaman yang berubah ben
 test('percobaan ulang bergantian di dua alamat Yahoo; sumber lain tidak diubah', () => {
   const u = 'https://query1.finance.yahoo.com/v8/x?a=query1'; eq.equal(Y.lain(u, 0), u); eq.equal(Y.lain(u, 1), 'https://query2.finance.yahoo.com/v8/x?a=query1'); eq.equal(Y.lain('https://query2.finance.yahoo.com/a', 1), 'https://query1.finance.yahoo.com/a'); eq.equal(Y.lain('https://news.google.com/rss', 1), 'https://news.google.com/rss');
 });
-test('sekring: Yahoo yang mati cepat ditinggal, dan langkah berikutnya hanya mencoba sekali', () => {
-  const t = path.join(baru(), 'mati'), jalan = (n, f) => execFileSync('node', ['-e', `let k=0;globalThis.setTimeout=((s)=>(f,ms)=>s(f,0))(setTimeout);globalThis.fetch=async()=>{k++;${f}};const Y=require(${JSON.stringify(path.join(__dirname, '../pipeline/yahoo.cjs'))});(async()=>{let g=0;for(let i=0;i<${n};i++)await Y.get('https://query1.finance.yahoo.com/a').catch(()=>g++);await Y.get('https://news.google.com/b').then(()=>0,()=>0);console.log(k,g,Y.mati())})()`], { env: { ...process.env, YAHOO_TANDA: t } }).toString().trim().split('\n').at(-1), buruk = "throw new TypeError('x')", baik = "return new Response('{}')";
-  eq.equal(jalan(10, buruk), '20 10 true'); eq.ok(fs.existsSync(t)); eq.equal(jalan(10, buruk), '5 10 true'); eq.equal(jalan(3, baik), '4 0 false'); eq.ok(!fs.existsSync(t));
-  fs.writeFileSync(t, String(Date.now() - 36e5)); eq.equal(jalan(2, "return new Response('',{status:404})"), '3 2 false');
+const jalan = (t, n, isi, { url = "'https://query1.finance.yahoo.com/v8/finance/chart/A'", env = {} } = {}) => execFileSync('node', ['-e', `let k=0,g=0;const T=setTimeout;globalThis.setTimeout=(f,ms)=>T(f,0);globalThis.fetch=async(u)=>{k++;${isi}};const Y=require(${JSON.stringify(path.join(__dirname, '../pipeline/yahoo.cjs'))});(async()=>{for(let i=0;i<${n};i++)await Y.get(${url}).catch(()=>g++);console.log(k,g)})()`], { env: { ...process.env, GITHUB_RUN_ID: '7', YAHOO_TANDA: t, ...env } }).toString().trim().split('\n').at(-1), buruk = "throw new TypeError('x')", baik = "return new Response('{}')", tanda = () => path.join(baru(), 'mati');
+test('sekring: Yahoo yang mati cepat ditinggal, dan langkah berikutnya di jalan yang sama hanya mencoba sekali', () => {
+  const t = tanda(); eq.equal(jalan(t, 10, buruk), '16 10'); eq.ok(fs.existsSync(t + '-harga')); eq.equal(jalan(t, 10, buruk), '1 10'); eq.equal(jalan(t, 10, buruk, { env: { GITHUB_RUN_ID: '8' } }), '16 10', 'jalan berikutnya mulai dari awal'); fs.writeFileSync(t + '-harga', Date.now() + '|7'); eq.equal(jalan(t, 3, baik), '3 0'); eq.ok(!fs.existsSync(t + '-harga'));
+  eq.equal(jalan(t, 10, "return new Response('',{status:404})"), '10 10'); eq.equal(jalan(t, 10, buruk, { url: "'https://news.google.com/b'" }), '40 10', 'sumber lain tidak punya sekring');
+});
+test('sekring: laporan keuangan yang mati tidak mematikan harga', () => {
+  eq.equal(jalan(tanda(), 20, "if(/chart/.test(u))return new Response('{}');throw new TypeError('x')", { url: "i%2?'https://query1.finance.yahoo.com/v8/finance/chart/A':'https://query2.finance.yahoo.com/v10/finance/quoteSummary/A'" }), '26 10');
+});
+test('sekring: gagal berselang-seling tetap putus sesudah terlalu lama menunggu', () => {
+  // tiap permintaan gagal sekali lalu berhasil: gagal beruntun tidak pernah tercapai. Satu kegagalan dihitung minimal 1,2 detik
+  eq.equal(jalan(tanda(), 40, `if(k%2){${buruk}}${baik}`), '80 0'); const [k, g] = jalan(tanda(), 40, `if(k%2){${buruk}}${baik}`, { env: { YAHOO_TUNGGU: '6000' } }).split(' ').map(Number); eq.ok(k <= 10 && g >= 35, `${k} ${g}`);
+});
+test('CNBC yang menggantung dibatasi waktunya, dan simpanan yang rusak tidak menjatuhkan jalan', async () => {
+  let n = 0; const L = C.pengambil({ jeda: 0, sabar: 60, f: async () => { n++; await new Promise((q) => setTimeout(q, 25)); throw new Error('habis waktu'); } }); for (let i = 0; i < 6; i++) eq.equal(await L('BBCA.JK'), null); eq.ok(n <= 3, String(n));
+  for (const isi of ['', '{', '[]', '{"v":1,"d":5,"sela":{}}', '{"v":1,"d":{"BBCA.JK":{"at":1}},"sela":{"BBCA.JK":5,"^JKSE":[1]}}', '{"v":1,"d":{"BBCA.JK":null},"sela":{"BBCA.JK":[["x",1,2,3,4,0]]}}']) { const d = baru(); fs.writeFileSync(path.join(d, 'harian.json'), isi); const [P] = penjaga(d, mati, { [IX]: px }); await P.siap(); await eq.rejects(P.harian('u', 'BBCA.JK'), /mati/); const r = riwayat(H, [5800, 5900, 5975]), [Q] = penjaga(d, async () => bungkus(r), { [IX]: px }); await Q.siap(); await Q.harian('u', 'BBCA.JK'); Q.simpan(); }
+});
+test('Yahoo berhenti pukul 15.05: sesudah closing batasnya 15 menit', async () => {
+  const k = wib('2026-12-28T16:25:00'), tes = async (jamY) => { const r = ix([...H, '2026-12-28'], [5000, 5100, 5189, 5195]); r.meta.regularMarketTime = wib(`2026-12-28T${jamY}:00`) / 1000; const [P] = penjaga(baru(), async () => bungkus(r), { [IX]: { ...px, t: wib('2026-12-28T16:00:00') / 1000 } }, k); await P.siap(); await P.harian('u', IX); return P.macet; };
+  eq.equal(await tes('15:05'), true); eq.equal(await tes('15:50'), false); eq.equal(await tes('16:00'), false);
 });
 test('seri yang berhenti diisi sumbernya tidak dianggap harga terakhir', () => {
   const { berhenti } = require('../pipeline/jaga.cjs'), k = wib('2026-12-25T11:00:00'), t = [400, 300, 3, 2, 1].map((h) => k / 1000 - h * 86400);
