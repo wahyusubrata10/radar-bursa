@@ -37,6 +37,9 @@ Setiap perubahan di `main` membuat tanda versi baru. Aplikasi yang sudah terpasa
 ## Market movers
 
 Menu Pasar, bagian Movers. Kontributor IHSG adalah estimasi dari market cap penuh, sedangkan IHSG memakai free float, jadi jumlahnya ditampilkan di samping perubahan IHSG yang sebenarnya. Nilai transaksi dan status ARA/ARB dihitung `pipeline/movers.cjs` dengan aturan `engine/analysis.js`.
+## Kalkulator saham
+
+ARA/ARB, average, P/L net, position size, recovery, dan rights issue. Hitungannya di `site/kalku-hitung.js`, memakai fee, fraksi harga, dan jumlah lot dari berkas hitungan lain. ARB 7% berlaku sampai 30 Juni 2027: sesudah itu ubah `ARB` dan `SAMPAI` di sana serta `A.arPct` di `engine/analysis.js`. Ujinya gagal bila keduanya berbeda.
 
 ## Alert teknikal
 

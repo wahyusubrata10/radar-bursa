@@ -95,6 +95,6 @@ const ASLI = (() => {
     const hr = new Date(n * HARI).toISOString().slice(0, 10), F = [...((r && r.p) || []).map(([w, a, b]) => [w, a / b]), ...((r && r.r) || []).map(([w, a]) => [w, 1 / a])].reduce((a, [w, x]) => (w > hr ? a * x : a), 1), p = (h.c[k] / (h.q || 1)) * F;
     const tk = p < 200 ? 1 : p < 500 ? 2 : p < 2000 ? 5 : p < 5000 ? 10 : 25, z = Math.round(p / tk) * tk, pas = Math.abs(p - z) <= Math.max(.02, .012 * F, r && r.r ? p * 1e-4 : 0); return { t: hr, p: pas ? z : Math.round(p), pas };
   }
-  return { bersih, fakta, faktaDari, jalan, hitung, punya, periksa, pasang, buang, stop, pasangStop, hasilDi, usulStop, cekStop, hargaHari, bayar, terima, kotor, kali, tglSah, cari, BUNGA };
+  return { bersih, fakta, faktaDari, jalan, hitung, punya, periksa, pasang, buang, stop, pasangStop, hasilDi, usulStop, cekStop, hargaHari, bayar, terima, kotor, kali, tik, tglSah, cari, BUNGA };
 })();
 if (typeof module === 'object') module.exports = ASLI;
