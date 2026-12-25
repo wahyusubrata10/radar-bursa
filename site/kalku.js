@@ -69,7 +69,7 @@ const KALKULATOR = (() => {
   document.addEventListener('change', (e) => { const t = e.target, k = t.dataset && t.dataset.kki; if (!k) return; const n = KALKU.tulis(KALKU.baca(t.value, M[k][1] === 'bulat')); t.value = n; if (n) S.i[k] = n; else delete S.i[k]; simpan(); hitung(); });
   document.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.dataset && e.target.dataset.kki) e.target.blur(); });
   document.addEventListener('click', (e) => {
-    const b = e.target.closest('button'); if (!b) return; const sg = b.parentNode.dataset && b.parentNode.dataset.seg;
+    const b = e.target.closest('button'); if (!b) return; const sg = b.parentNode?.dataset && b.parentNode?.dataset.seg;
     if (b.dataset.kk && b.dataset.kk !== S.k) { S.k = b.dataset.kk; simpan(); buzz(5); $$('[data-kk]', SB).forEach((x) => x.setAttribute('aria-pressed', x === b)); SB.scrollTop = 0; isian(); }
     else if (sg === 'kkpapan') { S.papan = b.dataset.v; simpan(); hitung(); } else if (sg === 'kkcara' && S.cara !== b.dataset.v) { S.cara = b.dataset.v; simpan(); $('.kk-isi', SB).innerHTML = ISI.average().map(medan).join(''); hitung(); }
   });

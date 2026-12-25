@@ -7,7 +7,7 @@ const MUSIMH = (() => {
   const tengah = (a) => { const b = [...a].sort((x, y) => x - y), n = b.length; return n ? (n % 2 ? b[n >> 1] : (b[n / 2 - 1] + b[n / 2]) / 2) : null; };
   // Berkas per saham: b0 bulan pertama, r return x 10 dibulatkan
   const kemas = (peta) => { const k = [...peta.keys()].sort((a, b) => a - b); if (!k.length) return null; const r = []; for (let b = k[0]; b <= k[k.length - 1]; b++) { const x = peta.get(b); r.push(ada(x) ? Math.round(x * 10) : null); } return { b0: k[0], r }; };
-  const utuh = (j) => !!j && j.v === 1 && Number.isInteger(j.b0) && Array.isArray(j.r) && j.r.length > 0 && j.r.length < 400 && j.r.every((x) => x === null || ada(x));
+  const utuh = (j) => !!j && j.v === 1 && Number.isInteger(j.b0) && Array.isArray(j.r) && j.r.length > 0 && j.r.length < 400 && j.r.every((x) => x === null || ada(x)) && (!j.u || ['n', 'lebih', 'menang', 'p'].every((k) => ada(j.u[k])));
   // Bulan yang belum selesai dihitung dari harga terkini terhadap closing bulan lalu. Hanya bila bulannya tepat sesudah bulan terakhir di berkas,
   // dan tidak ada stock split di bulan itu (closing lama belum tentu sudah disesuaikan)
   const berjalan = (j, p, tgl, pecah) => { const b = bulanDari(tgl); return !(pecah || []).some(([d]) => bulanDari(d) >= b) && j.pc > 0 && p > 0 && b === j.b0 + j.r.length ? { b, r: (p / j.pc - 1) * 100 } : null; };

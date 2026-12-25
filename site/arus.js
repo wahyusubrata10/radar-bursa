@@ -76,7 +76,7 @@ const MFLOW = (() => {
     ${!h.length ? '<div class="kosong"><b>Tidak ada saham</b>Tidak ada yang memenuhi kriteria di closing terakhir.</div>' : pilih === 'b' ? grup('p', 'Flow positif, harga tidak naik') + grup('m', 'Flow negatif, harga tidak turun') : daftar(h)}<p class="halus" id="mf-j">${kakiPasar()}</p><p class="halus" style="margin-top:.4rem">${final(l.find((s) => s.day === hr)) ? `Per closing ${day(hr)}` : 'Per closing hari bursa sebelumnya'}. Nilai transaksi min. Rp1 miliar per hari. Alat baca, bukan sinyal beli.</p>` : '<div class="kosong"><b>Data money flow belum tersedia</b>Coba lagi setelah pembaruan berikutnya.</div>'}`, { label: 'Money flow pasar', ulang: pasar }); const e = $('#mf-p', SB); if (e) e.scrollLeft = geserL;
   }
   document.addEventListener('click', (e) => {
-    const b = e.target.closest('button'); if (!b) return; const d = b.dataset; if (d.mfp && JENIS[d.mfp]) { pilih = d.mfp; buzz(5); return pasar(); } const sg = d.v && b.parentNode.dataset.seg;
+    const b = e.target.closest('button'); if (!b) return; const d = b.dataset; if (d.mfp && JENIS[d.mfp]) { pilih = d.mfp; buzz(5); return pasar(); } const sg = d.v && b.parentNode?.dataset.seg;
     if (sg === 'mfmk') { ui.mk = d.v; setSeg($('[data-seg=mk]'), d.v); listStocks(); pasar(); }
     else if (sg === 'mfrg' && X && K && +d.v !== rg) { rg = +d.v; store.set('arusrg', rg); titik = -1; X.a0 = X.a; X.a = awal(); P.x0 = hemat.matches ? 1 : 0; P.jalan = false; if (!hemat.matches) { P.menuju(1, { v: 0, resp: .42 }); jalan(); } else K.minta(); baca(); label(); }
   });

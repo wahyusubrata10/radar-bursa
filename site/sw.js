@@ -12,8 +12,8 @@ self.addEventListener('fetch', (e) => {
   const u = new URL(e.request.url); if (e.request.method !== 'GET' || u.origin !== location.origin) return;
   if (u.pathname.includes('/data/')) { const key = u.origin + u.pathname; e.respondWith((async () => { const c = await caches.open(DATA), old = await c.match(key);
     // Berkas yang terpotong di jalan tidak boleh menimpa simpanan yang baik. Kalau sinyal menggantung, simpanan tampil dulu.
-    const net = fetch(e.request, AbortSignal.timeout ? { signal: AbortSignal.timeout(9000) } : {}).then(async (r) => { if (!r.ok) throw 0; JSON.parse(await r.clone().text()); await c.put(key, r.clone()); return r; });
-    e.waitUntil(net.catch(() => {})); if (!old) return net.catch(() => Response.error());
+    const net = fetch(e.request, AbortSignal.timeout ? { signal: AbortSignal.timeout(9000) } : {}).then(async (r) => { if (!r.ok) throw r.status === 404 ? r : 0; JSON.parse(await r.clone().text()); await c.put(key, r.clone()); return r; });
+    e.waitUntil(net.catch(() => {})); if (!old) return net.catch((x) => (x instanceof Response ? x : Response.error())); // 404: berkasnya memang tidak ada, bukan koneksi
     const simpan = (n) => { const h = new Headers(old.headers); h.set('x-simpanan', n); return new Response(old.body, { status: 200, headers: h }); };
     return new Promise((ok) => { const t = setTimeout(() => ok(simpan('2')), 2500); net.then((r) => { clearTimeout(t); ok(r); }, () => { clearTimeout(t); ok(simpan('1')); }); }); })()); return; }
   const buka = e.request.mode === 'navigate', ada = caches.match(buka ? 'index.html' : e.request, { ignoreSearch: true, cacheName: V }); e.respondWith(ada.then((r) => r || fetch(e.request))); if (buka) e.waitUntil(ada.then((r) => r || sembuh()));

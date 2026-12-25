@@ -83,3 +83,9 @@ test('simpanan: yang rusak dibuang, yang sah kembali utuh', () => {
   const j = { v: 1, k: 'pl', papan: 'khusus', cara: 'target', s: 'BBCA', p: 6500, d: '2026-12-23', i: { beli: '1.000', jual: '1.100,5' } }; eq.deepEqual(K.bersih(j), j); for (const x of [null, 5, [], { v: 2 }, { v: 1, k: '<b>', i: { beli: '<img>', aneh: '1', jual: 5 }, s: '"><' }]) eq.deepEqual(K.bersih(x), { v: 1, k: 'ara', papan: 'reguler', cara: 'lot', s: '', i: {} });
 });
 test('ikut termuat di halaman, di simpanan offline, dan di cadangan', () => { const b = (f) => fs.readFileSync(path.join(__dirname, '../site', f), 'utf8'); for (const f of ['kalku-hitung.js', 'kalku.js']) { eq.ok(b('index.html').includes(`src="${f}"`)); eq.ok(b('sw.js').includes(`'${f}'`)); } eq.ok(/kalku: store\.get\('kalku'/.test(b('app.js'))); });
+test('harga beli posisi riil tidak tertimpa harga pasar walau dulu sama persis', () => {
+  const x = (p, pos) => ({ s: 'BBRI', p, d: '2026-12-23', cut: 0, khusus: false, pos }), pos = { q: 10000, modal: A.bayar(10000, 299000) }, a = K.isiDari({ i: {} }, x(2990, pos)); eq.equal(a.i.beli, '2.990');
+  const b = K.isiDari(a, x(3300, pos)); eq.deepEqual([b.i.beli, b.i.a, b.i.tutup], ['2.990', '2.990', '3.300']); eq.equal(K.isiDari(b, x(3300, undefined)).i.beli, '2.990');
+  const c = K.isiDari({ i: {} }, x(2990, null)); eq.equal(K.isiDari(c, x(3300, null)).i.beli, '3.300');
+});
+test('cadangan rusak: posisi nol dan tanggal mustahil dibuang', () => { const b = (o) => K.bersih({ v: 1, s: 'BBRI', ...o }); for (const pos of ['0/5', '5/0', '05/5']) eq.equal(b({ pos }).pos, undefined, pos); eq.equal(b({ pos: '10000/3005' }).pos, '10000/3005'); eq.equal(b({ d: '2026-99-99' }).d, undefined); eq.equal(b({ d: '2026-12-23' }).d, '2026-12-23'); });

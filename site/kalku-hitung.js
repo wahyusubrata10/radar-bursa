@@ -98,7 +98,7 @@ const KALKU = (() => {
   const PILIHAN = ['ara', 'average', 'pl', 'ukuran', 'pulih', 'rights'], MEDAN = ['tutup', 'q', 'a', 'h', 'n', 't', 'beli', 'jual', 'pq', 'modal', 'risiko', 'entry', 'sl', 'rugi', 'lama', 'baru', 'cum', 'tebus', 'rq', 'ra'];
   function bersih(j) {
     const o = { v: 1, k: 'ara', papan: 'reguler', cara: 'lot', s: '', i: {} }; if (!j || typeof j !== 'object' || j.v !== 1) return o; if (PILIHAN.includes(j.k)) o.k = j.k; if (j.papan === 'khusus') o.papan = 'khusus'; if (j.cara === 'target') o.cara = 'target'; if (typeof j.s === 'string' && /^[A-Z0-9]{2,8}$/.test(j.s)) o.s = j.s;
-    if (o.s && Number.isFinite(j.p) && j.p > 0) o.p = j.p; if (o.s && typeof j.d === 'string' && /^20\d\d-\d\d-\d\d$/.test(j.d)) o.d = j.d; if (o.s && Number.isFinite(j.c) && j.c > 0) o.c = j.c; if (o.s && typeof j.pos === 'string' && /^\d{1,12}\/\d{1,16}$/.test(j.pos)) o.pos = j.pos; if (j.i && typeof j.i === 'object') for (const k of MEDAN) if (typeof j.i[k] === 'string' && j.i[k].length <= 20 && baca(j.i[k]) > 0) o.i[k] = j.i[k]; return o;
+    if (o.s && Number.isFinite(j.p) && j.p > 0) o.p = j.p; if (o.s && typeof j.d === 'string' && /^20\d\d-\d\d-\d\d$/.test(j.d) && Date.parse(j.d) > 0) o.d = j.d; if (o.s && Number.isFinite(j.c) && j.c > 0) o.c = j.c; if (o.s && typeof j.pos === 'string' && /^[1-9]\d{0,11}\/[1-9]\d{0,15}$/.test(j.pos)) o.pos = j.pos; if (j.i && typeof j.i === 'object') for (const k of MEDAN) if (typeof j.i[k] === 'string' && j.i[k].length <= 20 && baca(j.i[k]) > 0) o.i[k] = j.i[k]; return o;
   }
 
   /* ---------- isian dari halaman saham ---------- */
@@ -108,7 +108,8 @@ const KALKU = (() => {
   function isiDari(j, x, kosong = true) {
     const o = { ...j, i: { ...j.i } }, i = o.i, lain = o.s !== x.s, h = tulis(Math.round(x.p * 100)), lama = o.p > 0 ? tulis(Math.round(o.p * 100)) : '', ganti = (k, baru, dulu) => { if (lain || (i[k] ? i[k] === dulu : kosong)) { if (baru) i[k] = baru; else delete i[k]; } };
     if (lain) { for (const k of ['q', 'a', 'n', 't', 'jual', 'pq', 'lama', 'baru', 'tebus', 'rq', 'ra']) delete i[k]; delete o.pos; o.papan = x.khusus ? 'khusus' : 'reguler'; }
-    for (const k of ['tutup', 'h', 'entry', 'cum', 'beli']) ganti(k, h, lama); if (i.jual && i.jual === lama) i.jual = h; ganti('sl', x.cut > 0 && x.cut < x.p ? tulis(Math.round(x.cut * 100)) : '', o.c > 0 ? tulis(Math.round(o.c * 100)) : '');
+    for (const k of ['tutup', 'h', 'entry', 'cum', ...(o.pos ? [] : ['beli'])]) ganti(k, h, lama); // harga beli posisi riil bukan isian harga pasar, walau kebetulan sama
+    if (i.jual && i.jual === lama) i.jual = h; ganti('sl', x.cut > 0 && x.cut < x.p ? tulis(Math.round(x.cut * 100)) : '', o.c > 0 ? tulis(Math.round(o.c * 100)) : '');
     o.s = x.s; o.p = x.p; o.d = x.d; if (x.cut > 0 && x.cut < x.p) o.c = x.cut; else delete o.c;
     if (x.pos !== undefined) { const kunci = x.pos ? `${x.pos.q}/${x.pos.modal}` : ''; if (kunci !== (o.pos || '')) { if (kunci) { i.q = i.rq = i.pq = tulis(x.pos.q); i.a = i.ra = i.beli = tulis(averagePos(x.pos)); i.jual ??= h; o.pos = kunci; } else { for (const k of ['q', 'a', 'pq', 'rq', 'ra']) delete i[k]; if (i.jual === h) delete i.jual; i.beli = h; delete o.pos; } } }
     return o;

@@ -31,3 +31,4 @@ test('uji paruh: pola tertanam ditemukan, data acak tidak', () => {
   const a = H.uji(buat(true), { ulang: 200 }), n = H.uji(buat(false), { ulang: 200 }); eq.equal(a.n, 30); eq.ok(a.p < .02 && a.lebih > 6, JSON.stringify(a)); eq.ok(n.p > .05, JSON.stringify(n)); eq.equal(H.uji([new Map([[1, 2]])]), null);
 });
 test('berkas rusak ditolak', () => { for (const j of [null, {}, { v: 1, b0: 5, r: [] }, { v: 1, b0: 5, r: ['1'] }, { v: 2, b0: 5, r: [1] }]) eq.equal(H.utuh(j), false); });
+test('angka uji yang bukan angka ditolak', () => { const M = require('../site/musim-hitung.js'), j = { v: 1, b0: 1, r: [1, null] }; require('node:assert/strict').ok(M.utuh(j)); require('node:assert/strict').ok(!M.utuh({ ...j, u: { n: '<img>', lebih: 1, menang: 2, p: 1 } })); require('node:assert/strict').ok(M.utuh({ ...j, u: { n: 1, lebih: 1, menang: 2, p: 1 } })); });

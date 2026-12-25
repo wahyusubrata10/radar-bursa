@@ -57,7 +57,7 @@ const ARUS = (() => {
     for (const k in B) { const m = [...B[k].blok.values()].map((l) => l.reduce((s, x) => s + x, 0) / l.length), n = m.length; if (n < 12) continue; const mu = m.reduce((s, x) => s + x, 0) / n, sb = Math.sqrt(m.reduce((s, x) => s + (x - mu) ** 2, 0) / (n - 1) / n); const t = sb > 0 ? mu / sb : 0, hf = n >> 1, dua = [m.slice(0, hf), m.slice(hf)].map((l) => l.reduce((s, x) => s + x, 0)); o[k] = { n: B[k].n, blok: n, beda: bulat(mu, 1), t: bulat(t, 1), menang: Math.round((B[k].w / B[k].n) * 100), cap: t > 3.5 && dua.every((x) => x > 0) ? 1 : t < -2.7 && dua.every((x) => x < 0) ? -1 : 0 }; }
     return { saham: ns, dari: tgl[0], sampai: tgl[tgl.length - 1], d: o };
   }
-  const utuh = (j) => !!j && ['id', 'us'].every((m) => j[m] == null || (ada(j[m].saham) && j[m].d && Object.values(j[m].d).every((x) => x && [x.n, x.beda, x.t, x.menang, x.cap].every(ada))));
+  const utuh = (j) => !!j && ['id', 'us'].every((m) => j[m] == null || (ada(j[m].saham) && j[m].d && Object.values(j[m].d).every((x) => x && [x.n, x.beda, x.t, x.menang, x.cap, x.blok ?? 0].every(ada))));
   return { N, MED, AMBANG, BEDA, INTENS, CAIR, urai, deret, fase, beda, lama, satuan, kumulatif, ringkas, sinyal, rekam, utuh, bulat };
 })();
 if (typeof module === 'object') module.exports = ARUS;
