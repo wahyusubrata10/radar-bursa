@@ -18,7 +18,7 @@ const MFLOW = (() => {
   const isiRekam = () => { const i = X.D.n - 1; $('#mf-rj', SB).innerHTML = rekam(X.s, ARUS.fase(X.D.f[i]), ARUS.beda(X.D.f[i], X.D.p[i])); };
 
   /* ---------- halaman saham ---------- */
-  const baris = (s) => { if (!sah(s)) return ''; const f = FASE[ARUS.fase(s.mf[0])]; return `<button class="lanjut mf-buka" data-act="arus" data-k="${s.s}"><b>Money flow</b><span><em class="${f[1]}">${f[0]} ${fl(s.mf[0])}</em>, intensity ${kaliI(s.mf[1])}</span></button>`; };
+  const baris = (s) => { if (!sah(s)) return ''; const f = FASE[ARUS.fase(s.mf[0])]; return `<button class="lanjut mf-buka" data-act="arus" data-k="${s.s}"><b>Money flow</b><span><em class="${f[1]}">${f[0]} ${fl(s.mf[0])}</em><em class="tmb">intensity ${kaliI(s.mf[1])}</em></span></button>`; };
   async function buka(b) {
     const kode = typeof b === 'string' ? b : b.dataset.k, s = BY[kode]; if (!s) return; const no = ++ke; tutup(); X = null;
     openSheet(`<div class="kepala"><h2>Money flow ${esc(kode)}</h2><button class="ikon" data-act="close" aria-label="Tutup">${ICON.x}</button></div><p class="keterangan kecil">${ESTIMASI}</p><div id="mf-isi"><p class="keterangan mf-tunggu">Memuat data historis</p></div>`, { label: `Money flow ${kode}`, ulang: () => buka(kode) });

@@ -10,8 +10,8 @@ const MOVERS = (() => {
     if (ui.mv === 'ramai') { const nt = H.punyaNilai(l), a = H.aktif(l, masa); return `<p class="keterangan kecil mv-k">${nt ? `Nilai transaksi ${w ? '5 hari bursa' : hari(DATA.id.day)}, miliar rupiah.` : 'Nilai transaksi harian, median 20 hari, miliar rupiah.'}</p>${a.map((s) => baris(s, miliar(H.nilai(s, masa)), s.n, ubah(s))).join('') || kosong('Belum ada transaksi.')}`; }
     const a = H.gerak(l, ui.mv === 'naik' ? 1 : -1, masa); return `<p class="keterangan kecil mv-k">Nilai transaksi min. Rp1 miliar per hari.</p>${a.map((s) => baris(s, num(s.p), s.n, ubah(s))).join('') || kosong(`Tidak ada saham yang ${ui.mv === 'naik' ? 'naik' : 'turun'}.`)}`;
   }
-  // Tombol hanya bila ada isinya
-  const auto = () => { const b = H.batas(DATA.stocks, DATA.id.day); if (!b) return ''; const t = (a, k, n) => `<button class="mv-a" data-act="${k}" ${a.length ? '' : 'disabled'}><span>${n}</span><b class="${a.length ? (k === 'mvara' ? 'naik' : 'turun') : 'diam'}">${a.length} saham</b></button>`; return `<div class="mv-ar" role="group" aria-label="Auto rejection">${t(b.ara, 'mvara', 'Di ARA')}${t(b.arb, 'mvarb', 'Di ARB')}</div>`; };
+  // Petaknya hanya bila ada saham di ARA atau ARB; yang nol di antara keduanya tidak bisa ditekan
+  const auto = () => { const b = H.batas(DATA.stocks, DATA.id.day); if (!b || !(b.ara.length + b.arb.length)) return ''; const t = (a, k, n) => `<button class="mv-a" data-act="${k}" ${a.length ? '' : 'disabled'}><span>${n}</span><b class="${a.length ? (k === 'mvara' ? 'naik' : 'turun') : 'diam'}">${a.length} saham</b></button>`; return `<div class="mv-ar" role="group" aria-label="Auto rejection">${t(b.ara, 'mvara', 'Di ARA')}${t(b.arb, 'mvarb', 'Di ARB')}</div>`; };
   function gambar() {
     if (!JENIS.some((x) => x[0] === ui.mv)) ui.mv = 'naik';
     const e = $('#movers'); if (!e || !DATA) return; const y = e.scrollTop, x = $('.geser', e)?.scrollLeft || 0, l = id();

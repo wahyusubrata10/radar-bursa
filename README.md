@@ -12,6 +12,15 @@ HP hanya menampilkan hasil jadi. Portofolio simulasi, portofolio riil, strategi,
 
 Menu Pasar bisa diputar ke minggu mana pun dalam tiga tahun terakhir: heatmap, market breadth, dan RRG memakai satu penggeser waktu. Bahannya `data/putar.json` dari `pipeline/putar.cjs`.
 
+## Susunan layar
+
+- Hari ini: portofolio, tindakan, ex-date posisi mulai H-7, pasar, berita, lalu Ringkasan mingguan, Verifikasi klaim, dan Kalender. Saham yang lolos kriteria atau menunggu area entry ada di Screener.
+- Screener: Stock picker, Filter, dan Alat (tampilan tabel, chart satu per satu, Backtest, Scatter, Money flow, Kalkulator, Seasonality IHSG).
+- Halaman saham, tab Grafik: ringkasan teknikal, lalu Alat (Backtest strategi, Simulasi DCA, Seasonality, Kalkulator, Bandingkan).
+- Pengaturan, bagian Tentang data: metodologi, sumber data, dan Track record.
+
+Pintunya dikumpulkan di `site/susun.js`. Alat baru didaftarkan di sana, bukan sebagai baris baru di layar.
+
 ## Memasang di HP
 
 - iPhone: buka alamatnya di Safari, tekan Bagikan, pilih "Tambah ke Layar Utama".
