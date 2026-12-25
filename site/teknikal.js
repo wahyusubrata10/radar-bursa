@@ -23,8 +23,9 @@ const TK = (() => {
 
   const deret = (d) => { const r = { m20: sma(d.c, 20), m50: sma(d.c, 50), m200: sma(d.c, 200), rsi: rsi(d.c), macd: macd(d.c), bb: bb(d.c), stoch: stoch(d), adx: adx(d), mfi: mfi(d), obv: obv(d) }; r.obvM = sma(r.obv, 20); return r; };
   // Tiap pembacaan: [kunci, arah -1/0/1, angka]. Kosong kalau riwayatnya belum cukup.
-  const baca = (d, i = d.c.length - 1, r = deret(d)) => {
-    const c = d.c[i], o = [], f = (k, x, a) => { if (ada(a)) o.push([k, x, a]); }, garis = (m) => ((c / m[i]) - 1) * 100, sisi = (x, t) => (x > t ? 1 : x < -t ? -1 : 0);
+  // tanpa: jumlah lilin terakhir yang volumenya belum diketahui. MFI dan OBV berhenti di lilin sebelum itu, supaya volume nol tidak terbaca sebagai sepi
+  const baca = (d, i = d.c.length - 1, r = deret(d), tanpa = 0) => {
+    const iv = i - tanpa, c = d.c[i], o = [], f = (k, x, a) => { if (ada(a)) o.push([k, x, a]); }, garis = (m) => ((c / m[i]) - 1) * 100, sisi = (x, t) => (x > t ? 1 : x < -t ? -1 : 0);
     for (const k of ['m20', 'm50', 'm200']) { const g = garis(r[k]); f(k, sisi(g, .5), g); }
     const s = (r.m50[i] / r.m200[i] - 1) * 100; f('silang', sisi(s, .5), s);
     const h = (r.macd.h[i] / c) * 100; f('macd', sisi(h, .02), h);
@@ -32,8 +33,8 @@ const TK = (() => {
     const q = r.rsi[i]; f('rsi', q >= 70 || q <= 30 ? 0 : q >= 55 ? 1 : q <= 45 ? -1 : 0, q);
     const k = r.stoch.k[i], kd = r.stoch.d[i]; if (ada(kd)) f('stoch', k > 80 || k < 20 ? 0 : k > kd + 2 ? 1 : k < kd - 2 ? -1 : 0, k);
     const u = ((c - r.bb.b[i]) / (r.bb.a[i] - r.bb.b[i])) * 100; f('bb', u > 100 || u < 0 ? 0 : u > 60 ? 1 : u < 40 ? -1 : 0, u);
-    const m = r.mfi[i]; f('mfi', m >= 80 || m <= 20 ? 0 : m >= 55 ? 1 : m <= 45 ? -1 : 0, m);
-    if (ada(r.obvM[i])) f('obv', Math.sign(r.obv[i] - r.obvM[i]), Math.sign(r.obv[i] - r.obvM[i]));
+    const m = r.mfi[iv]; f('mfi', m >= 80 || m <= 20 ? 0 : m >= 55 ? 1 : m <= 45 ? -1 : 0, m);
+    if (ada(r.obvM[iv])) f('obv', Math.sign(r.obv[iv] - r.obvM[iv]), Math.sign(r.obv[iv] - r.obvM[iv]));
     return o;
   };
   const jumlah = (b) => [b.filter((x) => x[1] > 0).length, b.filter((x) => !x[1]).length, b.filter((x) => x[1] < 0).length];

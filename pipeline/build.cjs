@@ -7,7 +7,7 @@ const arg = (k, d) => { const i = process.argv.indexOf(k); return i < 0 ? d : pr
 // Data contoh ikut tanggal hari ini. --kini mengunci tanggalnya, supaya uji sebelum terbit tidak bisa berubah hasil karena berganti hari
 if (process.argv.includes('--demo') && process.argv.includes('--kini')) { const D0 = Date, k = D0.parse(process.argv[process.argv.indexOf('--kini') + 1]); globalThis.Date = class extends D0 { constructor(...a) { a.length ? super(...a) : super(k); } static now() { return k; } }; }
 const DEMO = process.argv.includes('--demo'); const OUT = path.resolve(arg('--out', path.join(__dirname, '..', 'site/data')));
-const CACHE = path.join(__dirname, '..', '.cache');
+const CACHE = process.env.YH_CACHE || path.join(__dirname, '..', '.cache');
 const ok = Number.isFinite; const r2 = (x) => (ok(x) ? Math.round(x * 100) / 100 : null); const log = (...a) => console.log(...a);
 const dayOf = (t, off) => new Date((t + off) * 1000).toISOString().slice(0, 10);
 
