@@ -1,0 +1,44 @@
+// Hari ini: grafik P/L, status bursa, dan urutan tindakan. Angka rupiah dihitung tangan
+const test = require('node:test'), assert = require('node:assert'), R = require('../site/rumah-hitung.js'), A = require('../site/asli-hitung.js');
+const T = ['2026-12-14', '2026-12-15', '2026-12-16', '2026-12-17', '2026-12-18'], IH = T.map((t) => [t, 7000]), beli = (id, t, q, h, a = 'beli', s = 'AAAA') => ({ id, s, a, t, q, h: h * 100 }), j = (...tx) => ({ v: 1, banding: null, tx });
+const B = (x, r = {}, sampai = '2026-12-18') => ({ hari: '2026-12-18', saham: { AAAA: { p: x.sp.at(-1), day: '2026-12-18', ...x } }, riwayat: { sampai, ihsg: IH, d: { AAAA: r } } });
+
+test('P/L harian setelah fee, dengan satu titik nol sebelum pembelian pertama', () => {
+  // 15 Des beli 1.000 x 1.000: bayar 1.001.500. Closing 1.010: 1.010.000 - 2.525 = 1.007.475, P/L 5.975. 990: 987.525, -13.975. 1.050: 1.047.375, 45.875. 1.100: 1.097.250, 95.750
+  assert.deepEqual(R.garis(j(beli('a1aa', '2026-12-15', 1000, 1000)), B({ sp: [980, 1010, 990, 1050, 1100] }), T), [['2026-12-14', 0], ['2026-12-15', 5975], ['2026-12-16', -13975], ['2026-12-17', 45875], ['2026-12-18', 95750]]);
+});
+test('pembelian tambahan dan penjualan tidak membuat garis melompat selain feenya', () => {
+  const b = B({ sp: [1000, 1000, 1000, 1000, 1000] }), g = R.garis(j(beli('a1aa', '2026-12-14', 1000, 1000), beli('a2aa', '2026-12-16', 9000, 1000), beli('a3aa', '2026-12-17', 5000, 1000, 'jual')), b, T);
+  // 1.000 lembar: fee beli 1.500 + taksiran fee jual 2.500 = 4.000. Tambah 9.000 lembar: 40.000. Menjual 5.000 di harga yang sama tidak mengubah apa pun
+  assert.deepEqual(g.map((x) => x[1]), [-4000, -4000, -40000, -40000, -40000]);
+});
+test('stock split dan ex-date tidak terbaca sebagai rugi', () => {
+  // Split 1:2 pada 17 Des; sp sudah dibagi dua. 1.000 lembar x 1.000 menjadi 2.000 x 500, nilainya tetap
+  const s = R.garis(j(beli('a1aa', '2026-12-14', 1000, 1000)), B({ sp: [500, 500, 500, 500, 500] }, { p: [['2026-12-17', 2, 1]] }), T); assert.deepEqual(s.map((x) => x[1]), [-4000, -4000, -4000, -4000, -4000]);
+  // Ex-date 17 Des Rp50, harga turun 50. Dividen net 45.000; fee jual turun 125. -4.000 - 50.000 + 125 + 45.000 = -8.875
+  const d = R.garis(j(beli('a1aa', '2026-12-14', 1000, 1000)), B({ sp: [1000, 1000, 1000, 950, 950] }, { v: [['2026-12-17', 50]] }), T); assert.deepEqual(d.map((x) => x[1]), [-4000, -4000, -4000, -8875, -8875]);
+});
+test('titik terakhir selalu sama dengan P/L di layar, juga untuk transaksi sesudah hari data', () => {
+  const c = j(beli('a1aa', '2026-12-15', 1000, 1000), beli('a2aa', '2026-12-21', 500, 1080)), b = B({ sp: [980, 1010, 990, 1050, 1100] }); assert.equal(R.garis(c, b, T).at(-1)[1], A.hitung(c, b).t.untung);
+});
+test('harga yang tidak diketahui: saham di luar daftar sebesar modal, riwayat pendek memotong garis', () => {
+  const b = B({ sp: [980, 1010, 990, 1050, 1100] }); assert.deepEqual(R.garis(j(beli('a1aa', '2026-12-14', 1000, 500, 'beli', 'ZZZZ')), b, T).map((x) => x[1]), [0, 0, 0, 0, 0]);
+  assert.equal(R.garis(j(beli('a1aa', '2026-12-14', 1000, 1000)), B({ sp: [1050, 1100] }), T).length, 2); assert.equal(R.garis(j(beli('a1aa', '2026-12-14', 1000, 1000)), B({ sp: [980, 1010, 990, 1050, 1300], p: 1100 }), T).length, 1, 'sp tidak cocok dengan harga terakhir'); assert.deepEqual(R.garis(j(), b, T), []);
+});
+test('saham yang berhenti diperdagangkan memakai harga terakhirnya', () => {
+  const g = R.garis(j(beli('a1aa', '2026-12-14', 1000, 1000)), B({ sp: [1000, 1000, 900], p: 900, day: '2026-12-16' }), T); assert.equal(g.length, 5); assert.equal(g[2][1], g[4][1]);
+});
+test('tanggal bursa: IHSG disambung hari terbaru, dan celah tidak pernah ditutup diam-diam', () => {
+  assert.deepEqual(R.tanggal(IH.slice(0, 3), T.slice(1), '2026-12-18'), T); assert.deepEqual(R.tanggal([['2026-12-01', 1]], T, '2026-12-18'), T); assert.deepEqual(R.tanggal(null, T, '2026-12-17'), T.slice(0, 4));
+});
+test('status bursa', () => {
+  const s = (t, o = {}) => R.status(new Date(t + 'Z'), { data: '23 Des', final: true, ...o })[0]; // jamnya WIB
+  assert.equal(s('2026-12-23T08:59'), 'Tutup, closing 23 Des'); assert.equal(s('2026-12-23T09:00', { jam: '09.05' }), 'Buka, data 09.05'); assert.equal(s('2026-12-23T12:10', { jam: '12.05' }), 'Istirahat, data 12.05'); assert.equal(s('2026-12-23T13:30'), 'Buka, data 23 Des'); assert.equal(s('2026-12-23T16:00'), 'Tutup, closing 23 Des'); assert.equal(s('2026-12-23T16:00', { final: false }), 'Tutup, data 23 Des');
+  assert.equal(s('2026-12-18T11:45'), 'Istirahat, data 23 Des', 'Jumat istirahat 11.30 sampai 14.00'); assert.equal(s('2026-12-18T13:45'), 'Istirahat, data 23 Des'); assert.equal(s('2026-12-25T10:00', { buka: '28 Des' }), 'Libur, buka 28 Des');
+  assert.deepEqual(R.status(new Date(0), { luring: true, buka: '28 Des', data: '23 Des' }), ['Offline, data 23 Des', true]); assert.deepEqual(R.status(new Date(0), { telat: true, data: '18 Des' }), ['Data 18 Des', true]);
+});
+test('urutan tindakan: stop loss, alert, tanpa stop loss, menunggu entry', () => {
+  const x = (s, j, d = '') => ({ s, j, d }), n = (r) => [r.utama && r.utama.s, r.sisa.map((y) => y.s + y.j)];
+  assert.deepEqual(n(R.urut([x('W', 'tunggu'), x('T', 'tanpa', 'riil'), x('A', 'alert'), x('S', 'stop', 'riil')])), ['S', ['Aalert', 'Ttanpa']]); assert.deepEqual(n(R.urut([x('W', 'tunggu'), x('A', 'alert')])), ['A', []]); assert.deepEqual(n(R.urut([x('W', 'tunggu')])), ['W', []]);
+  assert.deepEqual(n(R.urut([x('S', 'alert'), x('S', 'stop', 'riil'), x('S', 'stop', 'sim'), x('S', 'tunggu')])), ['S', ['Sstop']], 'saham yang sama tidak diulang, dompet yang berbeda tetap disebut'); assert.deepEqual(n(R.urut([x('L', 'lain', 'riil')])), [null, ['Llain']], 'keterangan tidak pernah menjadi kartu'); assert.deepEqual(n(R.urut([])), [null, []]);
+});

@@ -1,4 +1,4 @@
-/* Alert teknikal: pemasangan dengan riwayat pemicu, daftar semua alert, dan kartu di Hari ini. Rumusnya di alert-hitung.js, alert harga di fitur.js. */
+/* Alert teknikal: pemasangan dengan riwayat pemicu, daftar semua alert, dan bacaannya. Rumusnya di alert-hitung.js, alert harga di fitur.js. */
 'use strict';
 let ALT = AH.bersih(store.get('alertteknikal', [])), jenisAL = 'harga'; // jenisAL: jenis yang sedang dibuka di lembar alert
 const simpanALT = () => { const oke = store.set('alertteknikal', ALT); titipLatar(); return oke; }, bacaALT = () => { ALT = AH.bersih(store.get('alertteknikal', [])); };
@@ -13,10 +13,6 @@ function periksaTeknikal(lat = {}) {
 const bacaTeknikal = (c) => { let u = 0; for (const a of ALT) if ((!c || a.s === c) && !a.baca) { a.baca = true; u = 1; } if (u) { simpanALT(); home(); } };
 // Angka teknikal di satu tanggal closing, kalau masih ada di data terbaru
 const angkaTek = (s, d) => { const x = AH.status(s, DATA), i = x ? (d ? x.hari.indexOf(d) : x.hari.length - 1) : -1; return i < 0 ? '' : [Number.isFinite(x.r[i]) && `RSI ${F1.format(x.r[i])}`, Number.isFinite(x.v[i]) && `RVOL ${F1.format(x.v[i])}x`].filter(Boolean).join(', '); };
-function kartuTeknikal() {
-  const l = ALT.filter((a) => !a.baca && a.picu.length && BY[a.s]); if (!l.length) return '';
-  return `<section class="bagian" id="alert-h"><div class="kepala"><h2>Alert teknikal terpicu</h2><button class="tautan" data-act="altbaca">Tandai dibaca</button></div><div class="penuh">${l.map((a) => { const s = BY[a.s], d = a.picu.at(-1), x = angkaTek(s, d); return `<button class="al-kartu" data-open="${a.s}"><span><b class="kode">${a.s}</b> <b>${esc(AH.nama(a.k))}</b></span><span class="kecil diam">Closing ${day(d)}${x ? `. ${x}` : ''}.</span></button>`; }).join('')}</div></section>`;
-}
 
 /* ---------- semua alert di satu tempat ---------- */
 const barisTeknikal = (a) => { const s = BY[a.s], n = a.picu.length, x = !n && angkaTek(s); return `<div class="baris alarm"><button data-open="${a.s}" ${s ? '' : 'disabled'}><b>${a.s}</b>${capAlert(n)}<span>${esc(AH.nama(a.k))}</span><span>${n ? `Terakhir ${day(a.picu.at(-1))}${n > 1 ? `, ${n}x sejak dipasang` : ''}. Tetap aktif.` : x ? `Sekarang ${x}` : s && s.old ? 'Saham tidak ditransaksikan, belum dinilai.' : s && !AH.status(s, DATA) ? 'Menunggu data closing berikutnya.' : 'Dinilai tiap closing.'}</span></button><button class="ikon" data-hapusteknikal="${esc(a.id)}" aria-label="Hapus alert teknikal ${a.s}">${ICON.x}</button></div>`; };

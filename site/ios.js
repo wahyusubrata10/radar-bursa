@@ -11,6 +11,7 @@ const IOS = (() => {
 
   /* ---------- warna sejak gambar pertama ---------- */
   const t0 = simpanan('tema') || 'auto', u0 = simpanan('ukuran'); akar.toggleAttribute('data-gelap', t0 === 'dark' || (t0 === 'auto' && matchMedia('(prefers-color-scheme:dark)').matches)); if (u0 === 'lega' || u0 === 'rapat') akar.dataset.ukuran = u0;
+  { const n = (k, f) => ((simpanan(k) || {})[f] || []).length; if (n('asli', 'tx') || n('dompet', 'pos') || n('dompet', 'tx')) akar.dataset.porto = ''; const r = simpanan('rangka'); if (r && r.w === innerWidth) for (const k of ['a', 't']) if (r[k] > 0) akar.style.setProperty('--kr-' + k, r[k] + 'px'); } // tinggi bagian atas saat terakhir dibuka (rumah.js), jadi isinya datang di tempat yang sama. Kerangka pembuka mengikuti ada tidaknya portofolio
 
   /* ---------- bilah status satu warna dengan tepi atas layar ----------
      iOS 15 sampai 18 membaca meta theme-color. iOS 26 ke atas membaca warna latar unsur "fixed" selebar layar yang menempel di tepi (tinggi di atas 10 px),
