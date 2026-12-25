@@ -3,6 +3,10 @@ const POSISI = (() => {
   const A = typeof ASLI === 'object' ? ASLI : require('./asli-hitung.js');
   // o: hasil ASLI.hitung untuk satu saham. sen: harga jual. Hasil terhadap modal posisi yang masih terbuka, setelah fee
   const hasil = (o, sen) => { if (!o || !(o.q > 0) || !(o.modal > 0) || !(sen > 0)) return null; const u = A.hasilDi(o, sen); return { u, pct: (u / o.modal) * 100 }; };
+  // P/L yang ditampilkan untuk satu saham, sama di daftar, lembar, dan halaman saham. Posisi terbuka: hanya yang masih dipegang, terhadap modalnya; untung lama dan dividen
+  // ada di Total P/L. Posisi ditutup: totalnya. null: tanpa harga, jadi tidak bisa dihitung
+  const PL = (o) => { if (!o.q) return { u: o.untung, pct: (o.untung / (o.beli || 1)) * 100 }; if (!o.adaHarga || !(o.modal > 0)) return null; const u = o.nilai - o.modal; return { u, pct: (u / o.modal) * 100 }; };
+  const rugiBesar = (o) => { const r = o.q > 0 && PL(o); return !!r && r.pct <= -10; }; // "sesuai plan" tidak dipakai untuk kerugian sebesar ini
   // Berapa persen harga p (rupiah) masih boleh turun sampai stop loss (sen). Negatif: sudah lewat
   const jarak = (sen, p) => (sen > 0 && p > 0 ? (1 - sen / 100 / p) * 100 : null);
 
@@ -23,8 +27,8 @@ const POSISI = (() => {
     if (x.salah || x.kembar == null || x.q !== awal.q || x.buka !== awal.buka) return null;
     if (tx.some((t) => t.t > R.sampai && t.t < B.hari)) return null; // IHSG tanggal itu belum ada di riwayat
     if (((R.d[s] && R.d[s].r) || []).some(([d]) => d > x.buka && d <= B.hari)) return null; // rights issue: nilai haknya tidak diketahui
-    return { t: x.buka, saham: ((x.untung - x.dividen) / x.beli) * 100, ihsg: ((x.kembar - x.beli) / x.beli) * 100, tahap: tx.length > 1, dividen: x.dividen > 0 };
+    return { t: x.buka, jual: x.jual > 0, saham: ((x.untung - x.dividen) / x.beli) * 100, ihsg: ((x.kembar - x.beli) / x.beli) * 100, tahap: tx.length > 1, dividen: x.dividen > 0 };
   }
-  return { hasil, jarak, urutan, sejakBeli };
+  return { hasil, PL, rugiBesar, jarak, urutan, sejakBeli };
 })();
 if (typeof module === 'object') module.exports = POSISI;
