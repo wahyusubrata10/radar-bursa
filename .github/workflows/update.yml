@@ -62,6 +62,10 @@ jobs:
       - run: node pipeline/band.cjs
         continue-on-error: true
         timeout-minutes: 1
+      # Rekam jejak money flow per fase, dari simpanan harga di atas. Kalau gagal, hasil sebelumnya dipakai
+      - run: node pipeline/arus.cjs
+        continue-on-error: true
+        timeout-minutes: 1
       # Komoditas mana yang benar-benar menggerakkan saham mana, dihitung sekali sehari
       - run: node pipeline/ikut.cjs
         continue-on-error: true
