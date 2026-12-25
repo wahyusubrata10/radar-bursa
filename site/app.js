@@ -433,7 +433,7 @@ document.addEventListener('touchstart', () => {}, { passive: true }); // Safari 
 /* ---------- data ---------- */
 async function loadHist(code) { const r = await fetch(`data/s/${encodeURIComponent(code)}.json`); if (!r.ok) throw new Error(r.status); return r.json(); }
 const kecil = async (f, v, utuh) => { try { const r = await fetch(`data/${f}.json`, { cache: 'no-cache' }); if (!r.ok) return null; const j = await r.json(); return j && j.v === v && utuh(j) ? j : null; } catch (e) { return null; } };
-const utuh = (s) => s && typeof s.s === 'string' && s.p > 0 && Array.isArray(s.sp) && s.rep && s.x && s.f && Array.isArray(s.why) && Array.isArray(s.warn);
+const utuh = (s) => s && typeof s.s === 'string' && /^[A-Z0-9.-]{1,8}$/.test(s.s) && s.p > 0 && Array.isArray(s.sp) && s.rep && s.x && s.f && Array.isArray(s.why) && Array.isArray(s.warn);
 function use(d) {
   if (!d || d.v !== 2 || !Array.isArray(d.stocks) || !d.id || !d.mood) throw new Error('format');
   if (!(d.usd > 0)) d.us = null; d.stocks = d.stocks.filter((s) => utuh(s) && (d.us || s.mk !== 'us')); if (!d.stocks.length) throw new Error('kosong'); if (!Array.isArray(d.world)) d.world = []; for (const m of [d.id, d.us]) if (m) m.rr ??= 1.3;
