@@ -28,13 +28,13 @@ const DIVIDEN = (() => {
   // Terisi: sudah lewat ex-date. Berarsir garis miring: estimasi
   function lukis({ g, W, H, w, hu, garis, huruf }) {
     const M = R.bulan, mx = Math.max(...M.map((m) => m.nyata + m.kira), 1), dasar = H - 22 * hu, atas = 22 * hu, L = lebar(), x0 = kiri(), q = !mulai ? 0 : Math.min(1, (performance.now() - mulai) / 620), lagi = mulai && q < 1; huruf(12); g.textBaseline = 'middle';
-    const s = SEBARH.langkah(mx, 2); for (let v = s; v <= mx * 1.001; v += s) { const y = Math.round(dasar - (v / mx) * (dasar - atas)) + .5; garis(x0, y, W - 46 * hu, y, w.garis); g.fillStyle = w.redup; g.textAlign = 'right'; g.fillText(singkat(v), W - 8, y); }
+    const s = SEBARH.langkah(mx, 2); for (let v = s; v <= mx * 1.001; v += s) { const y = Math.round(dasar - (v / mx) * (dasar - atas)) + .5; garis(x0, y, W - 46 * hu, y, w.garis); g.fillStyle = w.redup; g.textAlign = 'right'; g.fillText(singkat(v), W - 8, y); } let ujung = -99;
     const xk = Math.round(x0 + (R.kini + 1) * L) + .5; garis(xk, 4, xk, dasar, w.redup, 1, [3, 3]); g.fillStyle = w.redup; g.textAlign = 'right'; g.fillText('Diterima', xk - 6, 8 * hu); g.textAlign = 'left'; g.fillText('Estimasi', xk + 6, 8 * hu);
     M.forEach((m, i) => {
       const e = 1 - (1 - Math.max(0, Math.min(1, q * 1.7 - (i / 24) * .7))) ** 3, x = Math.round(x0 + i * L + 1.5), l = Math.max(3, Math.round(L - 3)), hn = ((m.nyata / mx) * (dasar - atas)) * e, hk = ((m.kira / mx) * (dasar - atas)) * e, on = i === pilih;
       if (m.nyata) { g.fillStyle = on ? w.ink : w.h1; const t = Math.max(2 * e, hn); g.fillRect(x, dasar - t, l, t); }
       if (m.kira) { const t = Math.max(3 * e, hk), y = dasar - hn - t; g.save(); g.beginPath(); g.rect(x, y, l, t); g.clip(); g.strokeStyle = on ? w.ink : w.naik; g.globalAlpha = on ? .75 : .6; g.lineWidth = 1.4; g.beginPath(); for (let k = Math.floor((y - l) / 5) * 5; k < dasar + l; k += 5) { g.moveTo(x, k + l); g.lineTo(x + l, k); } g.stroke(); g.restore(); if (t > 3) { g.strokeStyle = on ? w.ink : w.naik; g.lineWidth = 1.4; g.strokeRect(x + .7, y + .7, l - 1.4, t - 1.4); } }
-      const [y, b] = m.b.split('-'); if ((+b - 1) % 3 === 0) { const jan = b === '01'; g.fillStyle = on ? w.ink : w.redup; g.textAlign = 'center'; g.fillText(jan ? y : B1.format(Date.parse(m.b + '-01')), Math.max(x0 + 12, Math.min(W - 52 * hu, x + l / 2)), H - 8 * hu); }
+      const [y, b] = m.b.split('-'); if ((+b - 1) % 3 === 0) { const jan = b === '01'; g.fillStyle = on ? w.ink : w.redup; g.textAlign = 'center'; const t = jan ? y : B1.format(Date.parse(m.b + '-01')), z = g.measureText(t).width / 2, xt = Math.max(x0 + z, Math.min(W - 52 * hu, x + l / 2)); if (xt - z > ujung + 5) { g.fillText(t, xt, H - 8 * hu); ujung = xt + z; } }
     }); garis(x0, Math.round(dasar) + .5, W - 46 * hu, Math.round(dasar) + .5, w.redup); if (lagi) requestAnimationFrame(() => K?.minta());
   }
   function rinci() {
@@ -49,9 +49,9 @@ const DIVIDEN = (() => {
   let X = null, KX = null, ke = 0, titik = -1; // X: { s, r }
   const exdate = (s) => ((s.dv || []).length ? `<details class="lipat" id="exd"><summary><b>Analisis ex-date</b><span id="exd-r">${s.mk === 'us' ? 2 : 5} tahun</span></summary><div id="exd-s"></div></details>` : '');
   async function bukaX() {
-    const e = $('#exd-s', SB), s = cur; if (!e || !s) return; if (X && X.s === s.s && X.at === DATA.at && e.dataset.siap) return KX?.minta(); const no = ++ke; e.dataset.siap = 1; e.innerHTML = '<p class="keterangan dv-tunggu">Memuat riwayat harga</p>';
-    const [h] = await Promise.all([ambilHarga(s.s), RW ? null : muatRiwayat()]); if (no !== ke || cur !== s || !e.isConnected) return; if (!h) { delete e.dataset.siap; e.innerHTML = '<p class="keterangan">Riwayat harga belum bisa dimuat.</p><button class="tautan" data-act="exulang">Coba lagi</button>'; return; }
-    const u = uraiLilin(h), f = ASLI.faktaDari(bahan(), s.s); X = { s: s.s, at: DATA.at, r: DIVH.exdate(u.t, u.c.map((x) => x / (h.q || 1)), f.dv, f.pecah, (RW && RW.d[s.s] && RW.d[s.s].r) || []) }; if (!RW) $('#exd-r', SB).textContent = '2 tahun'; gambarX(e, X.r);
+    const e = $('#exd-s', SB), s = cur; if (!e || !s) return; if (X && X.s === s.s && X.at === DATA.at && X.rw === !!RW && e.dataset.siap) return KX?.minta(); const no = ++ke; e.dataset.siap = 1; e.innerHTML = '<p class="keterangan dv-tunggu">Memuat riwayat harga</p>';
+    const [h] = await Promise.all([ambilHarga(s.s), RW ? null : muatRiwayat(RWgagal)]); if (no !== ke || cur !== s || !e.isConnected) return; if (!h) { delete e.dataset.siap; e.innerHTML = '<p class="keterangan">Riwayat harga belum bisa dimuat.</p><button class="tautan" data-act="exulang">Coba lagi</button>'; return; }
+    const u = uraiLilin(h), f = ASLI.faktaDari(bahan(), s.s); X = { s: s.s, at: DATA.at, rw: !!RW, r: DIVH.exdate(u.t, u.c.map((x) => x / (h.q || 1)), f.dv, f.pecah, (RW && RW.d[s.s] && RW.d[s.s].r) || []) }; if (!RW) $('#exd-r', SB).textContent = '2 tahun'; gambarX(e, X.r);
   }
   const kembali = (p) => (p == null ? `>${DIVH.LAMA} hari` : p === 1 ? 'Hari itu' : `${p} hari`);
   function gambarX(e, r) {
