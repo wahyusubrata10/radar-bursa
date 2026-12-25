@@ -444,3 +444,4 @@ textarea{width:100%;border:0;background:var(--naung);border-radius:var(--r);padd
 .mf-rj thead th{white-space:nowrap}.mf-rj .kini :is(td,th){font-weight:740;background:var(--naung)}
 .mf-lebar{margin-top:.9rem}#mf-p{margin:.7rem calc(-1*var(--tepi)) .5rem;padding-inline:var(--tepi)}#mf-p~.penuh{margin-top:.35rem}
 #jl-cari{margin-inline:var(--tepi)}.sk-l{margin-top:.3rem}.sk-l>*+*{border-top:1px solid var(--garis)}.sk-l .rm-e+.rm-b{border:0}
+.cb-buka{margin-top:1rem;border-top:1px solid var(--garis)!important}
