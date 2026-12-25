@@ -57,5 +57,8 @@ function Peta(el, o) {
   document.fonts?.load(`750 16px ${FONT}`).then(() => ulang(), () => {});
   // Potret keadaan sekarang di atas peta lalu memudar, supaya terlihat petak mana yang berubah warna
   const foto = () => { if (!W || hemat.matches) return; el.querySelector('.foto')?.remove(); const c = buat(), [g, r] = siap(c); c.className = 'foto'; for (const x of [A, C[1 - ak], C[ak], B]) { const m = new DOMMatrix(getComputedStyle(x).transform); g.globalAlpha = +x.style.opacity || (x === A ? 1 : 0); g.setTransform(m.a, 0, 0, m.d, m.e * r, m.f * r); g.drawImage(x, 0, 0); } el.append(c); c.style.zIndex = 4; c.style.pointerEvents = 'none'; c.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 220, easing: 'ease-out' }).finished.then(() => c.remove(), () => {}); };
-  return { foto, warnai, isi, minta: ulang, semua, masuk, ulangi() { warna = null; ulang(); }, K, D: () => D, kini: () => kini };
+  // Letak petak satu saham di layar beserta tulisannya, dari penggambar yang sama
+  const letak = (k) => { const c = T[ak], d = kini && c && !jl && D.find((q) => q.n === kini), q = d && d.c.find((x) => x.s === k); if (!q || Math.abs(K.z - c.z) > .01) return null; const r = el.getBoundingClientRect(), x = o.nilai(k), t = [], kx = sx * c.z, ky = sy * c.z, x0 = Math.max(0, q.k.a * kx + c.x), y0 = Math.max(0, q.k.b * ky + c.y), x1 = Math.min(W, q.k.c * kx + c.x), y1 = Math.min(H, q.k.d * ky + c.y); if (r.left < -2 || r.left > 2 + innerWidth - r.width || x1 - x0 < 8 || y1 - y0 < 8) return null;
+    tulis({ fillText(s, a, b) { t.push({ t: s, x: r.left + a, y: r.top + b, font: this.font, w: this.fillStyle }); } }, [k], q.k, x, c, false, warna.t[tahap(x)]); return { x: r.left + x0, y: r.top + y0, w: x1 - x0, h: y1 - y0, warna: isian(x, [k]), teks: t }; };
+  return { foto, letak, warnai, isi, minta: ulang, semua, masuk, ulangi() { warna = null; ulang(); }, K, D: () => D, kini: () => kini };
 }
