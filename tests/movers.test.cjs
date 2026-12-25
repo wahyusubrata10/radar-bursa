@@ -5,9 +5,9 @@ test('gainer dan loser: urut, tanpa saham sepi, diam, suspensi, atau AS', () => 
   eq.deepEqual(H.gerak(l, 1).map((x) => x.s), ['B', 'A']); eq.deepEqual(H.gerak(l, -1).map((x) => x.s), ['F']); eq.deepEqual(H.gerak(l, -1, 'w').map((x) => x.s), ['A']);
 });
 test('most active memakai nilai hari itu, dengan median sebagai cadangan', () => { const l = [S('A', { nt: [1e9, 9e9] }), S('B', { nt: [2e9, 3e9] })]; eq.deepEqual(H.aktif(l).map((x) => x.s), ['B', 'A']); eq.deepEqual(H.aktif(l, 'w').map((x) => x.s), ['A', 'B']); eq.equal(H.punyaNilai([S('A')]), false); eq.equal(H.nilai(S('A'), 'd'), 5e9); });
-test('kontribusi: jumlahnya sama dengan perubahan total market cap dikali IHSG awal', () => {
-  const l = [S('A', { d: 10, f: { mc: 110 } }), S('B', { d: -5, f: { mc: 285 } }), S('C', { d: 0, f: { mc: 600 } }), S('D', { d: 5, f: {} })], k = H.kontribusi(l, { p: 5050, d: 1, sp: [1, 5000, 1, 1, 1, 1, 5050] });
-  eq.equal(k.saham, 3); eq.ok(Math.abs(k.naik[0].poin - 50) < 1e-6); eq.ok(Math.abs(k.turun[0].poin + 75) < 1e-6); eq.ok(Math.abs(k.jumlah + 25) < 1e-6); eq.ok(Math.abs(k.nyata - 50) < 1e-6); eq.equal(H.kontribusi(l, null), null); eq.equal(H.kontribusi([], { p: 1, d: 0 }), null);
+test('market cap terbesar: urut, tanpa saham AS, suspensi, atau tanpa data', () => {
+  const l = [S('A', { f: { mc: 5 } }), S('B', { f: { mc: 9 } }), S('C', { f: {} }), S('D', { f: { mc: 99 }, mk: 'us' }), S('E', { f: { mc: 50 }, old: true }), S('F', { f: null })];
+  eq.deepEqual(H.besar(l).map((x) => x.s), ['B', 'A']); eq.equal(H.besar(l, 1).length, 1);
 });
 test('ARA dan ARB: tepat di batas saja, FCA 10%, aksi korporasi tidak dihitung', () => {
   eq.equal(MV.ar(A, 100, 135, T), 1); eq.equal(MV.ar(A, 100, 134, T), 0); eq.equal(MV.ar(A, 1000, 1250, T), 1); eq.equal(MV.ar(A, 1000, 930, T), -1); eq.equal(MV.ar(A, 1000, 700, T), 0); eq.equal(MV.ar(A, 1000, 1100, T, true), 1); eq.equal(MV.ar(A, 1000, 900, T, true), -1); eq.equal(MV.ar(A, 1000.5, 930, T), 0); eq.equal(MV.ar(A, 50, 50, T), 0); eq.equal(MV.ar(A, 1000, 850, Date.UTC(2026, 8, 1)), -1);

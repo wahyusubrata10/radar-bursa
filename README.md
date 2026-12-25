@@ -36,7 +36,7 @@ Setiap perubahan di `main` membuat tanda versi baru. Aplikasi yang sudah terpasa
 
 ## Market movers
 
-Menu Pasar, bagian Movers. Kontributor IHSG adalah estimasi dari market cap penuh, sedangkan IHSG memakai free float, jadi jumlahnya ditampilkan di samping perubahan IHSG yang sebenarnya. Nilai transaksi dan status ARA/ARB dihitung `pipeline/movers.cjs` dengan aturan `engine/analysis.js`.
+Menu Pasar, bagian Movers. Kontribusi poin per saham ke IHSG tidak ditampilkan: IHSG memakai bobot free float yang tidak tersedia, dan dengan market cap penuh urutan penyumbangnya sering keliru. Nilai transaksi dan status ARA/ARB dihitung `pipeline/movers.cjs` dengan aturan `engine/analysis.js`.
 
 ## Kalkulator saham
 
