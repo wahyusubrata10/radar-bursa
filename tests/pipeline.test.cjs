@@ -1,7 +1,7 @@
 const test = require('node:test'), assert = require('node:assert/strict'), fs = require('fs'), os = require('os'), path = require('path');
 const { execFileSync } = require('child_process'); const P = require('../pipeline/plain.cjs');
 const root = path.join(__dirname, '..');
-const make = (...a) => { const out = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'yh-')), 'data'); execFileSync('node', [path.join(root, 'pipeline/build.cjs'), '--demo', '--out', out, ...a]); const d = JSON.parse(fs.readFileSync(path.join(out, 'latest.json'))); return { d, out }; };
+const make = (...a) => { const out = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'yh-')), 'data'); execFileSync('node', [path.join(root, 'pipeline/build.cjs'), '--demo', '--kini', process.env.KINI || '2026-12-23T10:00:00Z', '--out', out, ...a]); const d = JSON.parse(fs.readFileSync(path.join(out, 'latest.json'))); return { d, out }; };
 const { d, out } = make('--seed', '2', '--tilt', '0.25'), sad = make('--seed', '7').d;
 
 test('semua saham lengkap dan punya grafik', () => {

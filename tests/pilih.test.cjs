@@ -44,7 +44,7 @@ test('kode alasan: data lama tanpa kd dibaca dari kalimatnya', () => {
 test('angka risk/reward yang gagal tidak dibulatkan menjadi sama dengan minimumnya', () => { eq.equal(H.angkaRR(1.97, 2), 1.9); eq.equal(H.angkaRR(.84, 2), .8); eq.equal(H.angkaRR(1.29, 1.3), 1.2); eq.equal(H.angkaRR(2.04, 2), 2); });
 test('pipeline menulis kode alasan yang sama dengan cadangannya, dan layar mengenal semuanya', () => {
   const kena = new Set(); for (const a of [['--seed', '7'], ['--seed', '2', '--tilt', '0.25']]) {
-    const out = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'yh-')), 'data'); execFileSync('node', [path.join(__dirname, '../pipeline/build.cjs'), '--demo', '--out', out, ...a]); const d = JSON.parse(fs.readFileSync(path.join(out, 'latest.json')));
+    const out = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'yh-')), 'data'); execFileSync('node', [path.join(__dirname, '../pipeline/build.cjs'), '--demo', '--kini', process.env.KINI || '2026-12-23T10:00:00Z', '--out', out, ...a]); const d = JSON.parse(fs.readFileSync(path.join(out, 'latest.json')));
     for (const s of d.stocks) { eq.equal(!!s.kd, s.v !== 'menarik', s.s); if (!s.kd) continue; kena.add(s.kd); if (s.wait) eq.equal(s.kd, s.wait); else { eq.ok(H.SEBAB[s.kd], s.kd); eq.equal(H.kode({ ...s, kd: undefined }), s.kd, s.no); } eq.equal(s.v === 'hindari', ['atr', 'rugi', 'utang', 'goreng', 'fca'].includes(s.kd) || (s.kd === 'suspensi' && s.v === 'hindari'), s.s); }
   } eq.ok(kena.size >= 6, [...kena].join());
 });

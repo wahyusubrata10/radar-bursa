@@ -4,6 +4,8 @@ const { sinyal } = require('./sinyal.cjs');
 const RS = require('../site/kenapa.js'), RB = require('./load.cjs'), yahoo = require('./yahoo.cjs'), P = require('./plain.cjs'), F = require('./fund.cjs'), { N, US } = require('./names.cjs'), { zones } = require('./zona.cjs'), PT = require('./peta.cjs'), TK = require('../site/teknikal.js'), J = require('./jaga.cjs');
 const { D, E, A, M, I } = RB;
 const arg = (k, d) => { const i = process.argv.indexOf(k); return i < 0 ? d : process.argv[i + 1]; };
+// Data contoh ikut tanggal hari ini. --kini mengunci tanggalnya, supaya uji sebelum terbit tidak bisa berubah hasil karena berganti hari
+if (process.argv.includes('--demo') && process.argv.includes('--kini')) { const D0 = Date, k = D0.parse(process.argv[process.argv.indexOf('--kini') + 1]); globalThis.Date = class extends D0 { constructor(...a) { a.length ? super(...a) : super(k); } static now() { return k; } }; }
 const DEMO = process.argv.includes('--demo'); const OUT = path.resolve(arg('--out', path.join(__dirname, '..', 'site/data')));
 const CACHE = path.join(__dirname, '..', '.cache');
 const ok = Number.isFinite; const r2 = (x) => (ok(x) ? Math.round(x * 100) / 100 : null); const log = (...a) => console.log(...a);
