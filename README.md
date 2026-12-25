@@ -42,6 +42,12 @@ Menu Pasar, bagian Movers. Kontribusi poin per saham ke IHSG tidak ditampilkan: 
 
 ARA/ARB, average, P/L net, position size, recovery, dan rights issue. Hitungannya di `site/kalku-hitung.js`, memakai fee, fraksi harga, dan jumlah lot dari berkas hitungan lain. ARB 7% berlaku sampai 30 Juni 2027: sesudah itu ubah `ARB` dan `SAMPAI` di sana serta `A.arPct` di `engine/analysis.js`. Ujinya gagal bila keduanya berbeda.
 
+## Cek sebelum beli
+
+Di halaman saham dan di formulir Catat pembelian: bobot saham, bobot sektor, jumlah saham, dan rugi di stop loss, sebelum dan sesudah pembelian. Hitungannya di `site/cekbeli-hitung.js`, seluruhnya memakai `site/asli-hitung.js`, jadi angka "sesudah" sama dengan Portofolio bila pembelian itu dicatat. Kas tidak tercatat, jadi bobot dihitung dari nilai saham saja.
+
+Korelasi memakai closing satu bulan di `latest.json`, supaya tidak ada berkas per saham yang diminta karena sahamnya dipegang. Sampelnya hanya 21 return harian dan lemah sebagai petunjuk ke depan.
+
 ## Alert teknikal
 
 Syarat (breakout 55 hari, RVOL, RSI 14, tembus MA50/MA200) dinilai dari closing, saat menyeberang, satu kali per kejadian. `pipeline/alert.cjs` menyisipkan status 6 closing terakhir semua saham ke `latest.json`; HP dan `site/sw.js` mencocokkannya sendiri dengan `site/alert-hitung.js`, rumus yang sama dengan grafik riwayat pemicu di layar. Hari ex-date, stock split, dan hari tanpa transaksi tidak memicu.
