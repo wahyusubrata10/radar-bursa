@@ -25,9 +25,13 @@ Di repo ini buka Settings, Pages, lalu pada Source pilih "GitHub Actions". Setel
 
 Setiap perubahan di `main` membuat tanda versi baru. Aplikasi yang sudah terpasang mencarinya saat dibuka, saat kembali dibuka, dan tiap 10 menit, lalu memasangnya sendiri. Kalau sedang dipakai, muncul tawaran "Versi baru siap". Catatan di HP tidak tersentuh.
 
+## Alert teknikal
+
+Syarat (breakout 55 hari, RVOL, RSI 14, tembus MA50/MA200) dinilai dari closing, saat menyeberang, satu kali per kejadian. `pipeline/alert.cjs` menyisipkan status 6 closing terakhir semua saham ke `latest.json`; HP dan `site/sw.js` mencocokkannya sendiri dengan `site/alert-hitung.js`, rumus yang sama dengan grafik riwayat pemicu di layar. Hari ex-date, stock split, dan hari tanpa transaksi tidak memicu.
+
 ## Push notification
 
-HP membuat kunci pengirimnya sendiri di Pengaturan, Alert harga. Kode aktivasinya disimpan pemilik repo sebagai secret GitHub Actions bernama `NOTIF` (perangkat kedua `NOTIF2`). `pipeline/dorong.cjs` mengirim ringkasan pasar setelah sesi I dan setelah penutupan. Isinya hanya data pasar; alert dan portofolio dicocokkan di HP oleh `site/sw.js`. Tanpa secret, langkah ini tidak melakukan apa-apa.
+HP membuat kunci pengirimnya sendiri di Pengaturan, bagian Alert. Kode aktivasinya disimpan pemilik repo sebagai secret GitHub Actions bernama `NOTIF` (perangkat kedua `NOTIF2`). `pipeline/dorong.cjs` mengirim ringkasan pasar setelah sesi I dan setelah penutupan. Isinya hanya data pasar; alert dan portofolio dicocokkan di HP oleh `site/sw.js`. Tanpa secret, langkah ini tidak melakukan apa-apa.
 
 ## Mencoba di komputer
 

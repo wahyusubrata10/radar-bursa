@@ -1,7 +1,7 @@
 // Kerangka dari simpanan (instan), data dari internet dulu lalu simpanan bila gagal.
-importScripts('ingat.js');
+importScripts('ingat.js', 'alert-hitung.js');
 const V = 'yh-__BUILD__', DATA = 'yh-data';
-const SHELL = ['./', 'index.html', 'app.css', 'ios.css', 'ios.js', 'gerak.js', 'teknikal.js', 'logika.js', 'grafik.js', 'peta.js', 'putar-hitung.js', 'putar.js', 'band-hitung.js', 'band.js', 'dca-hitung.js', 'dca.js', 'alat.js', 'ingat.js', 'fitur.js', 'pro.js', 'latihan.js', 'lapor.js', 'kenapa.js', 'pilih-hitung.js', 'cek-hitung.js', 'cek.js', 'dorong.js', 'jalur.css', 'jalur.js', 'jalur-pasang.js', 'peluang.js', 'jalan.json', 'kalimat.js', 'racik-kerja.js', 'racik.js', 'asli-hitung.js', 'asli.js', 'app.js', 'manifest.webmanifest', 'icons/icon-180.png', 'icons/icon-192.png', 'fonts/mona-sans.woff2'];
+const SHELL = ['./', 'index.html', 'app.css', 'ios.css', 'ios.js', 'gerak.js', 'teknikal.js', 'logika.js', 'grafik.js', 'peta.js', 'putar-hitung.js', 'putar.js', 'band-hitung.js', 'band.js', 'dca-hitung.js', 'dca.js', 'alert-hitung.js', 'alert.js', 'alat.js', 'ingat.js', 'fitur.js', 'pro.js', 'latihan.js', 'lapor.js', 'kenapa.js', 'pilih-hitung.js', 'cek-hitung.js', 'cek.js', 'dorong.js', 'jalur.css', 'jalur.js', 'jalur-pasang.js', 'peluang.js', 'jalan.json', 'kalimat.js', 'racik-kerja.js', 'racik.js', 'asli-hitung.js', 'asli.js', 'app.js', 'manifest.webmanifest', 'icons/icon-180.png', 'icons/icon-192.png', 'fonts/mona-sans.woff2'];
 // Alamatnya diberi tanda versi, supaya server perantara tidak mungkin memberi berkas versi lama. Satu saja gagal, versi ini batal dan yang lama tetap dipakai
 const isi = async () => { const r = await Promise.all(SHELL.map(async (u) => { const x = await fetch(`${u}?v=${V}`, { cache: 'no-cache' }); if (!x.ok) throw new Error(u); return [u, x]; })), c = await caches.open(V); await Promise.all(r.map(([u, x]) => c.put(u, x))); };
 // Kalau simpanannya terhapus (misalnya oleh aplikasi lain di alamat yang sama), diisi lagi begitu ada internet
@@ -26,12 +26,12 @@ async function cekHarga(dorong) {
   const c = await caches.open('ingat'), d = await baca(c, 'daftar'); if (!d || (!d.nyala && !dorong) || Notification.permission !== 'granted') return;
   const r = await fetch(new URL('data/latest.json', self.registration.scope), { cache: 'no-cache' }); if (!r.ok) return; const simpan = r.clone(), j = await r.json(); if (!j || j.v !== 2 || !Array.isArray(j.stocks)) return;
   await (await caches.open(DATA)).put(new URL('data/latest.json', self.registration.scope).href, simpan);
-  const { baru, sudah } = INGAT.baru(INGAT.cek(d, j.stocks), await baca(c, 'sudah')); if (baru.length) { const k = (await baca(c, 'kena')) || {}; for (const x of baru) if (x.id.startsWith('a:')) k[x.id] = { t: Date.now(), p: x.p }; for (const id in k) if (Date.now() - k[id].t > 60 * 864e5) delete k[id]; await tulis(c, 'kena', k); }
+  const { baru, sudah } = INGAT.baru([...INGAT.cek(d, j.stocks), ...AH.cek(d.teknikal, j)], await baca(c, 'sudah')), kirim = AH.terbaru(baru); if (baru.length) { const k = (await baca(c, 'kena')) || {}; for (const x of baru) if (/^[ak]:/.test(x.id)) k[x.id] = { t: Date.now(), p: x.p || 0 }; for (const id in k) if (Date.now() - k[id].t > 60 * 864e5) delete k[id]; await tulis(c, 'kena', k); }
   await tulis(c, 'sudah', sudah);
   const o = { icon: 'icons/icon-192.png', lang: 'id' };
   if (dorong) { const i = j.stocks.reduce((a, s) => ((a[s.s] = s), a), {}), l = [...new Set([...(d.milik || []).map((x) => x.s), ...(d.riil || [])])].map((k) => i[k]).filter((s) => s && !s.old); dorong.milik = l.sort((a, b) => a.d - b.d).slice(0, 4).map((s) => `${s.s} ${PS(s.d)}`).join(', '); }
-  if (baru.length > 3) return self.registration.showNotification(`${baru.length} alert portofolio`, { ...o, body: baru.map((x) => x.judul).join('. '), tag: 'banyak' });
-  for (const x of baru) await self.registration.showNotification(x.judul, { ...o, body: x.isi, tag: x.id, data: { s: x.s } });
+  if (kirim.length > 3) return self.registration.showNotification(`${kirim.length} alert terpicu`, { ...o, body: kirim.map((x) => x.judul).join('. '), tag: 'banyak' });
+  for (const x of kirim) await self.registration.showNotification(x.judul, { ...o, body: x.isi, tag: x.id, data: { s: x.s } });
 }
 // Push dari GitHub Actions. Isinya hanya data pasar; alert dan portofolio dicocokkan di sini. Tiap push wajib menampilkan notifikasi
 async function terimaDorong(e) {
