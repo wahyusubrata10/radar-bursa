@@ -7,10 +7,13 @@ const DIVH = (() => {
   const setahun = (t, n = 1) => { const y = +t.slice(0, 4) + n, s = `${y}${t.slice(4)}`; return A.tglSah(s) ? s : `${y}-02-28`; };
   const tengah = (a) => { const s = [...a].sort((x, y) => x - y), n = s.length; return n ? (n % 2 ? s[n >> 1] : s[n / 2 - 1] === s[n / 2] ? s[n / 2] : (s[n / 2 - 1] + s[n / 2]) / 2) : null; };
 
+  /* Dividen setahun tanpa hitungan dobel: ex-date yang maju membuat dividen tahun lalu dan tahun ini sama-sama jatuh dalam 12 bulan terakhir (ADRO: 30 Des 2025 dan 9 Des 2026).
+     Yang lama dibuang bila penggantinya sudah ada di sekitar tanggal yang sama tahun ini. l: [[tanggal, ...]] dalam 12 bulan terakhir; jendela menyempit untuk yang sering membayar */
+  const tanpaDobel = (l) => { const w = Math.min(45, 365 / l.length / 2) * 864e5; return l.filter(([d]) => { const e = Date.parse(d) + 364 * 864e5; return !l.some(([y]) => y > d && Math.abs(Date.parse(y) - e) < w); }); };
   /* Perkiraan 12 bulan ke depan untuk q lembar: semua ex-date 12 bulan terakhir diulang di tanggal yang sama tahun depan, per lembar sesudah stock split.
      f: ASLI.fakta. Hasil: [{ t, q, rp, b (net), dari (ex-date asalnya) }] */
   function estimasi(f, q, hari) {
-    if (!(q > 0)) return []; const batas = setahun(hari, -1), dv = f.dv.filter(([d]) => d > batas && d <= hari).map(([d, rp]) => [setahun(d), f.pecah.reduce((a, [w, n, k]) => (w > d ? (a * k) / n : a), rp), d]); if (!dv.length) return [];
+    if (!(q > 0)) return []; const batas = setahun(hari, -1), dv = tanpaDobel(f.dv.filter(([d]) => d > batas && d <= hari)).map(([d, rp]) => [setahun(d), f.pecah.reduce((a, [w, n, k]) => (w > d ? (a * k) / n : a), rp), d]); if (!dv.length) return [];
     const o = A.jalan([{ id: 'maju', s: 'X', a: 'beli', t: hari, q, h: 1 }], { pecah: [], dv }, setahun(hari), 0, null); let i = 0; return o.dvl.map((x) => ({ ...x, dari: dv[i++][2] }));
   }
 
@@ -46,6 +49,6 @@ const DIVH = (() => {
     const jejak = l[0].jejak.map((_, k) => { const a = l.map((x) => x.jejak[k]).filter((v) => v != null); return a.length * 2 > n ? tengah(a) : null; }), m = tengah(l.map((x) => x.pulih ?? Infinity));
     return { cukup: true, n, l, lewat, jejak, yield: tengah(l.map((x) => x.yield)), turun: tengah(l.map((x) => x.turun)), rasio: tengah(l.map((x) => x.rasio)), pulih: Number.isFinite(m) ? Math.round(m) : null, belum: l.filter((x) => x.pulih == null).length };
   }
-  return { estimasi, ringkas, exdate, setahun, tambahBulan, tengah, iso, MIN, LAMA, AWAL, YMIN };
+  return { tanpaDobel, estimasi, ringkas, exdate, setahun, tambahBulan, tengah, iso, MIN, LAMA, AWAL, YMIN };
 })();
 if (typeof module === 'object') module.exports = DIVH;

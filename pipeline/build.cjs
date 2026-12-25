@@ -1,6 +1,6 @@
 // Membuat data siap tampil: node pipeline/build.cjs [--demo] [--out site/data]
 const fs = require('fs'), path = require('path');
-const { sinyal } = require('./sinyal.cjs');
+const { sinyal } = require('./sinyal.cjs'), { tanpaDobel } = require('../site/dividen-hitung.js');
 const RS = require('../site/kenapa.js'), RB = require('./load.cjs'), yahoo = require('./yahoo.cjs'), P = require('./plain.cjs'), F = require('./fund.cjs'), { N, US } = require('./names.cjs'), { zones } = require('./zona.cjs'), PT = require('./peta.cjs'), TK = require('../site/teknikal.js'), J = require('./jaga.cjs');
 const { D, E, A, M, I } = RB;
 const arg = (k, d) => { const i = process.argv.indexOf(k); return i < 0 ? d : process.argv[i + 1]; };
@@ -55,7 +55,7 @@ async function fundamentals(rows, us) {
   save('fund.json', c); log(`laporan keuangan: ${syms.filter((s) => c[s]).length}/${syms.length} (gagal ${bad})`);
   MENTAH.push(...syms.filter((s) => c[s]).map((s) => ({ s, us, raw: c[s].v, fx: us ? ({ USD: 1, TWD: 1 / 32 })[c[s].v.cur] || NaN : c[s].v.cur === 'IDR' ? 1 : c[s].v.cur === 'USD' ? kurs || NaN : NaN })));
   return (s) => { const r = c[s]; if (!r) return null; const cur = r.v.cur; const v = F.derive(r.v, { price: us ? px[s] / 100 : px[s], fx: us ? (cur === 'USD' ? 1 : NaN) : cur === 'IDR' ? 1 : cur === 'USD' ? kurs || NaN : NaN, noVal: NOVAL.has(s), splits: belum(s, r, SPLIT[us ? s : s + '.JK']) });
-    const dv = DIV[us ? s : s + '.JK'], sejak = Date.now() / 1000 - 365 * 86400; if (v && dv) { v.divYield = (dv.reduce((a, x) => a + (x[0] >= sejak ? x[1] : 0), 0) / (us ? px[s] / 100 : px[s])) * 100; v.rutin = dv.some((x) => x[0] < sejak); }
+    const dv = DIV[us ? s : s + '.JK'], sejak = Date.now() / 1000 - 365 * 86400; if (v && dv) { v.divYield = (tanpaDobel(dv.filter((x) => x[0] >= sejak).map((x) => [new Date(x[0] * 1000).toISOString().slice(0, 10), x[1]])).reduce((a, x) => a + x[1], 0) / (us ? px[s] / 100 : px[s])) * 100; v.rutin = dv.some((x) => x[0] < sejak); }
     if (v && us) for (const k of ['marketCap', 'fcf', 'ocf']) v[k] *= kurs; return v; };
 }
 

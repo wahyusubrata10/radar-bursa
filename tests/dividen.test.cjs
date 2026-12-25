@@ -6,8 +6,11 @@ const jalan = (tx, b, sp) => { const j = { v: 1, banding: null, tx }; return D.r
 
 test('tanggal setahun dan bulan', () => { assert.equal(D.setahun('2024-02-29'), '2025-02-28'); assert.equal(D.setahun('2024-02-29', -1), '2023-02-28'); assert.equal(D.setahun(hari, -1), '2025-12-23'); assert.equal(D.tambahBulan('2026-12', 1), '2027-01'); assert.equal(D.tambahBulan('2026-01', -1), '2025-12'); assert.equal(D.tambahBulan('2026-12', -11), '2026-01'); });
 test('estimasi: ex-date 12 bulan terakhir diulang tahun depan, net pajak 10%', () => {
-  const e = D.estimasi({ pecah: [], dv: [['2025-12-23', 9], ['2025-12-24', 10], ['2026-06-10', 50], ['2026-12-23', 5]] }, 1000, hari);
-  assert.deepEqual(e.map((x) => [x.t, x.b, x.dari]), [['2026-12-24', 9000, '2025-12-24'], ['2027-06-10', 45000, '2026-06-10'], ['2027-12-23', 4500, '2026-12-23']]); assert.deepEqual(D.estimasi({ pecah: [], dv: [['2026-06-10', 50]] }, 0, hari), []);
+  const e = D.estimasi({ pecah: [], dv: [['2025-12-23', 9], ['2025-12-24', 10], ['2026-06-10', 50]] }, 1000, hari);
+  assert.deepEqual(e.map((x) => [x.t, x.b, x.dari]), [['2026-12-24', 9000, '2025-12-24'], ['2027-06-10', 45000, '2026-06-10']]);
+  // Batas akhir: ex-date hari ini ikut, dan menggantikan ex-date 24 Des tahun lalu yang maju sehari
+  assert.deepEqual(D.estimasi({ pecah: [], dv: [['2025-12-24', 10], ['2026-06-10', 50], ['2026-12-23', 5]] }, 1000, hari).map((x) => [x.t, x.b, x.dari]), [['2027-06-10', 45000, '2026-06-10'], ['2027-12-23', 4500, '2026-12-23']]);
+  assert.deepEqual(D.estimasi({ pecah: [], dv: [['2026-06-10', 50]] }, 0, hari), []);
 });
 test('estimasi: stock split sesudah ex-date membagi dividen per lembar', () => { const e = D.estimasi({ pecah: [['2026-08-01', 5, 1]], dv: [['2026-06-10', 50], ['2026-09-01', 4]] }, 500, hari); assert.deepEqual(e.map((x) => [x.rp, x.b]), [[10, 4500], [4, 1800]]); });
 test('diterima sama dengan hitungan portofolio riil, perkiraan memakai lembar yang masih dipegang', () => {
@@ -35,4 +38,11 @@ const f = path.join(__dirname, '../site/data');
 test('data sungguhan: yield dan rasio masuk akal di semua saham', { skip: !fs.existsSync(path.join(f, 'asli.json')) || !fs.existsSync(path.join(f, 'l')) }, () => {
   const J = JSON.parse(fs.readFileSync(path.join(f, 'asli.json'))), ras = []; let cukup = 0; for (const s of Object.keys(J.d)) { let h; try { h = JSON.parse(fs.readFileSync(path.join(f, 'l', s + '.json'))); } catch (e) { continue; } let d = h.t0; const t = [d, ...h.dt.map((x) => (d += x))], r = D.exdate(t, h.c.map((x) => x / (h.q || 1)), A.fakta(J.d[s], J.sampai, null, J.sampai).dv, J.d[s].p, J.d[s].r); if (r.cukup) { cukup++; ras.push(r.rasio); } }
   assert.ok(cukup > 50, String(cukup)); const m = D.tengah(ras); assert.ok(m > .3 && m < 1.5, String(m)); console.log('saham cukup sampel', cukup, 'rasio tengah', m.toFixed(2));
+});
+test('ex-date yang maju tidak dihitung dua kali, pembayar kuartalan dan bulanan tetap utuh', () => {
+  const D = require('../site/dividen-hitung.js'), t = (l) => D.tanpaDobel(l.map((d) => [d, 1])).map((x) => x[0]);
+  assert.deepEqual(t(['2025-12-30', '2026-04-20', '2026-12-09']), ['2026-04-20', '2026-12-09']);
+  assert.deepEqual(t(['2026-02-10', '2026-05-10', '2026-08-10', '2026-11-10']).length, 4);
+  assert.deepEqual(t(['2026-04-20', '2026-12-09']).length, 2); assert.equal(D.tanpaDobel([]).length, 0);
+  const bulanan = Array.from({ length: 12 }, (_, i) => new Date(Date.UTC(2026, i, 15)).toISOString().slice(0, 10)); assert.equal(t(bulanan).length, 12);
 });
