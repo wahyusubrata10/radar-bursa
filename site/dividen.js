@@ -3,7 +3,7 @@
 'use strict';
 const DIVIDEN = (() => {
   const BT = new Intl.DateTimeFormat('id-ID', { month: 'short', year: 'numeric', timeZone: 'UTC' }), B1 = new Intl.DateTimeFormat('id-ID', { month: 'short', timeZone: 'UTC' }), bln = (b) => BT.format(Date.parse(b + '-01')), persen = (x) => `${F1.format(x)}%`;
-  const NOTA = 'Estimasi dari 12 bulan terakhir, bukan pengumuman.', spesial = (s) => !!BY[s] && PILIH.dividen(BY[s]).spesial;
+  const NOTA = 'Estimasi dari 12 bulan terakhir, bukan pengumuman. Aktual per saham umumnya 0,3–2x estimasi.', spesial = (s) => !!BY[s] && PILIH.dividen(BY[s]).spesial;
   let R = null, K = null, pilih = -1, mulai = 0, tumbuh = false; // pilih: bulan yang dibaca, mulai: saat batang mulai tumbuh
   const olah = (l) => { const b = bahan(); return DIVH.ringkas(l, (s) => ASLI.faktaDari(b, s), b.hari, spesial); };
 
@@ -59,7 +59,7 @@ const DIVIDEN = (() => {
     if (!r.cukup) { e.innerHTML = `<p class="keterangan">Tidak cukup data: ${r.n} ex-date dengan dividen min. 1% dari harga, perlu ${DIVH.MIN}.${kecil}</p>${tabel}`; return; }
     e.innerHTML = `<dl class="vb-baca ex-m"><div><dt>Dividen</dt><dd>${persen(r.yield)}</dd></div><div><dt>Harga di ex-date</dt><dd class="${kls(-r.turun)}">${pct(-r.turun)}</dd></div><div><dt>Harga kembali</dt><dd>${kembali(r.pulih)}</dd></div></dl>
     <canvas id="ex-g" class="penuh kunci" role="img" aria-label="Median pergerakan harga dari 10 hari sebelum sampai 60 hari setelah ex-date"></canvas><p class="keterangan kecil" id="ex-b" aria-live="polite"></p>
-    <p class="keterangan">Median ${r.n} ex-date. Rasio penurunan terhadap dividen ${F0.format(Math.max(0, r.rasio) * 100)}%. ${r.belum ? `${r.belum} dari ${r.n} belum kembali dalam ${DIVH.LAMA} hari bursa.` : `Semua kembali dalam ${DIVH.LAMA} hari bursa.`}</p>${tabel}<p class="halus">Dari closing sebelum ex-date, belum dikoreksi pergerakan IHSG.${kecil} Sampel kecil, bukan prediksi.</p>`;
+    <p class="keterangan">Median ${r.n} ex-date. Rasio penurunan terhadap dividen ${F0.format(Math.max(0, r.rasio) * 100)}%. ${r.belum ? `${r.belum} dari ${r.n} belum kembali dalam ${DIVH.LAMA} hari bursa.` : `Semua kembali dalam ${DIVH.LAMA} hari bursa.`}</p>${tabel}<p class="halus">Dari closing sebelum ex-date, belum dikoreksi pergerakan IHSG.${kecil} Sampel kecil, bukan prediksi.</p><p class="keterangan"><b>Beli di cum-date demi dividen:</b> historis kalah ±1% dari saham lain dalam 5 hari.</p>`;
     KX = Kanvas($('#ex-g', e), lukisX); bacaX(); jariGrafik(KX.cv, (x) => { const n = r.jejak.length - 1, i = x == null ? -1 : Math.max(0, Math.min(n, Math.round(((x - 20) / (KX.W - 80 * KX.hu)) * n))); if (i === titik) return; if (i === DIVH.AWAL + 1) buzz(4); titik = i; bacaX(); KX.minta(); });
   }
   function bacaX() {

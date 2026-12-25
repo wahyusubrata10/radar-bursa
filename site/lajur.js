@@ -51,13 +51,15 @@ function risikoUtama(s) {
   const sama = SAMA[PILIH.kode(s)], usang = s.warn.filter((x) => /^Laporan .+ belum tersedia/.test(x)), tk = s.x.tk, w = [...beritaBerat(s), ...usang, ...s.warn].filter((x) => !(sama && sama.test(x)))[0] || (tk && tk[2] >= 8 && PILIH.kode(s) !== 'setup' ? `${tk[2]} dari ${tk[0] + tk[1] + tk[2]} indikator teknikal bearish.` : s.mk === 'id' && DATA.mood.m === 'lesu' ? 'Pasar bearish.' : `ATR ${F1.format(s.x.at)}% per hari.`);
   return `Risiko: ${pokok(w, 90).replace(/^[A-Z](?=[a-z])/, (c) => c.toLowerCase()).replace(/\.?$/, '.')}`;
 }
+// Target yang sangat dekat hampir selalu tercapai, tetapi untungnya lebih kecil dari ruginya. Tanpa kalimat ini, prob. ±85% terbaca sebagai peluang bagus
+const dekatSaja = (s) => { const p = s.v !== 'hindari' && rencana(s); if (!p || beritaBerat(s).length) return false; const b = acuan(s), h = hitungP(s, b, p.t1, p.cut), t = tiapJuta(s, b); return !!h && h.target >= 60 && t.untung < -t.rugi; };
 // [warna, judul, kalimat]. Angka level tidak diulang di sini; tempatnya di lajur
 function putusan(s) {
   const r = posisiRiil(s.s), [k] = r ? statusRiil(r) : [], x = simulasi(s), a = x ? advice(x) : ['', ''], rk = risikoUtama(s), jarak = (h) => `${F1.format((s.p / h - 1) * 100)}% di atas stop loss.`, lain = s.v === 'hindari' ? `Status Hindari: ${alasan(s)[1].replace(/^[A-Z](?=[a-z])/, (c) => c.toLowerCase())}` : rk;
   if (k === 'sell') return ['hindari', 'Stop loss riil kena', final(s) ? 'Closing di bawah stop loss. Exit lewat aplikasi sekuritas.' : 'Last di bawah stop loss. Tunggu closing, exit jika tetap di bawah.'];
   if (k === 'tanpa') return ['hindari', 'Posisi tanpa stop loss', lain]; if (k === '') return ['menarik', 'Posisi sesuai plan', `${jarak(r.sl.h / 100)} ${lain}`];
   if (a[0]) return ['pantau', 'Tahan pembelian', a[1]]; if (x && x.plan && !r) return ['menarik', 'Simulasi sesuai plan', `${jarak(x.plan.cut)} ${rk}`];
-  const [w, j, t] = JUDUL(s, ''); if (s.v === 'menarik') return [w, 'Lolos kriteria', `Harga di area entry. ${rk}`]; if (s.wait) return [w, s.wait === 'turun' ? 'Tunggu pullback' : 'Tunggu konfirmasi', `${t.replace(' Kriteria lain lolos.', '')} ${rk}`]; return [w, j, `${t || ''} ${rk}`.trim()];
+  const [w, j, t] = JUDUL(s, ''); if (s.v === 'menarik') return [w, 'Lolos kriteria', `Harga di area entry. ${rk}`]; if (s.wait) return [w, s.wait === 'turun' ? 'Tunggu pullback' : 'Tunggu konfirmasi', `${t.replace(' Kriteria lain lolos.', '')} ${rk}`]; return [w, j, dekatSaja(s) ? `Prob. tinggi karena target dekat, bukan peluang bagus. ${t || ''}`.trim() : `${t || ''} ${rk}`.trim()];
 }
 const isiPutus = (s, coba) => { const [w, j, t] = putusan(s); return [w, coba ? `<b>Simulasi entry ${num(beli)}</b><span>${esc(coba)}</span><button class="tautan" data-act="kini">Reset</button>` : `<b>${j}</b><span>${esc(t)}</span>`]; };
 function gambarPutus(coba) { const e = $('.putus', SB); if (!e || !cur) return; const [w, h] = isiPutus(cur, coba); e.className = `putus ${coba ? 'pantau coba' : w}`; if (e.isi !== h) e.innerHTML = e.isi = h; }
@@ -78,7 +80,7 @@ function susunLajur(s) {
   }
   if (!ada) return { j: 'zona' };
   const b = acuan(s), t = tiapJuta(s, b), h = hitungP(s, b, p.t1, p.cut), kali = (v) => (v < 10 ? 'prob. <10%' : `prob. ±${v}%`);
-  return { j: 'plan', lo: p.lo, hi: p.hi, cut: p.cut, t1: p.t1, e: dicoba ? beli : 0, belum: belumSah(s), nT: t.untung, uT: t.untung > 0 ? singkat(t.untung) : 'Tidak profit', uC: t.rugi < 0 ? singkat(t.rugi) : 'Batal', pT: h ? kali(h.target) : '', pC: h ? kali(h.batas) : '', kaki: [`Rp1 jt di ${num(b)}, net`, 'per Rp1 juta, net'] };
+  return { j: 'plan', lo: p.lo, hi: p.hi, cut: p.cut, t1: p.t1, e: dicoba ? beli : 0, belum: belumSah(s), nT: t.untung, uT: t.untung > 0 ? singkat(t.untung) : 'Tidak profit', uC: t.rugi < 0 ? singkat(t.rugi) : 'Batal', pT: h ? kali(h.target) : '', pC: h ? kali(h.batas) : '', kaki: h ? ['Rp1 jt, net, prob. 20 hari', 'Rp1 jt, net, 20 hari', 'net, 20 hari'] : [`Rp1 jt di ${num(b)}, net`, 'per Rp1 juta, net'] };
 }
 function isiLajur() {
   const s = cur, e = $('#cv', SB); if (!s || !e || !G) return; const l = susunLajur(s); G.lajur(l); const n = (t, v, u, p) => (v ? `${t} ${num(v)}${u ? `, ${u}` : ''}${p ? `, ${p.replace('prob.', 'probabilitas')}` : ''}.` : '');

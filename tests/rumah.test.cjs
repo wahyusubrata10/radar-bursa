@@ -41,4 +41,5 @@ test('urutan tindakan: stop loss, alert, tanpa stop loss, menunggu entry', () =>
   const x = (s, j, d = '') => ({ s, j, d }), n = (r) => [r.utama && r.utama.s, r.sisa.map((y) => y.s + y.j)];
   assert.deepEqual(n(R.urut([x('W', 'tunggu'), x('T', 'tanpa', 'riil'), x('A', 'alert'), x('S', 'stop', 'riil')])), ['S', ['Aalert', 'Ttanpa']]); assert.deepEqual(n(R.urut([x('W', 'tunggu'), x('A', 'alert')])), ['A', []]); assert.deepEqual(n(R.urut([x('W', 'tunggu')])), ['W', []]);
   assert.deepEqual(n(R.urut([x('S', 'alert'), x('S', 'stop', 'riil'), x('S', 'stop', 'sim'), x('S', 'tunggu')])), ['S', ['Sstop']], 'saham yang sama tidak diulang, dompet yang berbeda tetap disebut'); assert.deepEqual(n(R.urut([x('L', 'lain', 'riil')])), [null, ['Llain']], 'keterangan tidak pernah menjadi kartu'); assert.deepEqual(n(R.urut([])), [null, []]);
+  assert.deepEqual(n(R.urut([x('S', 'stop', 'sim'), x('T', 'tanpa', 'riil'), x('R', 'stop', 'riil')])), ['R', ['Ttanpa', 'Sstop']], 'uang riil di depan simulasi');
 });

@@ -53,7 +53,7 @@ const wajib = (mk) => { const m = DATA[mk] || DATA.id; return `Minimum 1 : ${F1.
 // Judul dan satu kalimat pendek untuk saham yang belum lolos. Sumbernya kode alasan dari pipeline, bukan kalimatnya
 const alasan = (s) => {
   const k = PILIH.kode(s), [j, q] = PILIH.SEBAB[k] || PILIH.SEBAB.lain, min = minNilai(s.mk);
-  if (k === 'rr' && s.plan) { const t = tiapJuta(s, s.p, s.plan.cut), r = Math.min(s.plan.rr ?? 99, t.rugi < 0 ? t.untung / -t.rugi : 99); if (r > 0 && r < 99) return [`Risk/reward 1 : ${F1.format(PILIH.angkaRR(r, (DATA[s.mk] || DATA.id).rr))}`, wajib(s.mk)]; }
+  if (k === 'rr' && s.plan) { const t = tiapJuta(s, s.p, s.plan.cut), r = Math.min(s.plan.rr ?? 99, t.rugi < 0 ? t.untung / -t.rugi : 99); if (r > 0 && r < 99) return [r < .05 ? 'Risk/reward di bawah 1 : 0,1' : `Risk/reward 1 : ${F1.format(PILIH.angkaRR(r, (DATA[s.mk] || DATA.id).rr))}`, wajib(s.mk)]; }
   if (k === 'skor') { const l = Object.keys(REP).filter((x) => s.rep[x] != null).sort((a, b) => s.rep[a] - s.rep[b])[0]; return [`Skor ${s.sc}, min. ${min}`, l ? `Komponen terlemah: ${REP[l][0].toLowerCase()}.` : '']; }
   if (k === 'setup' && s.x.tk && s.x.tk[2] >= 8) return [j, `${s.x.tk[2]} dari ${s.x.tk[0] + s.x.tk[1] + s.x.tk[2]} indikator teknikal bearish.`]; return [s.v === 'hindari' ? 'Hindari' : j, q];
 };
