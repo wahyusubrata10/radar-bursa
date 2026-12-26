@@ -47,22 +47,27 @@ const XRAYH = (() => {
   function rebalance(L, { cara = 'batas', w = 25, dana = 0, beli = .0015, jual = .0025 } = {}) {
     const X = L.filter((x) => x.q > 0 && x.p > 0).map((x) => ({ ...x, n: x.q })), V = (x) => x.n * x.p, U = (x) => x.lot * x.p, saham = () => X.reduce((a, x) => a + V(x), 0), nol = saham(), dari = X.map((x) => (nol ? (V(x) / nol) * 100 : 0)), bebas = X.filter((x) => !x.beku); let k = cara === 'dana' ? dana : 0, fee = 0, mustahil = false;
     const lepas = (x, m) => { m = Math.min(Math.floor(x.n / x.lot), m); if (!(m > 0)) return; x.jl = true; x.n -= m * x.lot; k += m * U(x) * (1 - jual); fee += m * U(x) * jual; };
-    // Beli bertahap, yang paling jauh di bawah batas t lebih dulu. lebih: sebagian lot terakhir boleh melewati t
-    const isi = (t, lebih) => { for (;;) { const x = bebas.filter((y) => !y.tolak && !y.jl && U(y) * (1 + beli) <= k && V(y) + U(y) * lebih <= t).sort((a, b) => V(a) - V(b))[0]; if (!x) return; const m = Math.max(1, Math.min(Math.floor(k / (U(x) * (1 + beli))), Math.floor((t - V(x)) / U(x) / 2))); x.n += m * x.lot; k -= m * U(x) * (1 + beli); fee += m * U(x) * beli; } };
+    // Beli bertahap, yang paling kecil lebih dulu, sampai t. Lot terakhir boleh melewati t setengahnya, tetapi tidak pernah melewati atap
+    const calon = () => bebas.filter((y) => !y.tolak && !y.jl), isi = (t, atap = Infinity) => { for (;;) { const x = calon().filter((y) => U(y) * (1 + beli) <= k && V(y) + U(y) / 2 <= t && V(y) + U(y) <= atap).sort((a, b) => V(a) - V(b))[0]; if (!x) return; const m = Math.max(1, Math.min(Math.floor(k / (U(x) * (1 + beli))), Math.floor((t - V(x)) / U(x) / 2))); x.n += m * x.lot; k -= m * U(x) * (1 + beli); fee += m * U(x) * beli; } };
+    // Tinggi permukaan bila uang k dituang ke saham yang boleh ditambah, bobot terkecil terisi lebih dulu
+    const muka = () => { const m = calon().map(V).sort((a, b) => a - b); let j = 0; for (let i = 0; i < m.length; i++) { j += m[i]; const t = (j + k) / (i + 1); if (i + 1 === m.length || t <= m[i + 1]) return t; } return 0; };
+    const awal = () => { for (const x of X) { x.n = x.q; x.jl = false; } k = fee = 0; };
+    /* Batas dan rata dihitung ulang memakai total sesudah transaksi, sampai susunannya tidak lagi melahirkan saran berikutnya. T: total acuan */
+    const cariTetap = (perlu, susun) => { if (!perlu(nol)) return; mustahil = true; let T = nol; for (let i = 0; i < 24 && mustahil; i++) { awal(); susun(T); const z = saham(); mustahil = perlu(z) || k > nol * .1; T = i < 12 ? z : (T + z) / 2; } if (mustahil) awal(); };
     if (cara === 'batas') {
-      const c = w / 100, lewat = (T) => bebas.filter((x) => x.n >= x.lot && V(x) > (c + TOLERANSI / 100) * T + 1e-6); let T = nol;
-      if (lewat(T).length) { mustahil = true; for (let i = 0; i < 12 && mustahil; i++) { for (const x of X) { x.n = x.q; x.jl = false; } k = fee = 0; for (const x of lewat(T)) lepas(x, Math.ceil((V(x) - c * T) / U(x) - 1e-9)); isi(c * T, 1); T = saham(); mustahil = lewat(T).length > 0; } if (k > nol * .1) mustahil = true; if (mustahil) { for (const x of X) x.n = x.q; k = fee = 0; } }
+      const c = w / 100, lewat = (T) => bebas.filter((x) => x.n >= x.lot && V(x) > (c + TOLERANSI / 100) * T + 1e-6);
+      cariTetap((T) => lewat(T).length > 0, (T) => { for (const x of lewat(T)) lepas(x, Math.ceil((V(x) - c * T) / U(x) - 1e-9)); isi(muka(), c * T); isi(c * T, c * T); });
     } else if (cara === 'rata') {
-      // Saham yang ditolak dan sudah di bawah rata-rata dibiarkan, jadi tidak ikut membagi
-      let R = bebas, t = 0; for (;;) { t = R.length ? R.reduce((a, x) => a + V(x), 0) / R.length : 0; const n = R.filter((x) => !(x.tolak && V(x) < t)); if (n.length === R.length) break; R = n; }
-      for (const x of R) lepas(x, Math.round((V(x) - t) / U(x))); isi(t, .5);
-    } else {
-      // Dana baru mengisi dari bobot terkecil sampai rata, seperti air
-      const m = bebas.filter((x) => !x.tolak).map(V).sort((a, b) => a - b); let t = 0, j = 0; for (let i = 0; i < m.length; i++) { j += m[i]; const x = (j + dana) / (i + 1); if (i + 1 === m.length || x <= m[i + 1]) { t = x; break; } } isi(t, .5);
-    }
+      // Saham yang ditolak dan sudah di bawah rata-rata dibiarkan, jadi tidak ikut membagi. T di luar yang beku
+      const mati = nol - bebas.reduce((a, x) => a + V(x), 0), lot = (x, t) => Math.min(Math.floor(x.n / x.lot), Math.round((V(x) - t) / U(x)));
+      const rata = (T) => { let R = bebas, sisa = T - mati; for (;;) { const t = R.length ? sisa / R.length : 0, n = R.filter((x) => !(x.tolak && V(x) < t)); if (n.length === R.length) return { t, R }; for (const x of R) if (!n.includes(x)) sisa -= V(x); R = n; } };
+      // Perlu bila ada yang meleset lebih dari 1 poin dan lebih dari 1 lot, dan ada yang bisa dijual untuk memperbaikinya
+      const perlu = (T) => { const { t, R } = rata(T), jauh = (x) => Math.abs(V(x) - t) > Math.max((TOLERANSI / 100) * T, U(x)) + 1e-6, uang = R.reduce((a, x) => a + Math.max(0, lot(x, t)) * U(x) * (1 - jual), 0); return R.some((x) => jauh(x) && (V(x) > t ? lot(x, t) > 0 : U(x) * (1 + beli) <= uang)); };
+      cariTetap(perlu, (T) => { const { t, R } = rata(T); for (const x of R) lepas(x, lot(x, t)); isi(t); });
+    } else isi(muka());
     const akhir = saham(), aksi = X.map((x) => ({ s: x.s, a: x.n < x.q ? 'jual' : 'beli', lembar: Math.abs(x.n - x.q), lot: Math.abs(x.n - x.q) / x.lot, uang: Math.abs(x.n - x.q) * x.p, p: x.p })).filter((x) => x.lembar).sort((a, b) => (a.a < b.a ? 1 : a.a > b.a ? -1 : b.uang - a.uang));
     return { aksi, l: X.map((x, i) => ({ s: x.s, dari: dari[i], jadi: akhir ? (V(x) / akhir) * 100 : 0 })), kas: k, fee, awal: nol, akhir, mustahil };
   }
-  return { xirr, kinerja, sumber, gabung, tengah, porsi, rebalance, median, DIV_IHSG, NET };
+  return { xirr, kinerja, sumber, gabung, tengah, porsi, rebalance, median, TOLERANSI, DIV_IHSG, NET };
 })();
 if (typeof module === 'object') module.exports = XRAYH;
