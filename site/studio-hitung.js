@@ -6,8 +6,8 @@ const STUDIOH = (() => {
   const fib = (a, b) => FIB.map((r) => [r, b + (a - b) * r]);
   /* Gerakan terbesar di antara batang i0 dan i1: high tertinggi dan low terendah, yang lebih dulu menjadi awal. Hasil: [{i, v}, {i, v}] atau null */
   function ayunan(d, i0, i1) { let h = i0, l = i0; for (let i = i0; i <= i1; i++) { if (d.h[i] > d.h[h]) h = i; if (d.l[i] < d.l[l]) l = i; } if (h === l || !(d.h[h] > d.l[l])) return null; const H = { i: h, v: d.h[h] }, L = { i: l, v: d.l[l] }; return h < l ? [H, L] : [L, H]; }
-  /* Harga penutupan e di hari-hari t: yang terakhir pada atau sebelum hari itu. Sebelum riwayatnya mulai: null. Lebih dari 10 hari tanpa data (suspensi, belum listing): tetap harga terakhir */
-  function selaras(t, e) { const o = new Array(t.length).fill(null); let j = -1; for (let i = 0; i < t.length; i++) { while (j + 1 < e.t.length && e.t[j + 1] <= t[i]) j++; if (j >= 0 && e.c[j] > 0) o[i] = e.c[j]; } return o; }
+  /* Harga penutupan e di batang-batang t: yang terakhir pada atau sebelum hari itu. Batang mingguan dan bulanan memakai hari pertamanya, jadi batasnya akhir batang itu. Sebelum riwayatnya mulai: null */
+  function selaras(t, e) { const o = new Array(t.length).fill(null), jeda = t.length > 1 ? (t.at(-1) - t[0]) / (t.length - 1) : 1, ekor = jeda < 4 ? 0 : jeda < 15 ? 6 : 30; let j = -1; for (let i = 0; i < t.length; i++) { const z = Math.min(t[i] + ekor, i + 1 < t.length ? t[i + 1] - 1 : Infinity); while (j + 1 < e.t.length && e.t[j + 1] <= z) j++; if (j >= 0 && e.c[j] > 0) o[i] = e.c[j]; } return o; }
   /* Semua deret dimulai dari nol persen di batang pertama yang tampak. L: [deret], i0: batang awal. Hasil per deret: { i: batang awalnya, d: nilai awalnya } atau null */
   const mulai = (L, i0, i1) => L.map((f) => { for (let i = i0; i <= i1; i++) if (ada(f[i]) && f[i] > 0) return { i, d: f[i] }; return null; });
   const persen = (f, m, i) => (m && i >= m.i && ada(f[i]) ? (f[i] / m.d - 1) * 100 : null);

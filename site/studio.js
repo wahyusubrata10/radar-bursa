@@ -3,6 +3,8 @@
 const STUDIO = (() => {
   const H = STUDIOH, WARNA = ['air', 'matahari', 'ungu'], MULAI = [[66, '3 bln'], [130, '6 bln'], [250, '1 thn'], [500, '2 thn']], LAJU = [[600, '1x'], [250, '2x'], [90, '4x']];
   let mode = null, B = [], cariB = '', R = null, no = 0; const el = () => $('#studio', SB), simpan = new Map();
+  // Selama ada Fibonacci, trading plan dan S/R disembunyikan supaya levelnya terbaca. Pilihan lapisan yang tersimpan tidak berubah
+  const lapisFib = () => { if (!G) return; const f = G.S.gambar.some((x) => x.j === 'f'); for (const k of ['rencana', 'lantai']) { G.S.layer[k] = !f && !!LP[k]; $(`[data-lapis=${k}]`, SB)?.setAttribute('aria-pressed', G.S.layer[k]); } G.minta(); };
   const tombol = () => { for (const k of ['banding', 'ulang']) $(`[data-studio="${k}"]`, SB)?.setAttribute('aria-pressed', mode === k); LB.classList.toggle('ulang', mode === 'ulang'); LB.classList.toggle('bandingkan', mode === 'banding'); };
 
   /* ---------- Compare ---------- */
@@ -28,7 +30,7 @@ const STUDIO = (() => {
     $('#st-h', e).innerHTML = `${R.buku.pos ? `Posisi ${persenR(h.terbuka)}. ` : ''}Total ${persenR(h.total)}, buy &amp; hold ${persenR(h.tahan)}.${h.n ? ` ${h.n} transaksi, win rate ${F0.format((h.menang / h.n) * 100)}%.` : ''}`;
     const p = $('#st-p', e); p.innerHTML = jalan ? '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14"/></svg>' : '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.500v15l12-7.500z"/></svg>'; p.setAttribute('aria-label', jalan ? 'Jeda' : 'Putar'); p.disabled = $('[data-act=stmaju]', e).disabled = habis; $('#st-d', e).textContent = R.buku.pos ? 'Jual' : 'Beli'; $('#st-d', e).disabled = habis && !R.buku.pos;
   }
-  const gambarR = () => { if (!R || G !== R.g) return hentiR(); G.ganti(H.potong(R.d, R.i + 1)); kepalaR(); layarR(); };
+  const gambarR = () => { if (!R || G !== R.g) return hentiR(); G.S.gambar = R.buku.pos ? [{ j: 'h', v: R.buku.pos.p }] : []; G.ganti(H.potong(R.d, R.i + 1)); kepalaR(); layarR(); };
   const jeda = () => { if (R) { clearInterval(R.jam); R.jam = 0; } };
   function maju() { if (!R || G !== R.g || !isOpen) return hentiR(); if (R.i >= R.d.c.length - 1) { jeda(); return layarR(); } R.i++; gambarR(); if (R.i >= R.d.c.length - 1) { jeda(); layarR(); toast('Replay sampai data terakhir'); } }
   const putar = () => { jeda(); R.jam = setInterval(() => { if (!document.hidden) maju(); }, R.laju); };
@@ -44,18 +46,19 @@ const STUDIO = (() => {
     if (!G || !cur || G.S.kosong) return; const dulu = mode; if (G.S.alat) { G.alat(G.S.alat); tandaAlat(); } if (dulu === 'ulang') hentiR(); if (dulu === 'banding') { B = []; G.banding(null); setChg(); } mode = dulu === k ? null : k; tombol(); const e = el(); if (e) e.innerHTML = ''; buzz(5);
     if (mode === 'banding') { cariB = ''; layarB(); } else if (mode === 'ulang') { e.innerHTML = '<p class="st-h">Memuat riwayat</p>'; bukaR(); }
   }
-  function saat(on) { if (on) { mode = null; B = []; tombol(); return; } hentiR(); if (B.length) G?.banding(null); mode = null; B = []; const e = el(); if (e) e.innerHTML = ''; tombol(); }
+  function saat(on) { if (on) { mode = null; B = []; tombol(); lapisFib(); tandaAlat(); return; } hentiR(); if (B.length) G?.banding(null); mode = null; B = []; const e = el(); if (e) e.innerHTML = ''; tombol(); lepasFib(); }
+  const lepasFib = () => { if (G) { G.S.layer.rencana = G.S.layer.lantai = true; G.minta(); } };
   // Fibonacci dari gerakan terbesar di rentang yang tampak. Ujungnya bisa digeser; ketuk lagi untuk melepas
   function fibo() {
-    if (!G || !cur || G.S.kosong) return; const l = G.S.gambar, i = l.findIndex((x) => x.j === 'f'); if (i >= 0) { l.splice(i, 1); tulisGaris(cur, l); G.minta(); tandaAlat(); return toast('Fibonacci dilepas'); }
-    const d = G.S.d, x = H.ayunan(d, ...G.tampak()); if (!x) return toast('Rentang terlalu pendek'); const u = (p) => [d.t[p.i], p.v / d.q]; l.push({ j: 'f', a: u(x[0]), b: u(x[1]) }); tulisGaris(cur, l); G.minta(); tandaAlat(); buzz(8); toast(`Swing ${x[0].v < x[1].v ? 'low ke high' : 'high ke low'} di rentang ini. Geser titiknya untuk mengubah.`);
+    if (!G || !cur || G.S.kosong) return; const l = G.S.gambar, i = l.findIndex((x) => x.j === 'f'); if (i >= 0) { l.splice(i, 1); tulisGaris(cur, l); lapisFib(); tandaAlat(); return toast('Fibonacci dilepas'); }
+    const d = G.S.d, x = H.ayunan(d, ...G.tampak()); if (!x) return toast('Rentang terlalu pendek'); const u = (p) => [d.t[p.i], p.v / d.q]; l.push({ j: 'f', a: u(x[0]), b: u(x[1]) }); tulisGaris(cur, l); lapisFib(); tandaAlat(); buzz(8); toast('Geser titik untuk mengubah swing');
   }
   // Angka saat jari menahan grafik. true: sudah ditulis di sini
   function baca(i) {
     if (mode === 'ulang' && R) { if (i < 0) kepalaR(); return i < 0; } if (mode !== 'banding' || !B.length || i < 0) return false; const [i0, i1] = G.tampak(), d = G.S.d, L = [{ s: cur.s, f: d.c, w: 'ink' }, ...B.map((x) => ({ s: x.s, f: x.f || H.selaras(d.t, x), w: x.w }))], m = H.mulai(L.map((x) => x.f), i0, i1);
     $('#px').textContent = tglR(d.t[i]); $('#pc').textContent = ''; $('#ohlc').innerHTML = L.map((x, k) => { const v = H.persen(x.f, m[k], i); return `<i class="kotakwarna" style="--w:var(--${x.w})"></i>${x.s} <b>${v == null ? '–' : pct(v)}</b>`; }).join(' '); return true;
   }
-  Object.assign(ACT, { gfib: fibo, stmain: () => { if (!R) return; if (R.jam) { jeda(); layarR(); } else { putar(); layarR(); } buzz(5); }, stmaju: () => { if (!R) return; jeda(); maju(); buzz(3); }, stdagang: () => { if (!R) return; const p = kini().p; R.buku = R.buku.pos ? H.jual(R.buku, R.i, p) : H.beli(R.buku, R.i, p); buzz(10); layarR(); } });
+  Object.assign(ACT, { gfib: fibo, stmain: () => { if (!R) return; if (R.jam) { jeda(); layarR(); } else { putar(); layarR(); } buzz(5); }, stmaju: () => { if (!R) return; jeda(); maju(); buzz(3); }, stdagang: () => { if (!R) return; const p = kini().p; R.buku = R.buku.pos ? H.jual(R.buku, R.i, p) : H.beli(R.buku, R.i, p); buzz(10); gambarR(); } });
   document.addEventListener('click', (e) => { const b = e.target.closest?.('button'); if (!b || !cur) return; const d = b.dataset, sg = b.parentNode.dataset?.seg; if (d.studio) pakai(d.studio); else if (d.sttambah) tambah(d.sttambah); else if (d.stbuang) { B = B.filter((x) => x.s !== d.stbuang); buzz(4); pasangB(); } else if (R && sg === 'stlaju') { R.laju = +d.v; if (R.jam) putar(); } else if (R && sg === 'stmulai') mulaiR(+d.v); });
   document.addEventListener('input', (e) => { if (e.target.id !== 'st-q') return; cariB = e.target.value; const k = $('#st-k', SB); if (k) k.innerHTML = kepingB(); });
   document.addEventListener('keydown', (e) => { if (e.target.id !== 'st-q' || e.key !== 'Enter') return; const c = saran()[0]; if (cariB.trim() && c) tambah(c); e.target.blur(); });
