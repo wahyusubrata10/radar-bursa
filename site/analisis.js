@@ -16,7 +16,7 @@ const ANALISIS = (() => {
   function gambar(e, gagal) {
     const s = X.s, r = H.ringkas(X), k = H.kasus(X), p = H.pantau(X, wib()); if (!r && !k.bull.length && !k.bear.length) { $('#an-r', SB).innerHTML = '<p class="keterangan an-tunggu">Data belum cukup untuk dianalisis.</p>'; e.innerHTML = ''; return; }
     $('#an-r', SB).innerHTML = r ? `<p class="an-r">${r.t}</p><p class="keterangan">${r.i}</p>` : '';
-    e.innerHTML = `${kasus('Bull case', k.bull, 'bull', 'Tidak ada faktor pendukung yang menonjol.')}${kasus('Bear case', k.bear, 'bear', 'Tidak ada faktor risiko yang menonjol.')}
+    e.innerHTML = `${kasus('Bull case', k.bull, 'bull', 'Aturan ini tidak menemukan faktor pendukung.')}${kasus('Bear case', k.bear, 'bear', 'Aturan ini tidak menemukan faktor risiko. Bukan berarti tanpa risiko.')}
     ${p.length ? `<h2>Yang perlu dipantau</h2><dl class="rinci an-p">${p.map(([a, b, c]) => `<dt>${esc(a)}<small>${esc(b)}</small></dt><dd>${esc(c)}</dd>`).join('')}</dl>` : ''}
     <h2>Tanya data ${s.s}</h2><form class="an-f" id="an-f"><input id="an-q" type="text" enterkeyhint="search" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="80" placeholder="Contoh: apakah dividennya aman" aria-label="Pertanyaan tentang ${s.s}"></form>
     <div class="geser an-c">${Object.entries(H.TOPIK).map(([t, n]) => `<button class="keping" data-antopik="${t}" aria-pressed="${t === topik}">${n}</button>`).join('')}</div><div id="an-j" aria-live="polite"></div>${peers(s)}

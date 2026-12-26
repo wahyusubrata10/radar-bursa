@@ -39,11 +39,19 @@
   // Return per tahun bila dibeli di harga p dan asumsi a terjadi; dan growth yang membuat harga p tepat wajar
   const hasil = (p, a) => cari((r) => wajar({ ...a, r }) - p, -95, 500), tersirat = (p, a) => cari((g) => wajar({ ...a, g }) - p, -60, 200);
   const jepit = (x, a, b) => Math.max(a, Math.min(b, x)), bulat = (x, k = 1) => Math.round(x / k) * k;
-  /* Asumsi awal tiga skenario. x: { eps, laba3: CAGR laba 3 tahun, rev3, per: {m, sd} | null, med: PER median sektor, payout, us }.
-     Exit PER: rata-rata 3 tahun saham itu sendiri dan ±1 SD-nya; tanpa riwayat, median sektor ±25%. Growth: separuh dari growth 3 tahun, karena growth tinggi jarang bertahan */
+  /* Asumsi awal tiga skenario. x: { eps, p: harga sekarang, laba3: CAGR laba 3 tahun, rev3, per: {m, sd} | null, med: PER median sektor, payout, us }.
+     Exit PER base: tengah geometris antara PER sekarang (dari EPS yang sama) dan rata-rata 3 tahunnya, paling tinggi 1,25x PER sekarang. PER tidak terbukti kembali ke rata-ratanya,
+     jadi kembali penuh tidak dianggap wajar. Bear tidak pernah di atas PER sekarang, bull paling tinggi 1,5x-nya. Tanpa riwayat: median sektor. Growth: separuh dari growth 3 tahun */
   function skenario(x) {
-    const h = ada(x.laba3) ? x.laba3 : ada(x.rev3) ? x.rev3 : 5, dasar = bulat(jepit(h / 2, 0, 12)), pe = x.per && x.per.m > 0 ? [x.per.m * Math.exp(-x.per.sd), x.per.m, x.per.m * Math.exp(x.per.sd)] : [x.med * .75, x.med, x.med * 1.25], P = pe.map((v) => bulat(jepit(v, 3, 45), .5)), n = 5, r = x.us ? 9 : 12, bagi = bulat(jepit(ada(x.payout) ? x.payout : 0, 0, 100), 5);
-    return [['bear', bulat(jepit(dasar - 6, -8, 4)), P[0]], ['base', dasar, P[1]], ['bull', bulat(jepit(Math.max(h * .8, dasar + 5), 5, 20)), P[2]]].map(([k, g, p]) => ({ k, eps: x.eps, g, pe: p, r, n, bagi }));
+    const h = ada(x.laba3) ? x.laba3 : ada(x.rev3) ? x.rev3 : 5, dasar = bulat(jepit(h / 2, 0, x.us ? 12 : 10)), kini = x.p / x.eps, [m, sd] = x.per && x.per.m > 0 ? [x.per.m, Math.min(x.per.sd, .5)] : [x.med, .29], atas = x.us ? 35 : 25, b = jepit(Math.min(Math.sqrt(kini * m), 1.25 * kini), 3, atas), P = [Math.min(b, jepit(Math.min(kini, m) * Math.exp(-sd / 2), 3, atas)), b, jepit(Math.min(1.5 * kini, Math.max(kini, m, 1.1 * b)), b, atas)].map((v) => bulat(v, .5)), n = 5, r = x.us ? 9 : 12, bagi = bulat(jepit(ada(x.payout) ? x.payout : 0, 0, 100), 5);
+    return [['bear', Math.min(dasar - 6, 0), P[0]], ['base', dasar, P[1]], ['bull', jepit(dasar + 5, 5, 15), P[2]]].map(([k, g, p]) => ({ k, eps: x.eps, g, pe: p, r, n, bagi }));
   }
-  return { utuh, ISI, tabel, yoy, cagr, wajar, hasil, tersirat, skenario };
+  // EPS rata-rata untuk sektor siklikal, paling tinggi 1,5x EPS sekarang: laba lama bisa berasal dari usaha yang sudah dilepas
+  const epsRata = (eps, rata) => (rata > 0 ? Math.min(rata, 1.5 * eps) : null);
+  /* Kapan fair value tidak ditampilkan. o: { pe, old, keuangan: bank atau sektor keuangan, ni, op: laba bersih dan laba operasi 12 bulan, tahunan: [laba tahunan], luar: red flag laba non-operasional }. null: boleh tampil */
+  function pagar(o) {
+    if (o.old) return 'Fair value tidak ditampilkan: saham tidak diperdagangkan.'; if (o.pe > 60) return `PER ${Math.round(o.pe)}x terlalu tinggi untuk metode ini.`; const l = (o.tahunan || []).filter(ada);
+    const janggal = o.luar || (!o.keuangan && ada(o.op) && o.ni > 0 && (o.op <= 0 || o.ni > 2 * o.op)) || (l.length >= 3 && l.reduce((a, x) => a + x, 0) <= 0); return janggal ? 'Fair value tidak ditampilkan: laba 12 bulan tidak mewakili laba normal.' : null;
+  }
+  return { utuh, ISI, tabel, yoy, cagr, wajar, hasil, tersirat, skenario, epsRata, pagar };
 });

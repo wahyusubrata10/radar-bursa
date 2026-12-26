@@ -23,7 +23,13 @@ test('fair value: dihitung tangan, dan return serta growth tersirat adalah kebal
   // EPS 100, growth 10%, payout 50%, 2 tahun, r 10%: dividen 55/1,1 + 60,5/1,21 = 100; harga akhir 121 x 10 / 1,21 = 1.000
   const a = { eps: 100, g: 10, pe: 10, r: 10, n: 2, bagi: 50 }; eq.equal(H.wajar(a).toFixed(6), '1100.000000'); eq.equal(H.hasil(1100, a).toFixed(6), '10.000000'); eq.equal(H.tersirat(1100, a).toFixed(6), '10.000000'); eq.ok(H.hasil(900, a) > 10 && H.tersirat(900, a) < 10); eq.equal(H.tersirat(1e12, a), null);
 });
-test('skenario: urut dari bear ke bull, growth dibatasi, tanpa riwayat memakai median sektor', () => {
-  for (const x of [{ eps: 10, laba3: 60, per: { m: 12, sd: .3 }, med: 9, payout: 47 }, { eps: 10, laba3: -20, per: null, med: 9, payout: null }, { eps: 10, laba3: null, rev3: null, per: { m: 80, sd: .5 }, med: 9, payout: 300, us: true }]) { const s = H.skenario(x), v = s.map(H.wajar); eq.ok(v[0] < v[1] && v[1] < v[2], v.join()); eq.ok(s.every((a) => a.g >= -8 && a.g <= 20 && a.pe >= 3 && a.pe <= 45 && a.bagi >= 0 && a.bagi <= 100)); }
-  eq.deepEqual(H.skenario({ eps: 1, laba3: 10, per: null, med: 8, payout: 0 }).map((a) => a.pe), [6, 8, 10]);
+test('skenario: urut dari bear ke bull, exit PER tidak menganggap valuasi pasti pulih, growth dibatasi', () => {
+  for (const x of [{ p: 90, eps: 10, laba3: 60, per: { m: 12, sd: .3 }, med: 9, payout: 47 }, { p: 60, eps: 10, laba3: -20, per: null, med: 9, payout: null }, { p: 400, eps: 10, laba3: null, rev3: null, per: { m: 80, sd: .5 }, med: 9, payout: 300, us: true }, { p: 62, eps: 10, laba3: 5, per: { m: 26, sd: .4 }, med: 9, payout: 95 }]) {
+    const s = H.skenario(x), v = s.map(H.wajar), kini = x.p / x.eps; eq.ok(v[0] < v[1] && v[1] < v[2], v.join()); eq.ok(s[0].pe <= kini + .25, 'bear tidak di atas PER sekarang'); eq.ok(s[1].pe <= 1.25 * kini + .25); eq.ok(s[2].pe <= 1.5 * kini + .25); eq.ok(s.every((a) => a.g >= -8 && a.g <= 15 && a.pe >= 3 && a.pe <= (x.us ? 35 : 25) && a.bagi >= 0 && a.bagi <= 100));
+  }
+  eq.equal(H.skenario({ p: 9, eps: 1, laba3: 10, per: { m: 16, sd: .3 }, med: 8, payout: 0 })[1].pe, 11.5, 'dibatasi 1,25x PER sekarang (11,25)'); eq.equal(H.skenario({ p: 16, eps: 1, laba3: 10, per: { m: 9, sd: .3 }, med: 8, payout: 0 })[1].pe, 12, 'akar 16 x 9');
+});
+test('fair value tidak tampil bila laba 12 bulan tidak mewakili usahanya; EPS siklikal dibatasi', () => {
+  const o = { pe: 8, ni: 100, op: 130, tahunan: [80, 90, 100, 110] }; eq.equal(H.pagar(o), null); for (const x of [{ pe: 61 }, { old: 1 }, { luar: true }, { op: -1 }, { op: 40 }, { tahunan: [-500, 90, 100] }]) eq.ok(H.pagar({ ...o, ...x }), JSON.stringify(x)); eq.equal(H.pagar({ ...o, op: 40, keuangan: true }), null); eq.equal(H.pagar({ ...o, op: null }), null);
+  eq.equal(H.epsRata(10, 130), 15); eq.equal(H.epsRata(10, 12), 12); eq.equal(H.epsRata(10, -3), null);
 });
