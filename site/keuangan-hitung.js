@@ -43,15 +43,17 @@
      Exit PER base: tengah geometris antara PER sekarang (dari EPS yang sama) dan rata-rata 3 tahunnya, paling tinggi 1,25x PER sekarang. PER tidak terbukti kembali ke rata-ratanya,
      jadi kembali penuh tidak dianggap wajar. Bear tidak pernah di atas PER sekarang, bull paling tinggi 1,5x-nya. Tanpa riwayat: median sektor. Growth: separuh dari growth 3 tahun */
   function skenario(x) {
-    const h = ada(x.laba3) ? x.laba3 : ada(x.rev3) ? x.rev3 : 5, dasar = bulat(jepit(h / 2, 0, x.us ? 12 : 10)), kini = x.p / x.eps, [m, sd] = x.per && x.per.m > 0 ? [x.per.m, Math.min(x.per.sd, .5)] : [x.med, .29], atas = x.us ? 35 : 25, b = jepit(Math.min(Math.sqrt(kini * m), 1.25 * kini), 3, atas), P = [Math.min(b, jepit(Math.min(kini, m) * Math.exp(-sd / 2), 3, atas)), b, jepit(Math.min(1.5 * kini, Math.max(kini, m, 1.1 * b)), b, atas)].map((v) => bulat(v, .5)), n = 5, r = x.us ? 9 : 12, bagi = bulat(jepit(ada(x.payout) ? x.payout : 0, 0, 100), 5);
+    const h = ada(x.laba3) ? x.laba3 : ada(x.rev3) ? x.rev3 : 5, dasar = bulat(jepit(h / 2, 0, x.us ? 12 : 10)), kini = x.p / x.eps, [m, sd] = x.per && x.per.m > 0 ? [x.per.m, Math.min(x.per.sd, .5)] : [x.med, .29], atas = x.us ? 35 : 25, b = jepit(Math.min(Math.sqrt(kini * m), 1.25 * kini), 1, atas), P = [Math.min(b, jepit(Math.min(kini, m) * Math.exp(-sd / 2), 1, atas)), b, jepit(Math.min(1.5 * kini, Math.max(kini, m, 1.1 * b)), b, Math.max(atas, kini))].map((v) => bulat(v, .5)), n = 5, r = x.us ? 9 : 12, bagi = bulat(jepit(ada(x.payout) ? x.payout : 0, 0, 100), 5);
     return [['bear', Math.min(dasar - 6, 0), P[0]], ['base', dasar, P[1]], ['bull', jepit(dasar + 5, 5, 15), P[2]]].map(([k, g, p]) => ({ k, eps: x.eps, g, pe: p, r, n, bagi }));
   }
   // EPS rata-rata untuk sektor siklikal, paling tinggi 1,5x EPS sekarang: laba lama bisa berasal dari usaha yang sudah dilepas
   const epsRata = (eps, rata) => (rata > 0 ? Math.min(rata, 1.5 * eps) : null);
+  // Laba bersih yang tidak didukung laba operasi: 2 bila lebih dari separuhnya dari luar operasi. Bank dan sektor keuangan tidak punya angka laba operasi yang sebanding
+  const semu = (o) => (!o.keuangan && ada(o.op) && o.ni > 0 && (o.op <= 0 || o.ni > 2 * o.op) ? 2 : 0);
   /* Kapan fair value tidak ditampilkan. o: { pe, old, keuangan: bank atau sektor keuangan, ni, op: laba bersih dan laba operasi 12 bulan, tahunan: [laba tahunan], luar: red flag laba non-operasional }. null: boleh tampil */
   function pagar(o) {
     if (o.old) return 'Fair value tidak ditampilkan: saham tidak diperdagangkan.'; if (o.pe > 60) return `PER ${Math.round(o.pe)}x terlalu tinggi untuk metode ini.`; const l = (o.tahunan || []).filter(ada);
-    const janggal = o.luar || (!o.keuangan && ada(o.op) && o.ni > 0 && (o.op <= 0 || o.ni > 2 * o.op)) || (l.length >= 3 && l.reduce((a, x) => a + x, 0) <= 0); return janggal ? 'Fair value tidak ditampilkan: laba 12 bulan tidak mewakili laba normal.' : null;
+    const besar = semu(o), N = 'Fair value tidak ditampilkan: '; if (besar === 2) return N + 'sebagian besar laba bukan dari operasi utama.'; if (besar || o.luar) return N + 'porsi laba non-operasional besar.'; return l.length >= 3 && l.reduce((a, x) => a + x, 0) <= 0 ? N + `rata-rata laba ${l.length} tahun masih negatif.` : null;
   }
-  return { utuh, ISI, tabel, yoy, cagr, wajar, hasil, tersirat, skenario, epsRata, pagar };
+  return { utuh, ISI, tabel, yoy, cagr, wajar, hasil, tersirat, skenario, epsRata, pagar, semu };
 });

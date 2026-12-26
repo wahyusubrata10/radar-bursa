@@ -14,6 +14,9 @@ exports.fetch = async (get, y) => {
 const DAY = 864e5, ok = Number.isFinite, gap = (a, b) => (Date.parse(a) - Date.parse(b)) / DAY;
 // Laporan dianggap baru diketahui publik sekian hari setelah tanggalnya (dipakai saat menghitung tanggal lampau)
 exports.LAG = { quarterly: 60, trailing: 60, annual: 100 };
+/* Jumlah saham yang turun lebih dari 30% antara dua laporan berurutan hampir pasti salah catat di sumber: buyback sebesar itu tidak terjadi dalam setahun (LPPF, GIAA, AGRO, BBRM).
+   Market cap, PER, dan PBV-nya tidak ditampilkan. Reverse split yang tercatat dikecualikan */
+exports.sahamJanggal = (raw, splits = [], hari) => { const l = ['annual', 'quarterly'].flatMap((p) => ((raw && raw.d[p + 'OrdinarySharesNumber']) || []).filter((x) => x[1] > 0 && (!hari || gap(hari, x[0]) >= exports.LAG[p]))).sort((a, b) => (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0)); return l.some((x, i) => i > 0 && x[1] / l[i - 1][1] < .7 && !splits.some(([w, k]) => k < 1 && w > l[i - 1][0])); };
 // o: {price, fx (mata uang laporan ke mata uang harga), date 'YYYY-MM-DD' untuk masa lalu, noVal: harga tidak sebanding dengan jumlah saham, splits: [[tanggal, kali]] pemecahan saham}
 exports.derive = (raw, o) => {
   if (!raw) return null;
@@ -39,7 +42,7 @@ exports.derive = (raw, o) => {
   const niR = pick(ttm, 'NetIncomeCommonStockholders', 'NetIncome'), ni = v(niR), rev = v(pick(ttm, 'OperatingRevenue', 'TotalRevenue')), eq = v(newest('StockholdersEquity')), debt = v(newest('TotalDebt'));
   const fresh = niR && gap(today, niR[0]) < 560; if (!fresh) return null; // laporan terlalu tua untuk dinilai
   const fcf = v(ttm('FreeCashFlow')), ocf = v(ttm('OperatingCashFlow')), shR = newest('OrdinarySharesNumber'), sh = v(shR) * (o.splits || []).reduce((a, x) => (shR && x[0] > shR[0] && x[0] <= today ? a * x[1] : a), 1), ca = v(newest('CurrentAssets')), cl = v(newest('CurrentLiabilities')); const fx = o.fx;
-  const mc = o.noVal || !ok(fx) ? NaN : sh * o.price; const div = last(cut('annual', 'CashDividendsPaid')), dv = div && gap(today, div[0]) < 560 ? Math.abs(div[1]) : NaN;
+  const mc = o.noVal || !ok(fx) || exports.sahamJanggal(raw, o.splits, o.date) ? NaN : sh * o.price; const div = last(cut('annual', 'CashDividendsPaid')), dv = div && gap(today, div[0]) < 560 ? Math.abs(div[1]) : NaN;
   const g = (a, b) => (ok(a) && ok(b) && b > 0 ? a / b : NaN);
   const usaha = v(ttm('OperatingIncome')), kuartal = last(cut('quarterly', 'NetIncomeCommonStockholders')) || last(cut('quarterly', 'NetIncome'));
   return { luar: ni > 0 && ok(usaha) && ni > 1.5 * usaha, rugiAkhir: !!kuartal && kuartal[1] < 0, minus: eq < 0, asOf: niR[0], revGrowth: pick(yoy, 'OperatingRevenue', 'TotalRevenue') ?? NaN, epsGrowth: pick(yoy, 'NetIncomeCommonStockholders', 'NetIncome') ?? NaN, epsQGrowth: NaN,

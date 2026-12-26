@@ -4,7 +4,7 @@
 // empat kuartal harus berurutan, dan emiten yang melapor dalam USD dikalikan kurs hari itu.
 const { jk: JK } = require('./emiten.cjs');
 const fs = require('fs'), path = require('path');
-const { LAG } = require('./fund.cjs');
+const { LAG, sahamJanggal } = require('./fund.cjs');
 const HARI = 864e5, ke = (t) => Math.floor(Date.parse(t) / HARI), tgl = (d) => new Date(d * HARI).toISOString().slice(0, 10), sig = (x) => +x.toPrecision(7);
 const JANGKA = exports.JANGKA = 1096, CAKUP = .95, TUA = 560;
 
@@ -34,6 +34,7 @@ exports.pita = (l, n, kosong) => {
 /* o: { s, raw: laporan mentah, t: [hari], c: [harga penutupan apa adanya], kal: [hari bursa], fx: null atau (hari) => kurs, kali: pengali lembar (split sesudah laporan terakhir), terbit: hari saham baru terbit atau 0 } */
 exports.susun = (o) => {
   const { raw, t, c } = o, d = (raw && raw.d) || {}, akhir = t.at(-1), dari = akhir - JANGKA, kal = o.kal.filter((h) => h >= dari && h <= akhir), dasar = { v: 1, s: o.s, h: tgl(akhir) }, gagal = (x) => ({ ...dasar, pe: { x }, pb: { x } });
+  if (sahamJanggal({ d })) return gagal('saham'); // jumlah saham salah catat: rasio harian ikut salah
   const NI = d.annualNetIncomeCommonStockholders ? 'NetIncomeCommonStockholders' : 'NetIncome', L = exports.laba12(d, NI, o.am), B = exports.neraca(d, 'StockholdersEquity', o.am), S = exports.neraca(d, 'OrdinarySharesNumber', o.am);
   if (!L.length || !B.length || !S.length || akhir - ke(L.at(-1)[1]) > TUA) return gagal('laporan');
   // Saham baru terbit sesudah laporan terakhir: harganya sudah turun, jumlah sahamnya belum bertambah. Sesudah dilaporkan, jumlah barunya berlaku sejak hari terbitnya
