@@ -15,7 +15,7 @@
     return o;
   }
   // Tanda yang akan bertumpuk di layar digabung. l: [[indeks, [kejadian]]] terurut, X: letak indeks, jarak: lebar satu tanda
-  function gabung(l, X, jarak) { const o = []; for (const [i, a] of l) { const x = X(i), k = o.at(-1); if (k && x - k.x1 < jarak) { k.isi.push(...a); k.x1 = x; k.x = (k.x0 + x) / 2; } else o.push({ x0: x, x1: x, x, isi: [...a] }); } return o; }
+  function gabung(l, X, jarak) { const o = []; for (const [i, a] of l) { const x = X(i), k = o.at(-1); if (k && x - k.x < jarak) k.isi.push(...a); else o.push({ x, isi: [...a] }); } return o; }
   const huruf = (isi) => (new Set(isi.map((x) => x.j)).size === 1 && (isi.length === 1 || isi[0].j !== 'N') ? isi[0].j : String(isi.length));
   return { susun, pasang, gabung, huruf, hariKe };
 });

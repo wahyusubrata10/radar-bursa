@@ -37,7 +37,7 @@ exports.indeks = (sp) => (Array.isArray(sp) && sp.length >= 50 ? (sp.at(-1) / ra
 
 function main() {
   const i = process.argv.indexOf('--out'), OUT = path.resolve(i < 0 ? path.join(__dirname, '..', 'site/data') : process.argv[i + 1]), mulai = Date.now(), baca = (f) => { try { return JSON.parse(fs.readFileSync(path.join(OUT, f), 'utf8')); } catch (e) { return null; } };
-  const L = baca('latest.json'); if (!L || L.demo) return console.log('strategi: data contoh atau tidak ada'); const lain = (baca('lain.json') || { d: [] }).d, B = (baca('laba.json') || { d: {} }).d, LP = (baca('lapor.json') || { d: {} }).d, P = { id: exports.indeks(L.id && L.id.ix && L.id.ix.sp), us: exports.indeks(L.us && L.us.ix && L.us.ix.sp) }, d = {}, sudah = new Set(); let galat = 0;
+  const L = baca('latest.json'); if (!L || L.demo) return console.log('strategi: data contoh atau tidak ada'); const lain = (baca('lain.json') || {}).d || [], B = (baca('laba.json') || {}).d || {}, LP = (baca('lapor.json') || {}).d || {}, P = { id: exports.indeks(L.id && L.id.ix && L.id.ix.sp), us: exports.indeks(L.us && L.us.ix && L.us.ix.sp) }, d = {}, sudah = new Set(); let galat = 0;
   for (const s of [...L.stocks, ...lain]) {
     if (sudah.has(s.s)) continue; sudah.add(s.s); try {
       const f = `r/${s.s}.json`, r = baca(f); if (!r) continue; const h = baca(`s/${s.s}.json`), M = { ...exports.laporan(s, baca(`k/${s.s}.json`), r, B[s.s], L.usd, (LP[s.s] || {}).b), pasar: P[s.mk] };

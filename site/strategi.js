@@ -55,5 +55,5 @@ const STRATEGI = (() => {
     else if (d.sgs) { BAG[d.sgs] = 'usaha'; BAG._ = { k: 'usaha', at: Date.now() }; const l = lolos(H.KUNCI.indexOf(st.k), semesta()).filter((y) => st.m == null || y.n - y.a === st.m); SEBELAH.isi(l.map((y) => y.s.s), d.sgs); openStock(d.sgs); }
   });
   Object.assign(ACT, { strategi: () => layar(null, cur ? { mk: cur.mk } : {}), strategiulang: () => { isi(); muat().then(isi); }, strategilagi: () => { n += 30; isi(); } });
-  return { isiSaham, layar, muat, pasang };
+  return { isiSaham, layar, muat, pasang, siap: () => !!D };
 })();
