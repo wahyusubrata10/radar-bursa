@@ -26,7 +26,7 @@ exports.laporan = (s, k, r, b, usd) => {
     if (rev > 0 && ok(laba)) o.nm = (laba / rev) * 100;
   }
   const pe = s.f && s.f.pe; o.peg = pe > 0 && ok(o.laba3) ? (o.laba3 > 0 ? pe / o.laba3 : false) : R.laba3 && R.laba3.st === 0 ? false : undefined;
-  if (b) { const g = (x, y) => (ok(x) && ok(y) && y > 0 ? (x / y - 1) * 100 : undefined); o.revQ = g(b[1], b[2]); o.epsQ = g(b[3], b[4]); if (o.epsQ === undefined && b[3] <= 0 && b[3] != null) o.epsQ = false; }
+  if (b) { const g = (x, y) => (ok(x) && ok(y) && y > 0 ? (x / y - 1) * 100 : undefined); o.revQ = g(b[1], b[2]); o.epsQ = g(b[3], b[4]); if (b[3] != null && b[3] <= 0) o.epsQ = false; }
   return o;
 };
 exports.indeks = (sp) => (Array.isArray(sp) && sp.length >= 50 ? (sp.at(-1) / rata(sp.slice(-50)) - 1) * 100 : NaN);
