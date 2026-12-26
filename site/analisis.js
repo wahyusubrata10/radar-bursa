@@ -6,21 +6,21 @@ const ANALISIS = (() => {
   const wadah = () => `<div id="an-r"></div>${RAPOR.wadah()}<div id="an-s"></div>`;
   async function buka() {
     const e = $('#an-s', SB), s = cur; if (!e || !s || e.dataset.siap === String(DATA.at)) return; const no = ++ke; if (!e.innerHTML) { topik = null; luas = {}; $('#an-r', SB).innerHTML = '<p class="keterangan an-tunggu">Menyusun dari laporan, valuasi, dan harga</p>'; e.innerHTML = ' '; }
-    const [k, , n] = await Promise.all([KEU.ambil(s), RAPOR.ambil(s), BAND.ambil(s)].map((p) => p.then((v) => v, () => undefined))); if (no !== ke || cur !== s || !e.isConnected) return;
-    X = { s, a: RAPOR.angka(s), k: k || null, band: n ? { pe: BAND.pita(s, 'pe'), pb: BAND.pita(s, 'pb') } : null, lapor: LAPOR && LAPOR.d[s.s] ? LAPOR.d[s.s].b : null, berita: beritaBerat(s)[0] || null }; if (k !== undefined) e.dataset.siap = DATA.at; /* laporan gagal dimuat: dicoba lagi saat tab dibuka lagi */
-    gambar(e, k === undefined);
+    const [k, r, n] = await Promise.all([KEU.ambil(s), RAPOR.ambil(s), BAND.ambil(s)].map((p) => p.then((v) => v, (x) => (x.message === '404' ? null : undefined)))), gagal = [k, r, n].includes(undefined); if (no !== ke || cur !== s || !e.isConnected) return;
+    X = { s, a: RAPOR.angka(s), k: k || null, band: n ? { pe: BAND.pita(s, 'pe'), pb: BAND.pita(s, 'pb') } : null, lapor: LAPOR && LAPOR.d[s.s] ? LAPOR.d[s.s].b : null, berita: beritaBerat(s)[0] || null }; if (!gagal) e.dataset.siap = DATA.at; /* ada yang gagal dimuat: dicoba lagi saat tab dibuka lagi */
+    gambar(e, gagal);
   }
   const butir = (l, jn) => { const buka1 = luas[jn], t = buka1 ? l : l.slice(0, 4); return `${t.map((o) => `<button class="an-b" data-loncat="${o.ke}"><b>${esc(o.t)}</b><span>${esc(o.d)}</span></button>`).join('')}${l.length > 4 ? `<button class="tautan" data-anluas="${jn}" aria-expanded="${!!buka1}">${buka1 ? 'Ringkas' : `${l.length - 4} faktor lain`}</button>` : ''}`; };
   // Tombol yang mengarah ke tab yang sedang dibuka tidak ada gunanya: menggulir ke Report Card
   const kasus = (n, l, jn, kosong) => `<div class="an-k ${jn}"><h3>${n}<span>${l.length}</span></h3>${l.length ? butir(l, jn) : `<p class="keterangan">${kosong}</p>`}</div>`;
   function gambar(e, gagal) {
-    const s = X.s, r = H.ringkas(X), k = H.kasus(X), p = H.pantau(X, wib()); if (!r && !k.bull.length && !k.bear.length) { $('#an-r', SB).innerHTML = '<p class="keterangan an-tunggu">Data belum cukup untuk dianalisis.</p>'; e.innerHTML = ''; return; }
-    $('#an-r', SB).innerHTML = r ? `<p class="an-r">${r.t}</p><p class="keterangan">${r.i}</p>` : '';
-    e.innerHTML = `${kasus('Bull case', k.bull, 'bull', 'Aturan ini tidak menemukan faktor pendukung.')}${kasus('Bear case', k.bear, 'bear', 'Aturan ini tidak menemukan faktor risiko. Bukan berarti tanpa risiko.')}
+    const s = X.s, r = H.ringkas(X), k = H.kasus(X), p = H.pantau(X, wib()); const ulang = gagal ? '<p class="keterangan">Sebagian data belum bisa dimuat, analisis belum lengkap.</p><button class="tautan" data-act="anulang">Coba lagi</button>' : '', kosong = (t) => (gagal ? 'Belum lengkap, sebagian data gagal dimuat.' : t); if (!r && !k.bull.length && !k.bear.length) { $('#an-r', SB).innerHTML = ulang || '<p class="keterangan an-tunggu">Data belum cukup untuk dianalisis.</p>'; e.innerHTML = ''; return; }
+    $('#an-r', SB).innerHTML = (r ? `<p class="an-r">${r.t}</p><p class="keterangan">${r.i}</p>` : '') + ulang;
+    e.innerHTML = `${kasus('Bull case', k.bull, 'bull', kosong('Aturan ini tidak menemukan faktor pendukung.'))}${kasus('Bear case', k.bear, 'bear', kosong('Aturan ini tidak menemukan faktor risiko. Bukan berarti tanpa risiko.'))}
     ${p.length ? `<h2>Yang perlu dipantau</h2><dl class="rinci an-p">${p.map(([a, b, c]) => `<dt>${esc(a)}<small>${esc(b)}</small></dt><dd>${esc(c)}</dd>`).join('')}</dl>` : ''}
-    <h2>Tanya data ${s.s}</h2><form class="an-f" id="an-f"><input id="an-q" type="text" enterkeyhint="search" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="80" placeholder="Contoh: apakah dividennya aman" aria-label="Pertanyaan tentang ${s.s}"></form>
+    <h2>Tanya data ${s.s}</h2><form class="an-f" id="an-f"><input id="an-q" type="text" enterkeyhint="search" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="80" placeholder="Contoh: apakah dividennya aman" aria-label="Pertanyaan tentang ${s.s}"><button class="ikon" type="submit" aria-label="Tanya">${ICON.cari}</button></form>
     <div class="geser an-c">${Object.entries(H.TOPIK).map(([t, n]) => `<button class="keping" data-antopik="${t}" aria-pressed="${t === topik}">${n}</button>`).join('')}</div><div id="an-j" aria-live="polite"></div>${peers(s)}
-    <p class="halus an-kaki">${gagal ? 'Laporan keuangan belum bisa dimuat, analisis belum lengkap. ' : ''}Disusun otomatis dengan aturan tetap dari data di aplikasi ini. Bukan rekomendasi investasi.</p>`; if (topik) jawab(topik);
+    <p class="halus an-kaki">Disusun otomatis dengan aturan tetap dari data di aplikasi ini. Bukan rekomendasi investasi.</p>`; if (topik) jawab(topik);
   }
   function jawab(t, asal) {
     const e = $('#an-j', SB); if (!e || !X) return; topik = t; $$('[data-antopik]', SB).forEach((b) => b.setAttribute('aria-pressed', b.dataset.antopik === t)); if (!t) { e.innerHTML = asal ? `<div class="an-j"><b>Belum bisa dijawab dari data yang ada</b><p>Topik yang tersedia: ${Object.values(H.TOPIK).join(', ')}.</p></div>` : ''; return; }
@@ -35,5 +35,5 @@ const ANALISIS = (() => {
   }
   document.addEventListener('click', (e) => { const b = e.target.closest?.('button'); if (!b || !cur) return; const d = b.dataset; if (d.antopik) { buzz(4); const q = $('#an-q', SB); if (q) q.value = ''; jawab(topik === d.antopik ? null : d.antopik); } else if (d.anluas) { luas[d.anluas] = !luas[d.anluas]; buzz(4); const y = b.getBoundingClientRect().top, w = b.closest('.an-k'), k = H.kasus(X)[d.anluas]; w.innerHTML = w.querySelector('h3').outerHTML + butir(k, d.anluas); const n = $(`[data-anluas="${d.anluas}"]`, w); if (!luas[d.anluas]) SB.scrollTop += n.getBoundingClientRect().top - y; n.focus({ preventScroll: true }); } });
   document.addEventListener('submit', (e) => { if (e.target.id !== 'an-f') return; e.preventDefault(); const q = $('#an-q', SB), t = q.value.trim(); if (!t) return; q.blur(); jawab(H.topik(t), t); });
-  return { wadah, buka };
+  ACT.anulang = () => { const e = $('#an-s', SB); if (e) { delete e.dataset.siap; buzz(4); buka(); } }; return { wadah, buka };
 })();
