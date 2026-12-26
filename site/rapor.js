@@ -16,7 +16,7 @@ const RAPOR = (() => {
   function kriteria(r, i, s) {
     const [h, v, b, p, a] = r.c[i], x = H.definisi(i, r.bank), d = { ...x, u: x.s }, c = h == null ? '-' : h, jarak = p != null && s.p > 0 ? (p / s.p - 1) * 100 : null, lewat = d.k === 'm50' || d.k === 'm200' || d.k === 'puncak';
     const harga = jarak == null || h == null ? '' : h ? `Batal di ${lewat ? 'bawah' : 'atas'} ${money(bulat(p, s), s.mk)} (${pct(jarak)})` : `Lulus di ${lewat ? 'min.' : 'maks.'} ${money(bulat(p, s), s.mk)} (${pct(jarak)})`;
-    return `<li class="rc-k">${sel(String(c))}<div><b>${d.n}</b><small>${[a ? H.ALASAN[a] : '', a && h == null ? '' : batas(d, b, r, s)].filter(Boolean).join('. ')}</small>${harga ? `<small class="rc-h">${harga}</small>` : ''}</div><span>${tulis(v, d.u, s)}</span></li>`;
+    return `<li class="rc-k">${sel(String(c))}<div><span class="sr">${KATA[c]}: </span><b>${d.n}</b><small>${[a ? H.ALASAN[a] : '', a && h == null ? '' : batas(d, b, r, s)].filter(Boolean).join('. ')}</small>${harga ? `<small class="rc-h">${harga}</small>` : ''}</div><span>${tulis(v, d.u, s)}</span></li>`;
   }
   const bulat = (p, s) => (s.mk === 'us' ? p : Math.round(p));
   const baris = (k, i, on) => { const [a, n] = H.ASPEK[i], u = urut(k, i), y = u.split('1').length - 1, j = 5 - (u.split('-').length - 1); return `<button class="rc-b" data-aspek="${a}" aria-expanded="${on}" aria-label="${n}: ${y} dari ${j} kriteria lulus"><b>${n}</b><span class="rc-s" aria-hidden="true">${[...u].map(sel).join('')}</span><em>${j ? `${y}/${j}` : '–'}</em></button>`; };
@@ -25,22 +25,23 @@ const RAPOR = (() => {
   const wadah = () => '<div id="rapor-s"></div>';
   // Kerangka dari rapor.json langsung tampil; angkanya menyusul dari berkas emitennya
   function gambar(s) {
-    const e = $('#rapor-s', SB), k = kode(s); if (!e) return; if (!k) { e.innerHTML = ''; return; } const h = H.hitung(k), r = simpan.get(s.s), q = peringkat(s), t = r && r.at === DATA.at ? r.d : null;
+    const e = $('#rapor-s', SB), k = kode(s); if (!e) return; if (!k) { e.innerHTML = ''; return; } const fk = e.contains(document.activeElement) && document.activeElement.dataset.aspek; const h = H.hitung(k), r = simpan.get(s.s), q = peringkat(s), t = r && r.at === DATA.at ? r.d : null;
     e.innerHTML = `<h2>Report Card</h2><div class="rc-atas"><b>${h.lulus}<small>/${h.dari}</small></b><span>kriteria lulus${q ? `<br>Peringkat ${q[0]} dari ${q[1]}, ${esc(s.sec)}` : h.dari < H.N / 2 ? '<br>Data belum cukup untuk peringkat' : ''}</span></div>
-    ${catatan(t, s)}<div class="rc">${H.ASPEK.map(([a], i) => { const on = buka1 === a; return baris(k, i, on) + (on ? `<ul class="rc-d">${t ? [0, 1, 2, 3, 4].map((j) => kriteria(t, i * 5 + j, s)).join('') : '<li class="rc-t">Memuat angka</li>'}</ul>` : ''); }).join('')}</div>
+    ${catatan(t, s)}<div class="rc">${H.ASPEK.map(([a], i) => { const on = buka1 === a; return baris(k, i, on) + (on ? `<ul class="rc-d" role="list">${t ? [0, 1, 2, 3, 4].map((j) => kriteria(t, i * 5 + j, s)).join('') : '<li class="rc-t">Memuat angka</li>'}</ul>` : ''); }).join('')}</div>
     <p class="halus rc-kaki">${t ? `${t.t ? `Laporan sampai ${bulanT(t.t)}. ` : ''}Pembanding: ${t.luas ? 'seluruh saham acuan' : `${t.n} saham acuan ${esc(s.sec)}`}. ` : ''}${BUKTI}</p>`;
+    if (fk) $(`[data-aspek="${fk}"]`, e)?.focus({ preventScroll: true });
   }
   const BUKTI = 'Backtest 2023–2026, 147 saham acuan: jumlah kriteria lulus tidak terbukti memprediksi return. Drawdown ≥30% lebih jarang pada kelompok teratas.';
   async function buka(s = cur) {
     if (!s || !kode(s)) return; gambar(s); const r = simpan.get(s.s); if (r && r.at === DATA.at) return; const no = ++ke;
-    try { const x = await fetch(`data/r/${encodeURIComponent(s.s)}.json`); if (!x.ok) throw new Error(x.status); const d = await x.json(); if (d.v !== 1 || !Array.isArray(d.c) || d.c.length !== H.N || !d.c.every(Array.isArray)) throw new Error('format'); simpan.set(s.s, { at: DATA.at, d }); if (no === ke && cur === s) gambar(s); }
+    try { const x = await fetch(`data/r/${encodeURIComponent(s.s)}.json`, { signal: batasWaktu(12e3) }); if (!x.ok) throw new Error(x.status); const d = await x.json(); if (d.v !== 1 || !Array.isArray(d.c) || d.c.length !== H.N || !d.c.every(Array.isArray)) throw new Error('format'); simpan.set(s.s, { at: DATA.at, d }); if (no === ke && cur === s) gambar(s); }
     catch (z) { const t = $('.rc-t', SB); if (no === ke && t) t.textContent = 'Angka belum bisa dimuat. Periksa koneksi.'; }
   }
-  document.addEventListener('click', (e) => { const b = e.target.closest?.('[data-aspek]'); if (!b || !cur) return; const a = b.dataset.aspek; buka1 = buka1 === a ? null : a; buzz(4); gambar(cur); $(`[data-aspek="${a}"]`, SB)?.focus({ preventScroll: true }); if (buka1) buka(); });
+  document.addEventListener('click', (e) => { const b = e.target.closest?.('[data-aspek]'); if (!b || !cur) return; const a = b.dataset.aspek, y = b.getBoundingClientRect().top; buka1 = buka1 === a ? null : a; buzz(4); gambar(cur); const n = $(`[data-aspek="${a}"]`, SB); if (n) { SB.scrollTop += n.getBoundingClientRect().top - y; n.focus({ preventScroll: true }); } if (buka1) buka(); });
   async function muat() { const j = await kecil('rapor', 1, (x) => x.d && typeof x.d === 'object' && Object.values(x.d).every(H.utuh)); if (!j || j.at === at) return; at = j.at; K = j.d; if (cur && kode(cur) && $('#rapor-s', SB) && !$('#rapor-s', SB).innerHTML && SB.dataset.bag === 'usaha') buka(); const b = cur && $('#rc-baris', SB); if (b) b.innerHTML = isiPintu(cur); }
   // Satu baris di tab Grafik: enam kotak aspek, membuka tab Report Card
   const isiPintu = (s) => { const h = ringkas(s); return h ? `<button class="rc-p" data-loncat="usaha"><b>Report Card</b><span>${h.lulus}/${h.dari} lulus</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button>` : ''; }, pintu = (s) => `<div id="rc-baris">${isiPintu(s)}</div>`;
   // Dua emiten berdampingan, di lembar Bandingkan
   const adu = (a, b) => { const x = ringkas(a), y = ringkas(b); if (!x || !y) return ''; const n = (h, k) => (h.aspek[k][1] ? `${h.aspek[k][0]}/${h.aspek[k][1]}` : '–'), p = (h, k) => (h.aspek[k][1] ? h.aspek[k][0] / h.aspek[k][1] : -1); return `<h2>Report Card</h2><div class="kupu angka2">${H.ASPEK.map(([k, t]) => { const u = p(x, k), v = p(y, k), w = u < 0 || v < 0 ? 0 : u - v; return `<div><span class="${w > 0 ? 'menang' : ''}">${n(x, k)}</span><small>${t}</small><span class="${w < 0 ? 'menang' : ''}">${n(y, k)}</span></div>`; }).join('')}<div><span class="${x.lulus / x.dari > y.lulus / y.dari ? 'menang' : ''}">${x.lulus}/${x.dari}</span><small>Total</small><span class="${x.lulus / x.dari < y.lulus / y.dari ? 'menang' : ''}">${y.lulus}/${y.dari}</span></div></div>`; };
-  return { muat, buka, wadah, pintu, adu, persen, ringkas, ada: (s) => !!kode(s), aspek: (s, k) => { const h = ringkas(s); return h && h.aspek[k] && h.aspek[k][1] >= 3 ? Math.round((h.aspek[k][0] / h.aspek[k][1]) * 100) : null; }, NAMA };
+  return { muat, siap: () => at > 0, buka, wadah, pintu, adu, persen, ringkas, ada: (s) => !!kode(s), aspek: (s, k) => { const h = ringkas(s); return h && h.aspek[k] && h.aspek[k][1] >= 3 ? Math.round((h.aspek[k][0] / h.aspek[k][1]) * 100) : null; }, NAMA };
 })();

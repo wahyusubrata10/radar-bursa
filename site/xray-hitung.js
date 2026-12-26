@@ -17,7 +17,7 @@ const XRAYH = (() => {
     if (!j.tx.length) return null; const awal = j.tx.reduce((a, x) => (x.t < a ? x.t : a), '9'), umur = hr(B.hari) - hr(awal), R = B.riwayat;
     const harga = R && B.ihsg > 0 ? (t) => { if (t >= B.hari) return B.ihsg; const x = A.cari(R.ihsg, t); return x ? x[1] : null; } : null, total = harga && ((t) => { const x = harga(t); return x > 0 ? x * (1 + NET) ** ((hr(t) - hr(awal)) / 365) : null; }), dep = (t) => (1 + A.BUNGA) ** ((hr(t) - hr(awal)) / 365);
     const jalan = (ix) => [...new Set(j.tx.map((x) => x.s))].map((s) => { const b = B.saham[s]; return A.jalan(j.tx.filter((t) => t.s === s), A.faktaDari(B, s), B.hari, b && b.p > 0 ? Math.round(b.p * 100) : 0, ix); });
-    const D = jalan(dep), beli = D.reduce((a, x) => a + x.beli, 0), buat = (akhir, u, k, l) => ({ u, pct: (u / beli) * 100, xirr: umur >= 365 ? xirr([...l.flatMap((x) => x.arus.map((e) => [e[0], e[k]])), [B.hari, akhir]]) : null });
+    const D = jalan(dep), beli = D.reduce((a, x) => a + x.beli, 0), buat = (akhir, u, k, l) => ({ u, pct: (u / beli) * 100, xirr: umur >= 365 ? xirr([...l.flatMap((x) => x.arus.map((e) => [e[0] > B.hari ? B.hari : e[0], e[k]])), [B.hari, akhir]]) : null });
     const lawan = (l) => (l.some((x) => x.kembar == null) ? null : buat(l.reduce((a, x) => a + x.sisa, 0), l.reduce((a, x) => a + x.kembar, 0) - beli, 2, l));
     return { beli, awal, hari: umur, porto: buat(D.reduce((a, x) => a + x.nilai, 0), D.reduce((a, x) => a + x.untung, 0), 1, D), ihsg: total ? lawan(jalan(total)) : null, deposito: lawan(D) };
   }
@@ -39,22 +39,29 @@ const XRAYH = (() => {
   // Porsi per kelompok, terbesar lebih dulu. L: [{v, g}]
   const porsi = (L) => { const t = L.reduce((a, x) => a + x.v, 0), o = new Map(); for (const x of L) o.set(x.g, (o.get(x.g) || 0) + x.v); return [...o].map(([g, v]) => ({ g, v, w: t ? (v / t) * 100 : 0 })).sort((a, b) => b.v - a.v || (a.g < b.g ? -1 : 1)); };
 
-  /* Rebalancing dalam lot. L: [{s, q: lembar, p: harga rupiah per lembar, lot, beku: tidak bisa ditransaksikan, tolak: tidak disarankan ditambah}], kas: rupiah, dana: tambahan dana.
-     cara 'batas': saham di atas w% dijual sampai tidak lagi di atasnya, hasilnya menjadi kas. 'rata': jual dan beli menuju bobot sama. 'dana': hanya membeli dengan dana baru, menuju bobot sama.
-     Bobot dihitung terhadap saham + kas. Hasil: { aksi: [{s, a, lot, lembar, uang, p}], l: [{s, dari, jadi}], kas, fee, awal, akhir } */
-  function rebalance(L, { cara = 'batas', w = 25, kas = 0, dana = 0, beli = .0015, jual = .0025 } = {}) {
-    const X = L.filter((x) => x.q > 0 && x.p > 0).map((x) => ({ ...x, n: x.q })), V = (x) => x.n * x.p, saham = () => X.reduce((a, x) => a + V(x), 0), awal = saham() + kas + dana, dari = X.map((x) => (awal ? (V(x) / awal) * 100 : 0)); let k = kas + dana, fee = 0;
-    if (cara === 'batas') { for (let ulang = 0; ulang < 3; ulang++) for (const x of X) if (!x.beku) while (x.n >= x.lot && V(x) > (w / 100) * (saham() + k) + 1e-6) pangkas(x); }
-    else {
-      const A1 = X.filter((x) => !x.beku), T = A1.reduce((a, x) => a + V(x), 0) + (cara === 'dana' ? dana : k), t = A1.length ? T / A1.length : 0; let uang = cara === 'dana' ? dana : k; const mula = k;
-      if (cara === 'rata') for (const x of A1) { const m = Math.min(Math.floor(x.n / x.lot), Math.max(0, Math.round((V(x) - t) / (x.lot * x.p)))); borong(x, m); }
-      uang += k - mula; const minat = A1.filter((x) => !x.tolak && !x.jl);
-      for (;;) { const x = minat.filter((y) => y.lot * y.p * (1 + beli) <= uang && V(y) + (y.lot * y.p) / 2 <= t).sort((a, b) => (t - V(b)) - (t - V(a)))[0]; if (!x) break; const u = x.lot * x.p, m = Math.max(1, Math.min(Math.floor(uang / (u * (1 + beli))), Math.floor((t - V(x)) / u / 2))); x.n += m * x.lot; k -= m * u * (1 + beli); uang -= m * u * (1 + beli); fee += m * u * beli; }
+  /* Rebalancing dalam lot. L: [{s, q: lembar, p: harga rupiah per lembar, lot, beku: tidak bisa ditransaksikan, tolak: tidak disarankan ditambah}], dana: uang baru.
+     cara 'batas': saham di atas w% dijual sampai w%, hasilnya dialihkan ke saham lain yang masih di bawah w%. 'rata': jual dan beli menuju bobot sama. 'dana': hanya membeli dengan dana baru, bobot terkecil lebih dulu.
+     Bobot selalu terhadap nilai saham, sama dengan bagian eksposur. Kas tidak ikut, jadi setelah transaksinya dicatat saham yang sama tidak disuruh jual lagi.
+     Hasil: { aksi: [{s, a, lot, lembar, uang, p}], l: [{s, dari, jadi}], kas: sisa uang, fee, awal, akhir, mustahil } */
+  const TOLERANSI = 1;
+  function rebalance(L, { cara = 'batas', w = 25, dana = 0, beli = .0015, jual = .0025 } = {}) {
+    const X = L.filter((x) => x.q > 0 && x.p > 0).map((x) => ({ ...x, n: x.q })), V = (x) => x.n * x.p, U = (x) => x.lot * x.p, saham = () => X.reduce((a, x) => a + V(x), 0), nol = saham(), dari = X.map((x) => (nol ? (V(x) / nol) * 100 : 0)), bebas = X.filter((x) => !x.beku); let k = cara === 'dana' ? dana : 0, fee = 0, mustahil = false;
+    const lepas = (x, m) => { m = Math.min(Math.floor(x.n / x.lot), m); if (!(m > 0)) return; x.jl = true; x.n -= m * x.lot; k += m * U(x) * (1 - jual); fee += m * U(x) * jual; };
+    // Beli bertahap, yang paling jauh di bawah batas t lebih dulu. lebih: sebagian lot terakhir boleh melewati t
+    const isi = (t, lebih) => { for (;;) { const x = bebas.filter((y) => !y.tolak && !y.jl && U(y) * (1 + beli) <= k && V(y) + U(y) * lebih <= t).sort((a, b) => V(a) - V(b))[0]; if (!x) return; const m = Math.max(1, Math.min(Math.floor(k / (U(x) * (1 + beli))), Math.floor((t - V(x)) / U(x) / 2))); x.n += m * x.lot; k -= m * U(x) * (1 + beli); fee += m * U(x) * beli; } };
+    if (cara === 'batas') {
+      const c = w / 100, lewat = (T) => bebas.filter((x) => x.n >= x.lot && V(x) > (c + TOLERANSI / 100) * T + 1e-6); let T = nol;
+      if (lewat(T).length) { mustahil = true; for (let i = 0; i < 12 && mustahil; i++) { for (const x of X) { x.n = x.q; x.jl = false; } k = fee = 0; for (const x of lewat(T)) lepas(x, Math.ceil((V(x) - c * T) / U(x) - 1e-9)); isi(c * T, 1); T = saham(); mustahil = lewat(T).length > 0; } if (k > nol * .1) mustahil = true; if (mustahil) { for (const x of X) x.n = x.q; k = fee = 0; } }
+    } else if (cara === 'rata') {
+      // Saham yang ditolak dan sudah di bawah rata-rata dibiarkan, jadi tidak ikut membagi
+      let R = bebas, t = 0; for (;;) { t = R.length ? R.reduce((a, x) => a + V(x), 0) / R.length : 0; const n = R.filter((x) => !(x.tolak && V(x) < t)); if (n.length === R.length) break; R = n; }
+      for (const x of R) lepas(x, Math.round((V(x) - t) / U(x))); isi(t, .5);
+    } else {
+      // Dana baru mengisi dari bobot terkecil sampai rata, seperti air
+      const m = bebas.filter((x) => !x.tolak).map(V).sort((a, b) => a - b); let t = 0, j = 0; for (let i = 0; i < m.length; i++) { j += m[i]; const x = (j + dana) / (i + 1); if (i + 1 === m.length || x <= m[i + 1]) { t = x; break; } } isi(t, .5);
     }
-    function borong(x, m) { if (!m) return; const u = m * x.lot * x.p; x.jl = true; x.n -= m * x.lot; k += u * (1 - jual); fee += u * jual; }
-    function pangkas(x) { const lebih = V(x) - (w / 100) * (saham() + k); borong(x, Math.min(Math.floor(x.n / x.lot), Math.max(1, Math.ceil(lebih / (x.lot * x.p) - 1e-9)))); }
-    const akhir = saham() + k, aksi = X.map((x) => ({ s: x.s, a: x.n < x.q ? 'jual' : 'beli', lembar: Math.abs(x.n - x.q), lot: Math.abs(x.n - x.q) / x.lot, uang: Math.abs(x.n - x.q) * x.p, p: x.p })).filter((x) => x.lembar).sort((a, b) => (a.a < b.a ? 1 : a.a > b.a ? -1 : b.uang - a.uang));
-    return { aksi, l: X.map((x, i) => ({ s: x.s, dari: dari[i], jadi: akhir ? (V(x) / akhir) * 100 : 0 })), kas: k, fee, awal, akhir };
+    const akhir = saham(), aksi = X.map((x) => ({ s: x.s, a: x.n < x.q ? 'jual' : 'beli', lembar: Math.abs(x.n - x.q), lot: Math.abs(x.n - x.q) / x.lot, uang: Math.abs(x.n - x.q) * x.p, p: x.p })).filter((x) => x.lembar).sort((a, b) => (a.a < b.a ? 1 : a.a > b.a ? -1 : b.uang - a.uang));
+    return { aksi, l: X.map((x, i) => ({ s: x.s, dari: dari[i], jadi: akhir ? (V(x) / akhir) * 100 : 0 })), kas: k, fee, awal: nol, akhir, mustahil };
   }
   return { xirr, kinerja, sumber, gabung, tengah, porsi, rebalance, median, DIV_IHSG, NET };
 })();

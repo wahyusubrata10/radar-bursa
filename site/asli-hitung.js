@@ -47,7 +47,7 @@ const ASLI = (() => {
         else { const n = terima(e.q, e.h), m = e.q === o.q ? o.modal : kali(o.modal, e.q, o.q), b = e.q / o.q; o.jual += n; o.dasar += m; o.modal -= m; o.fee += kotor(e.q, e.h) - n; o.arus.push([e.t, n, ix > 0 ? o.unit * b * ix : 0]); if (ix > 0) { o.kas += o.unit * b * ix; o.unit *= 1 - b; } o.q -= e.q; } } // pembanding dijual sebagian yang sama, di hari yang sama
     }
     o.adaHarga = sen > 0 || !o.q; o.nilai = !o.q ? 0 : sen > 0 ? terima(o.q, sen) : o.modal; // tanpa harga: sebesar modalnya, dan ditandai
-    if (o.q && sen > 0) o.fee += kotor(o.q, sen) - o.nilai; o.terjual = o.jual - o.dasar; o.untung = o.nilai - o.modal + o.terjual + o.dividen; const kini = indeks ? indeks(hari) : null;
+    if (o.q && sen > 0) o.fee += kotor(o.q, sen) - o.nilai; else if (o.q) o.fee -= o.modal - kali(o.modal, 10000, 10000 + BELI); /* tanpa harga: nilainya sama dengan modal, jadi fee belinya belum menjadi rugi */ o.terjual = o.jual - o.dasar; o.untung = o.nilai - o.modal + o.terjual + o.dividen; const kini = indeks ? indeks(hari) : null;
     o.sisa = o.banding && kini > 0 ? o.unit * kini : null; o.kembar = o.sisa == null ? null : Math.round(o.kas + o.sisa); return o;
   }
 
