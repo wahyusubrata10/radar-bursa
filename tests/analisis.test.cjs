@@ -32,3 +32,7 @@ test('skor fundamental menjadi alasan hanya di ujungnya', () => {
   const u = (f, s = {}) => { const x = X({ s }); x.k.f = f; const { bull, bear } = H.kasus(x); return [kk(bull).includes('fscore'), kk(bear).includes('fscore'), kk(bear).includes('zscore')]; };
   eq.deepEqual(u({ F: 8, n: 9, z: 3 }), [true, false, false]); eq.deepEqual(u({ F: 8, n: 9, z: 3, rugi: 1 }), [false, false, false], 'membaik tetapi masih rugi'); eq.deepEqual(u({ F: 5, n: 9, z: 1.1 }), [false, false, false]); eq.deepEqual(u({ F: 3, n: 9, z: -1 }), [false, true, true]); eq.deepEqual(u({ F: 3, n: 9, z: -1 }, { mk: 'us' }), [false, true, false]); eq.deepEqual(u(undefined), [false, false, false]);
 });
+test('F-Score tidak bertentangan dengan laba 12 bulan terakhir', () => {
+  const u = (F, ly) => { const x = X({ a: { labaY: [ly > 0 ? 1 : 0, ly, 5] } }); x.k.f = { t: '2025-12-31', F, n: 9, z: 3 }; const r = H.kasus(x); return [...r.bull, ...r.bear].find((b) => b.k === 'fscore')?.d; };
+  eq.equal(u(8, 5), 'Piotroski F-Score 8 dari 9 tahun buku 2025.'); eq.equal(u(8, -10), undefined); eq.equal(u(3, -10), 'Piotroski F-Score 3 dari 9 tahun buku 2025.'); eq.equal(u(3, 10), undefined);
+});

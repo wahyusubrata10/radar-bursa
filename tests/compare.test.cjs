@@ -7,3 +7,7 @@ test('data kurang tidak digambar', () => { eq.equal(H.deret([], 31), null); eq.e
 test('paling banyak empat kode, tanpa kembar', () => eq.deepEqual(H.kode(['A', 'B', 'A', 'C', 'D', 'E']), ['A', 'B', 'C', 'D']));
 test('garis bantu bulat dan memuat nol', () => { eq.deepEqual(H.kisi(-28, 21), [-20, 0, 20]); eq.deepEqual(H.kisi(0, 3), [0, 1, 2, 3]); eq.ok(H.kisi(-90, 1400).length <= 5); eq.deepEqual(H.kisi(0, 0), [0]); });
 test('return di tabel sama dengan angka data saham', () => { const s = { d: 1, w: 2, m: 3, x: { m3: 4 }, y: 5 }; eq.deepEqual(H.RETURN[1].map(([, f]) => f(s)), [1, 2, 3, 4, 5]); });
+test('metrik yang tidak berlaku untuk semua saham tidak dinilai', () => {
+  eq.deepEqual(H.unggul([3, null, 5], 1, undefined, undefined, true), []); eq.deepEqual(H.unggul([3, 4, 5], 1, undefined, undefined, true), [2]); const m = Object.fromEntries(H.KELOMPOK.flatMap(([, b]) => b).map((x) => [x[0], x]));
+  for (const n of ['DER', 'F-Score', 'EV/EBIT', 'ROIC']) eq.equal(m[n][5], true, n); eq.equal(m['Z-Score'][3], 0);
+});
