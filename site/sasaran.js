@@ -69,10 +69,11 @@ const SASARAN = (() => {
   function tersimpan() {
     const e = $('#sr-l', SB); if (!e) return; e.innerHTML = L.length ? `<h2>Tersimpan</h2><div class="pf-s">${L.map((x, i) => { const z = H.lanjut(x, Date.now()), S = z.lama ? null : siap(x), p = S ? H.peluang(S, x) : null, ket = z.habis ? 'jatuh tempo' : z.dekat ? `tinggal ${z.bulan} bulan` : z.lama ? 'perbarui dana awal' : x.pasar !== 'id' && x.saham && !J.us ? 'data S&P 500 belum dimuat' : p == null ? '' : `peluang ${persen(p)}`; return `<div><button data-srbuka="${i}"><b>${esc(x.n)} ${jt(x.target)}</b><small>${bln(x.sd)}, ${jt(x.setor)}/bln${ket ? `, ${ket}` : ''}</small></button><button class="ikon" data-srhapus="${i}" aria-label="Hapus ${esc(x.n)}">${ICON.x}</button></div>`; }).join('')}</div>` : '';
   }
-  const nanti = () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(() => { hitung(); catat(); }); };
+  const KOLOM = { 'sr-target': 'target', 'sr-setor': 'setor', 'sr-awal': 'awal' }, nanti = () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(() => { hitung(); catat(); }); };
+  document.addEventListener('paste', (e) => { const k = KOLOM[e.target.id], n = k && H.ganti(e.clipboardData?.getData('text') || ''); if (n == null || !k) return; e.preventDefault(); X[k] = n; e.target.value = F0.format(n); nanti(); });
   // Titik ribuan ditulis selagi mengetik, kursor tetap di angka yang sama dihitung dari kanan
   document.addEventListener('input', (e) => {
-    const k = { 'sr-target': 'target', 'sr-setor': 'setor', 'sr-awal': 'awal' }[e.target.id]; if (e.target.id === 'sr-th') { SD = 0; X.th = +e.target.value; nanti(); return; } if (!k) return;
+    const k = KOLOM[e.target.id]; if (e.target.id === 'sr-th') { SD = 0; X.th = +e.target.value; nanti(); return; } if (!k) return;
     const t = e.target, w = H.ketik({ v: t.value, i: t.selectionStart, jenis: e.inputType, lalu: X[k] }, F0.format); X[k] = w.n; if (t.value !== w.v) { t.value = w.v; t.setSelectionRange(w.i, w.i); } nanti();
   });
   document.addEventListener('click', (e) => {

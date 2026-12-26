@@ -55,3 +55,7 @@ test('chart pattern di pencarian: "bull flag" bukan saham BULL, "pola double bot
   for (const q of ['bull flag', 'flag', 'pola bull flag']) eq.deepEqual(j(q), [S[2].s], q); for (const q of ['double bottom', 'pola double bottom', 'dobel bottom']) eq.deepEqual(j(q), [S[3].s], q); eq.deepEqual(j('rectangle'), [S[4].s]); for (const q of ['bull', 'BULL', 'BULL flag']) eq.equal(j(q)[0], 'BULL', q); eq.equal(j('POLA')[0], 'POLA');
 });
 test('tema satu pasar tidak ditawarkan di pasar lain', () => { const st = [S('LPKR', 'Lippo Karawaci', '', 'Properti'), S('AAPL', 'Apple', '', 'Teknologi', { mk: 'us' })], r = K.jalan('grup lippo', { ...C, stocks: st }); eq.deepEqual(r.l.map((s) => s.s), ['LPKR']); eq.equal(r.lain, null); });
+test('candlestick pattern di pencarian: "morning star" bukan saham STAR', () => {
+  const S = [{ ...L[0], s: 'STAR', n: 'Buana Artha', cdl: null }, { ...L[1], s: 'POLA', n: 'Pool Advista', cdl: null }, { ...L[2], cdl: 'ms' }, { ...L[3], cdl: 'be' }, { ...L[4], cdl: 'se' }], j = (q) => { const r = K.jalan(q, { ...C, stocks: S }); return r && r.l.map((s) => s.s).sort(); };
+  for (const q of ['morning star', 'pola morning star', 'saham morning star']) eq.deepEqual(j(q), [S[2].s], q); eq.deepEqual(j('bullish engulfing'), [S[3].s]); eq.deepEqual(j('engulfing'), [S[3].s, S[4].s].sort()); eq.equal(j('candlestick pattern').length, 3); eq.equal(j('STAR')[0], 'STAR');
+});
