@@ -1,0 +1,57 @@
+/* Chart pattern: daftar, kartu di halaman saham, dan garisnya di grafik penuh. Dihitung di pipeline/pola.cjs; HP hanya menggambar data/pola.json. Definisinya di pola-hitung.js */
+'use strict';
+const POLA = (() => {
+  const H = POLAH; let D = null, RK = {}, at = 0, sedang = null, gagal = false, st = { mk: 'id', a: 0, x: null }, n = 30;
+  const pasang = () => { if (D) for (const s of [...DATA.stocks, ...LAIN.semua()]) if (D[s.s]) s.pola = D[s.s][0]; };
+  function muat() {
+    if (D && at === DATA.at) return Promise.resolve(); if (sedang) return sedang; const t = DATA.at; gagal = false;
+    return (sedang = kecil('pola', 1, (x) => x.d && typeof x.d === 'object').then((j) => { sedang = null; if (!j) { gagal = !D; return; } at = t; D = Object.fromEntries(Object.entries(j.d).filter((x) => H.utuh(x[1]))); RK = j.rk || {}; pasang(); if (ui.q.trim()) listStocks(); if (cur && $('#pola-s', SB)) $('#pola-s', SB).innerHTML = bagian(cur); }));
+  }
+  const punya = (s) => (D && !s.old && D[s.s]) || null, nm = (x) => H.JENIS[x[0]][0], harga = (s, v) => money(fraksi(s, v), s.mk), hari = (t) => new Date(t * 864e5).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', timeZone: 'UTC' });
+  const nada = (x) => (x[1] > 0 ? 'naik' : x[1] < 0 ? 'turun' : 'diam'), p1 = (v) => `${v < 0 ? '−' : ''}${F1.format(Math.abs(v))}%`;
+  // Kerangka polanya: titik balik, garis batas, dan harga sekarang
+  function gambar(s, x, W, Hh) {
+    const T = x[7], G = x[8], akhir = Math.max(...G.map((g) => g[1][0]), T.at(-1)[0]) + 1, t0 = Math.min(T[0][0], ...G.map((g) => g[0][0])), jr = akhir - t0 || 1, v = [...T.map((p) => p[1]), ...G.flat().map((p) => p[1]), s.p], hi = Math.max(...v), lo = Math.min(...v), X = (t) => (3 + ((t - t0) / jr) * (W - 8)).toFixed(1), Y = (y) => (3 + ((hi - y) / (hi - lo || 1)) * (Hh - 6)).toFixed(1);
+    return `<svg class="pl-g ${nada(x)}" viewBox="0 0 ${W} ${Hh}" aria-hidden="true">${G.map((g) => `<path class="b" d="M${X(g[0][0])} ${Y(g[0][1])}L${X(g[1][0])} ${Y(g[1][1])}"/>`).join('')}<path class="g" d="M${[...T.map((p) => `${X(p[0])} ${Y(p[1])}`), `${X(akhir)} ${Y(s.p)}`].join('L')}"/><circle cx="${X(akhir)}" cy="${Y(s.p)}" r="2.6"/></svg>`;
+  }
+  const status = (x) => (x[2] ? `${x[1] < 0 ? 'Breakdown' : 'Breakout'} ${hari(x[2])}${x[6] ? `, RVOL ${F1.format(x[6])}x` : ''}` : 'Belum breakout'), sisa = (s, x) => (x[2] ? (x[4] / s.p - 1) * 100 : (x[3] / s.p - 1) * 100);
+  const rekam = (mk, x) => { const r = RK[mk]?.d, k = H.JENIS[x[0]][1] ? x[0] : x[0] + (x[1] < 0 ? '-' : '+'); return r ? r[k] : null; }, tahun = (mk) => (RK[mk] ? new Date(RK[mk].dari * 864e5).getUTCFullYear() : '');
+
+  /* ---------- kartu di tab Grafik ---------- */
+  function bagian(s) {
+    const x = punya(s); if (!x) return ''; const r = rekam(s.mk, x), bawah = x[1] < 0;
+    return `<h2>Chart pattern</h2><button class="pl-k" data-pola="${s.s}">${gambar(s, x, 120, 64)}<span><b>${nm(x)}</b><small>${status(x)}</small></span></button><dl class="vb-baca pl-m"><div><dt>${bawah ? 'Breakdown' : 'Breakout'}</dt><dd>${harga(s, x[3])}</dd></div><div><dt>Target</dt><dd>${harga(s, x[4])}</dd></div>${x[5] ? `<div><dt>Invalid</dt><dd>${harga(s, x[5])}</dd></div>` : ''}</dl><p class="halus">Target dari tinggi pattern (measured move).${r ? ` Sejak ${tahun(s.mk)}, ${r.n} ${bawah ? 'breakdown' : 'breakout'} serupa: ${r.kena}% mencapai target dalam ${H.HT} hari, return 20 hari ${r.beda < 0 ? '−' : '+'}${F1.format(Math.abs(r.beda))} poin terhadap saham lain${r.cap ? '' : ', tidak signifikan'}.` : ''}</p>`;
+  }
+  const wadah = (s) => `<div id="pola-s">${bagian(s)}</div>`;
+
+  /* ---------- grafik penuh ---------- */
+  let tunggu = 0;
+  function diGrafik(s) { // halaman saham dibuka, lalu grafik penuh dengan rentang polanya
+    const x = punya(s); if (!x) return; const mulai = () => { LP.pola = true; store.set('lapis', LP); besar(true); $$('[data-lapis=pola]', SB).forEach((b) => b.setAttribute('aria-pressed', true)); const t = G.S.d.t; let i = t.findIndex((y) => y >= x[7][0][0]); if (i < 0) i = 0; G.tampil(t.length - i + 14, true); };
+    clearInterval(tunggu); if (cur === s && G && !G.S.kosong) return mulai(); if (cur !== s) openStock(s.s); let k = 0; tunggu = setInterval(() => { if (cur !== s || !isOpen || ++k > 60) return clearInterval(tunggu); if (G && !G.S.kosong) { clearInterval(tunggu); mulai(); } }, 100);
+  }
+
+  /* ---------- daftar ---------- */
+  function calon() { const m = new Map(); for (const s of [...DATA.stocks, ...LAIN.semua()]) if (s.mk === st.mk && !m.has(s.s) && BY[s.s] === s && punya(s)) m.set(s.s, { s, x: punya(s) }); return [...m.values()].sort((a, b) => b.x[2] - a.x[2] || Math.abs(sisa(a.s, a.x)) - Math.abs(sisa(b.s, b.x))); }
+  const cocok = (l) => l.filter(({ x }) => (!st.a || x[1] === st.a) && (st.x == null || (st.x ? x[2] > 0 : !x[2])));
+  function tabel() {
+    const r = RK[st.mk]; if (!r) return ''; const l = Object.entries(r.d).sort((a, b) => b[1].beda - a[1].beda), bukti = l.filter((x) => x[1].cap === 1).length;
+    return `<h2>Rekam jejak sejak ${tahun(st.mk)}</h2><p class="keterangan">${bukti ? `${bukti} pattern terbukti lebih baik dari saham lain di hari yang sama.` : 'Belum ada pattern yang terbukti lebih baik dari saham lain. Pakai sebagai acuan level, bukan sinyal beli.'}</p><div class="tabel er-t pl-t"><div class="jd"><b>${num(r.n)} breakout</b><b>Kena target</b><b>vs saham lain</b></div>${l.map(([k, x]) => { const j = k.replace(/[+-]$/, ''), a = /\+$/.test(k) ? ' ke atas' : /-$/.test(k) ? ' ke bawah' : ''; return `<div class="tb"><span><b>${H.JENIS[j][0]}</b><small>${x.n} kali${a}</small></span><span>${x.kena}%</span><span class="${x.cap ? kls(x.beda) : ''}">${x.beda < 0 ? '−' : '+'}${F1.format(Math.abs(x.beda))}<small>${x.cap ? 'signifikan' : 'tidak signifikan'}</small></span></div>`; }).join('')}</div><p class="halus">Kena target dalam ${H.HT} hari sebelum level invalid ditembus. Kolom terakhir: return 20 hari setelah breakout dikurangi rata-rata saham lain di hari yang sama, dalam poin persen. Pattern dengan kurang dari 30 kejadian tidak ditulis.</p>`;
+  }
+  function isi() {
+    const e = $('#pl-i', SB); if (!e) return; if (!D) { e.innerHTML = gagal ? '<p class="keterangan" style="margin-top:1rem">Chart pattern belum bisa dimuat.</p><button class="tautan" data-act="polaulang">Coba lagi</button>' : '<p class="keterangan er-tunggu">Memuat chart pattern</p>'; return; }
+    const S = calon(), l = cocok(S), k = (f) => S.filter(({ x }) => f(x)).length, kp = (g, v, t, c) => `<button class="keping" data-pl${g}="${v}" aria-pressed="${(g === 'a' ? st.a : st.x) === v}" ${c ? '' : 'disabled'}>${t}, ${c}</button>`;
+    e.innerHTML = `<div class="geser er-j">${kp('x', 1, 'Breakout', k((x) => x[2] > 0))}${kp('x', 0, 'Terbentuk', k((x) => !x[2]))}${kp('a', 1, 'Bullish', k((x) => x[1] > 0))}${kp('a', -1, 'Bearish', k((x) => x[1] < 0))}</div>
+    ${l.length ? `<div class="pl-d">${l.slice(0, n).map(({ s, x }) => { const v = sisa(s, x); return `<button data-pls="${s.s}">${gambar(s, x, 84, 46)}<span><b>${s.s}<i class="${nada(x)}">${nm(x)}</i></b><small>${status(x)}</small></span><em>${p1(v)}<small>${x[2] ? 'ke target' : x[1] < 0 ? 'ke breakdown' : 'ke breakout'}</small></em></button>`; }).join('')}</div>${l.length > n ? `<button class="pil lebar" data-act="polalagi" style="margin-top:.8rem">Tampilkan ${Math.min(30, l.length - n)} lagi</button>` : ''}` : '<p class="keterangan" style="margin-top:.8rem">Tidak ada pattern yang cocok hari ini.</p>'}${tabel()}`;
+  }
+  const muatIsi = () => { isi(); if (!D || at !== DATA.at) muat().then(isi); };
+  function layar(o = {}) { st = { ...st, ...o }; n = 30; openSheet(`<h2>Chart pattern</h2>${DATA.us ? `<div class="er-p">${seg('plpas', [['id', 'Indonesia'], ['us', 'Amerika']], st.mk)}</div>` : ''}<p class="keterangan">Double bottom, triangle, wedge, cup and handle, dan head and shoulders dari chart harian.</p><div id="pl-i"></div>`, { label: 'Chart pattern', ulang: () => layar() }); muatIsi(); }
+  document.addEventListener('click', (e) => {
+    const b = e.target.closest?.('button'); if (!b || !isOpen) return; const d = b.dataset, ganti = (o, q) => { Object.assign(st, o); n = 30; buzz(4); isi(); if (q) $(q, SB)?.focus({ preventScroll: true }); };
+    if (d.pola && cur) return diGrafik(cur); if (!$('#pl-i', SB)) return;
+    if (b.parentNode?.dataset?.seg === 'plpas') ganti({ mk: d.v, a: 0, x: null }); else if (d.pla) ganti({ a: st.a === +d.pla ? 0 : +d.pla }, `[data-pla="${d.pla}"]`); else if (d.plx) ganti({ x: st.x === +d.plx ? null : +d.plx }, `[data-plx="${d.plx}"]`);
+    else if (d.pls) { SEBELAH.isi(cocok(calon()).map((x) => x.s.s), d.pls); BAG[d.pls] = 'grafik'; BAG._ = null; openStock(d.pls); }
+  });
+  Object.assign(ACT, { pola: () => layar(cur ? { mk: cur.mk } : {}), polaulang: () => { isi(); muat().then(isi); }, polalagi: () => { n += 30; isi(); } });
+  return { muat, pasang, punya, wadah, layar, nama: nm };
+})();
