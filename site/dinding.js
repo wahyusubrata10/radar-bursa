@@ -3,7 +3,7 @@
 'use strict';
 const DINDING = (() => {
   const H = DINDINGH, IX = { id: 'IHSG', us: 'S&P 500' }, BERKAS = { id: 'minggu', us: 'mingguus' }, BANYAK = 24, simpanan = store.get('dinding', null) || {};
-  const st = { sumber: 'aktif', mk: 'id', masa: H.MASA[simpanan.masa] ? simpanan.masa : 'y', urut: ['asal', 'naik', 'turun'].includes(simpanan.urut) ? simpanan.urut : 'asal', dari: null, n: BANYAK }, J = {}, sedang = {}, gagal = {};
+  const st = { sumber: 'aktif', mk: 'id', masa: Object.hasOwn(H.MASA, simpanan.masa) ? simpanan.masa : 'y', urut: ['asal', 'naik', 'turun'].includes(simpanan.urut) ? simpanan.urut : 'asal', dari: null, n: BANYAK }, J = {}, sedang = {}, gagal = {};
   function muat(mk) { if (J[mk] && J[mk].untuk === DATA.at) return Promise.resolve(); if (sedang[mk]) return sedang[mk]; const at = DATA.at; gagal[mk] = false; return (sedang[mk] = kecil(BERKAS[mk], 1, H.utuh).then((j) => { sedang[mk] = null; if (!j) { gagal[mk] = !J[mk]; return; } J[mk] = { ...j, untuk: at }; })); }
 
   /* ---------- sumber daftar ---------- */
@@ -29,8 +29,8 @@ const DINDING = (() => {
     const g = $('#cw-g', SB); if (!g) return; $('#cw-u', SB).textContent = URUT[st.urut]; const K = kode().map((c) => BY[c]).filter(Boolean), mks = pasarnya(), kurang = mks.filter((mk) => !J[mk]);
     if (kurang.length) { const x = kurang.some((mk) => gagal[mk]); $('#cw-r', SB).textContent = ''; g.innerHTML = x ? '<p class="keterangan">Riwayat mingguan belum bisa dimuat.</p><button class="tautan" data-act="cwulang">Coba lagi</button>' : `<div class="cw">${K.slice(0, 8).map((s) => `<div class="cw-k"><b>${s.s}</b><i class="cw-t"></i></div>`).join('')}</div>`; return; }
     const l = K.map((s) => ({ s, k: H.kartu(J[s.mk], s.s, st.masa, s.p, DATA[s.mk]?.ix?.p) })), ok = l.filter((x) => x.k), nol = l.filter((x) => !x.k); if (st.urut !== 'asal') ok.sort((a, b) => (st.urut === 'naik' ? b.k.r - a.k.r : a.k.r - b.k.r)); const r = H.rekap(ok.map((x) => x.k)), nm = mks.length === 1 ? IX[mks[0]] : 'indeksnya';
-    $('#cw-r', SB).innerHTML = ok.length ? `<b>${r.unggul} dari ${r.ix}</b> di atas ${nm}, ${r.naik} naik` : '';
-    g.innerHTML = ok.length ? `<div class="cw">${ok.slice(0, st.n).map(kartu).join('')}</div>${ok.length > st.n ? `<button class="pil lebar" data-act="cwlagi" style="margin-top:1rem">Tampilkan ${Math.min(BANYAK, ok.length - st.n)} lagi</button>` : ''}<p class="halus">Closing mingguan, tanpa dividen. Poin: selisih return dengan indeks. Garis tipis: ${mks.length === 1 ? IX[mks[0]] : 'IHSG atau S&P 500'} dari titik awal yang sama.${ok.some((x) => !x.k.penuh) ? ' Bertanda *: tercatat setelah awal periode.' : ''}${nol.length ? ` Riwayat belum cukup: ${daftarKata(nol.slice(0, 6).map((x) => x.s.s))}${nol.length > 6 ? ` dan ${nol.length - 6} lainnya` : ''}.` : ''}</p>` : '<p class="keterangan">Belum ada saham dengan riwayat mingguan di daftar ini.</p>';
+    $('#cw-r', SB).innerHTML = ok.length ? r.ix ? `<b>${r.unggul} dari ${r.ix}</b> di atas ${nm}, ${r.naik} naik` : `<b>${r.naik} dari ${ok.length}</b> naik` : '';
+    g.innerHTML = ok.length ? `<div class="cw">${ok.slice(0, st.n).map(kartu).join('')}</div>${ok.length > st.n ? `<button class="pil lebar" data-act="cwlagi" style="margin-top:1rem">Tampilkan ${Math.min(BANYAK, ok.length - st.n)} lagi</button>` : ''}<p class="halus">Closing mingguan, tanpa dividen.${r.ix ? ` Poin: selisih return dengan indeks. Garis tipis: ${mks.length === 1 ? IX[mks[0]] : 'IHSG atau S&P 500'} dari titik awal yang sama.` : ''}${ok.some((x) => !x.k.penuh) ? ' Bertanda *: tercatat setelah awal periode.' : ''}${nol.length ? ` Riwayat belum cukup: ${daftarKata(nol.slice(0, 6).map((x) => x.s.s))}${nol.length > 6 ? ` dan ${nol.length - 6} lainnya` : ''}.` : ''}</p>` : '<p class="keterangan">Belum ada saham dengan riwayat mingguan di daftar ini.</p>';
   }
   function kartu({ s, k }) {
     const p = H.gambar(k, 160, 64), a = k.x == null ? null : k.r - k.x;
@@ -38,7 +38,7 @@ const DINDING = (() => {
   }
 
   // Dari layar lain: semua saham yang sedang tampil di lembar itu, dengan nama lembarnya
-  const dariIni = (b) => { const w = b.closest('[data-cwdari]') || (b.dataset.di ? $(b.dataset.di) : SB), l = [...new Set($$('[data-open],[data-kode]', w).map((x) => x.dataset.open || x.dataset.kode))].filter((c) => BY[c]); if (l.length < 2) return toast('Butuh minimal 2 saham'); buzz(5); layar({ n: b.dataset.n || 'Daftar tadi', l: l.slice(0, 120) }); };
+  const dariIni = (b) => { const w = b.closest('[data-cwdari]') || (b.dataset.di ? $(b.dataset.di) : SB), l = [...new Set($$('[data-open],[data-kode]', w).map((x) => x.dataset.open || x.dataset.kode))].filter((c) => BY[c]); if (l.length < 2) return toast('Butuh minimal 2 saham'); buzz(5); layar({ n: b.dataset.n || 'Daftar tadi', l: l.slice(0, 400) }); };
   const pintu = (n) => `<button class="rm-b" data-act="cwini" data-n="${esc(n)}"><span>Lihat semua chart sekaligus</span><b>Chart Wall</b></button>`;
   document.addEventListener('click', (e) => {
     const b = e.target.closest?.('button'), d = b && b.dataset; if (!b) return; const sg = b.parentNode?.dataset?.seg;

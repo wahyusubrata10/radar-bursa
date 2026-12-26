@@ -50,13 +50,14 @@ const POLA = (() => {
     ${l.length ? `<div class="pl-d">${l.slice(0, n).map(({ s, x }) => { const v = sisa(s, x); return `<button data-pls="${s.s}">${gambar(s, x, 84, 46)}<span><b>${s.s}<i class="${nada(x)}">${nm(x)}</i></b><small>${status(x)}</small></span><em>${p1(v)}<small>${x[2] ? 'ke target' : `ke ${sebut(x)}`}</small></em></button>`; }).join('')}</div>${l.length > n ? `<button class="pil lebar" data-act="polalagi" style="margin-top:.8rem">Tampilkan ${Math.min(30, l.length - n)} lagi</button>` : ''}` : '<p class="keterangan" style="margin-top:.8rem">Tidak ada pattern yang cocok hari ini.</p>'}${tabel()}`;
   }
   const muatIsi = () => { isi(); if (!D || at !== DATA.at) muat().then(isi); };
-  function layar(o = {}) { st = { ...st, ...o }; n = 30; openSheet(`<h2>Chart pattern</h2>${DATA.us ? `<div class="er-p">${seg('plpas', [['id', 'Indonesia'], ['us', 'Amerika']], st.mk)}</div>` : ''}<p class="keterangan">Double bottom, triangle, wedge, cup and handle, dan head and shoulders dari chart harian.</p><div id="pl-i"></div>`, { label: 'Chart pattern', ulang: () => layar() }); muatIsi(); }
+  const jenis = (k) => `<div class="er-p">${seg('pljen', [['pola', 'Chart'], ['candle', 'Candlestick']], k)}</div>`; // satu lembar, dua jenis pattern
+  function layar(o = {}) { st = { ...st, ...o }; n = 30; openSheet(`<h2>Chart pattern</h2>${jenis('pola')}${DATA.us ? `<div class="er-p">${seg('plpas', [['id', 'Indonesia'], ['us', 'Amerika']], st.mk)}</div>` : ''}<p class="keterangan">Double bottom, triangle, wedge, cup and handle, dan head and shoulders dari chart harian.</p><div id="pl-i"></div>`, { label: 'Pattern', ulang: () => layar() }); muatIsi(); }
   document.addEventListener('click', (e) => {
     const b = e.target.closest?.('button'); if (!b || !isOpen) return; const d = b.dataset, ganti = (o, q) => { Object.assign(st, o); n = 30; buzz(4); isi(); if (q) $(q, SB)?.focus({ preventScroll: true }); };
-    if (d.pola && cur) return diGrafik(cur); if (!$('#pl-i', SB)) return;
+    if (d.pola && cur) return diGrafik(cur); if (b.parentNode?.dataset?.seg === 'pljen') { const ini = !!$('#pl-i', SB); if (ini === (d.v === 'pola')) return; buzz(4); if (ini) CANDLE.layar({ mk: st.mk }); else layar({ mk: CANDLE.mk() }); SB.scrollTop = 0; $(`[data-seg=pljen] [data-v=${d.v}]`, SB)?.focus({ preventScroll: true }); return; } if (!$('#pl-i', SB)) return;
     if (b.parentNode?.dataset?.seg === 'plpas') ganti({ mk: d.v, a: 0, x: null }); else if (d.pla) ganti({ a: st.a === +d.pla ? 0 : +d.pla }, `[data-pla="${d.pla}"]`); else if (d.plx) ganti({ x: st.x === +d.plx ? null : +d.plx }, `[data-plx="${d.plx}"]`);
     else if (d.pls) { SEBELAH.isi(cocok(calon()).map((x) => x.s.s), d.pls); BAG[d.pls] = 'grafik'; BAG._ = null; openStock(d.pls); }
   });
   Object.assign(ACT, { pola: () => layar(cur ? { mk: cur.mk } : {}), polaulang: () => { isi(); muat().then(isi); }, polalagi: () => { n += 30; isi(); } });
-  return { siap: () => !!D, muat, pasang, punya, wadah, layar, nama: nm };
+  return { siap: () => !!D, muat, pasang, punya, wadah, layar, jenis, nama: nm };
 })();

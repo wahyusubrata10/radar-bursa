@@ -9,11 +9,11 @@ const INDIKATOR = (() => {
     ['Volatilitas', [['bb', 'Bollinger', '20, 2 standar deviasi', 'redup']]],
     ['Volume', [['ramai', 'Volume', 'Volume per bar'], ['vwap', 'VWAP 20', 'Harga rata-rata tertimbang volume', 'teks'], ['profil', 'Volume profile', 'Volume per level harga', 'ungu'], ['mfi', 'MFI', 'Money flow index 14'], ['obv', 'OBV', 'On-balance volume']]],
     ['Tampilan', [['lilin', 'Candlestick', 'Open, high, low, close'], ['heikin', 'Heikin Ashi', 'Candle rata-rata, bukan harga transaksi']]],
-    ['Level dan penanda', [['rencana', 'Trading plan', 'Area entry, target, stop loss', 'matahari'], ['lantai', 'S/R', 'Support dan resistance terdekat', 'air'], ['tanda', 'Cross & breakout', 'Golden cross, breakout 50 hari'], ['acara', 'Event', 'Dividen, split, berita, transaksi'], ['pola', 'Pattern', 'Chart pattern yang terdeteksi', 'ungu']]],
+    ['Level dan penanda', [['rencana', 'Trading plan', 'Area entry, target, stop loss', 'matahari'], ['lantai', 'S/R', 'Support dan resistance terdekat', 'air'], ['tanda', 'Cross & breakout', 'Golden cross, breakout 50 hari'], ['acara', 'Event', 'Dividen, split, berita, transaksi'], ['pola', 'Chart pattern', 'Triangle, double bottom, dan lainnya', 'ungu'], ['cdl', 'Candlestick pattern', 'Engulfing, hammer, morning star']]],
   ];
   // Sekali ketuk: mengganti semua indikator, tidak menyentuh trading plan, S/R, dan penanda
   const PRESET = { swing: ['Swing', 'lilin m20 m50 bb rsi ramai'], tren: ['Trend following', 'lilin strend m50 m200 adx'], volume: ['Volume', 'lilin vwap ramai profil obv mfi'], awan: ['Ichimoku', 'lilin ichi ramai'], bersih: ['Bersih', 'lilin'] };
-  const PENDEK = { ichi: 'Ichimoku', adx: 'ADX', vwap: 'VWAP' }, SEMUA = GRUP.flatMap((x) => x[1]), I = Object.fromEntries(SEMUA.map((x) => [x[0], x])), LAMA = ['rencana', 'lantai', 'lilin', 'm20', 'm50', 'm200', 'bb', 'ramai', 'profil', 'rsi', 'macd', 'tanda', 'acara', 'pola'];
+  const PENDEK = { pola: 'Pattern', cdl: 'Candle pattern', ichi: 'Ichimoku', adx: 'ADX', vwap: 'VWAP' }, SEMUA = GRUP.flatMap((x) => x[1]), I = Object.fromEntries(SEMUA.map((x) => [x[0], x])), LAMA = ['rencana', 'lantai', 'lilin', 'm20', 'm50', 'm200', 'bb', 'ramai', 'profil', 'rsi', 'macd', 'tanda', 'acara', 'pola'];
   let ada = () => true, urut = [], fokus = null;
   const kotak = (w) => (w ? `<i class="kotakwarna" style="--w:${w === 'teks' ? 'currentColor' : `var(--${w})`}"></i>` : '');
   const kepingnya = (k) => `<button class="keping" data-lapis="${k}" aria-pressed="${!!LP[k]}">${kotak(I[k][3])}${PENDEK[k] || I[k][1]}</button>`;
@@ -30,8 +30,8 @@ const INDIKATOR = (() => {
     if (on && !$(`#lapisan [data-lapis="${k}"]`, SB)) $('#lapisan .in-p', SB)?.insertAdjacentHTML('afterend', kepingnya(k));
   }
   function alih(k) {
-    if (!G || !I[k]) return; const on = !G.S.layer[k]; pasang(k, on);
-    if (LAJURB.includes(k)) { urut = urut.filter((x) => x !== k && LP[x]); if (on) { urut.push(k); while (urut.length > G.muat()) { const x = urut.shift(); pasang(x, false); toast(`${PENDEK[x] || I[x][1]} dilepas, maksimal ${G.muat()} panel`); } } }
+    if (!G || !I[k]) return; const on = !G.S.layer[k]; if (on && LAJURB.includes(k) && !G.muat()) return toast('Layar terlalu pendek untuk panel ini'); pasang(k, on);
+    if (LAJURB.includes(k)) { urut = urut.filter((x) => x !== k && LP[x]); if (on) { urut.push(k); const lepas = []; while (urut.length > G.muat()) { const x = urut.shift(); pasang(x, false); lepas.push(PENDEK[x] || I[x][1]); } if (lepas.length) toast(`${daftarKata(lepas)} dilepas, maksimal ${G.muat()} panel`); } }
     if (on && k === 'heikin' && LP.lilin) pasang('lilin', false); if (on && k === 'lilin' && LP.heikin) pasang('heikin', false);
     store.set('lapis', LP); G.minta(); buzz(4); tandai();
   }
