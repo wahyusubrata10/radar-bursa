@@ -47,7 +47,7 @@ const TEMATIK = (() => {
   SB.addEventListener('pointerdown', sentuh); SB.addEventListener('pointermove', (e) => { if (e.pointerType === 'mouse' || e.buttons) sentuh(e); }); for (const k of ['pointerup', 'pointercancel', 'pointerleave']) SB.addEventListener(k, lepas);
   function buka(id) {
     const t = H.KODE[id]; if (!t) return; const n = ++no; I = null;
-    openSheet(`<h2>${t.n}</h2><p class="keterangan">${t.k}.</p><div data-tema="${id}"><div style="margin:.7rem 0">${masa()}</div><div id="te-m">${anggota(t)}</div>${angka(t, ang(t))}<div id="te-g" style="min-height:22rem"></div><button class="pil lebar" data-tesusun="${id}" style="margin-top:1rem">Backtest di Portfolio Builder</button></div>`, { label: t.n, ulang: () => buka(id) });
+    openSheet(`<h2>${t.n}</h2><p class="keterangan">${t.k}.</p><div data-tema="${id}"><div style="margin:.7rem 0">${masa()}</div><div data-cwdari><div id="te-m">${anggota(t)}</div>${ang(t).length > 1 ? DINDING.pintu(t.n) : ''}</div>${angka(t, ang(t))}<div id="te-g" style="min-height:22rem"></div><button class="pil lebar" data-tesusun="${id}" style="margin-top:1rem">Backtest di Portfolio Builder</button></div>`, { label: t.n, ulang: () => buka(id) });
     ambil().then(() => { if (n !== no || !$(`[data-tema="${id}"]`, SB)) return; grafik(t); $('#te-m', SB).innerHTML = anggota(t); });
   }
   const chip = (s) => { const l = H.milik(s.s).filter((t) => t.mk === s.mk && ang(t).length >= H.MIN); return l.length ? `<h2>Tema dan grup</h2><div class="pilihan">${l.map((t) => `<button class="keping" data-te="${t.id}">${t.n}</button>`).join('')}</div>` : ''; };

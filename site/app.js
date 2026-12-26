@@ -153,7 +153,7 @@ const URUT = { nilai: ['Skor', (a, b) => b.sc - a.sc], ramai: ['Nilai transaksi'
 function cari() {
   const v = $('#v-cari'); if (!v.firstChild) v.innerHTML = `<div id="kc"><label class="kotak">${ICON.cari}<input type="search" id="q" placeholder="BBCA, atau bank PBV di bawah 1" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" aria-label="Cari saham"><button type="button" class="ikon" id="q-x" data-act="hapuskueri" aria-label="Hapus pencarian">${ICON.x}</button></label></div>
   <div class="alat" id="alat"><div class="trio"><button class="pil emas" data-act="pilihkan">Stock picker</button><button class="pil" data-act="saring">Filter</button><button class="pil" data-act="alatcari">Alat</button></div></div>
-  <div class="geser" id="urut" role="group" aria-label="Pasar dan urutan"></div><div id="cf"></div><p class="keterangan kecil" id="cnt" style="margin:.5rem var(--tepi) .2rem"></p><div id="jl-cari"><button class="tautan" data-act="jalur">Lihat chart satu per satu</button></div><div id="lst"></div><p class="halus" id="arti-g" style="margin-inline:var(--tepi);padding-bottom:calc(var(--navh) + 1rem)"></p>`;
+  <div class="geser" id="urut" role="group" aria-label="Pasar dan urutan"></div><div id="cf"></div><p class="keterangan kecil" id="cnt" style="margin:.5rem var(--tepi) .2rem"></p><div id="jl-cari"><button class="tautan" data-act="cwini" data-di="#lst" data-n="Hasil filter">Chart Wall</button><button class="tautan" data-act="jalur">Chart satu per satu</button></div><div id="lst"></div><p class="halus" id="arti-g" style="margin-inline:var(--tepi);padding-bottom:calc(var(--navh) + 1rem)"></p>`;
   listStocks();
 }
 function listStocks() {
