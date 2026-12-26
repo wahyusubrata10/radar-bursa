@@ -51,3 +51,9 @@ test('data tertunda dihitung dari menit sesi, istirahat siang tidak ikut', () =>
   for (const o of [{ luring: true }, { buka: '28 Des' }, { telat: true }, { contoh: true }]) assert.equal(u('2026-12-23T15:00', o), 0); assert.equal(R.lama(60), '1 jam'); assert.equal(R.lama(170), '2 jam');
   assert.deepEqual(R.status(new Date('2026-12-23T15:00Z'), { data: '23 Des', jam: '09.17', menit: 557, final: false }), ['Telat, data 09.17', true]);
 });
+test('P/L mingguan: harga dari minggu.json, split dikembalikan, titik terakhir sama dengan layar, berhenti di awal riwayat', () => {
+  const H = (d) => Date.parse(d) / 864e5, T0 = ['2026-11-27', '2026-12-04', '2026-12-11', '2026-12-18'], M = { t: T0.map(H), d: { AAAA: [1, 490, 10, 50] } };
+  const J = { v: 1, banding: null, tx: [{ id: 'a1aa', s: 'AAAA', a: 'beli', t: '2026-12-03', q: 1000, h: 100000 }] }, b = { hari: '2026-12-18', saham: { AAAA: { s: 'AAAA', mk: 'id', p: 550, day: '2026-12-18', sp: [550] } }, riwayat: { sampai: '2026-12-18', ihsg: [['2026-12-18', 5000]], d: { AAAA: { p: [['2026-12-15', 2, 1]] } } }, ihsg: 5000 };
+  const g = R.mingguan(J, b, M, 53); assert.deepEqual(g.map((x) => x[0]), T0.slice(1).length === g.length ? T0.slice(1) : T0); assert.equal(g.at(-1)[1], A.hitung(J, b).t.untung); const w = g.find((x) => x[0] === '2026-12-04'); assert.ok(Math.abs(w[1] - (1000 * 980 * .9975 - 1000 * 1000 * 1.0015)) < 2, w[1]);
+  assert.deepEqual(R.mingguan(J, b, null, 5), []); assert.equal(R.mingguan(J, b, { t: M.t, d: {} }, 53).length, 1, 'tanpa riwayat: hanya hari ini');
+});

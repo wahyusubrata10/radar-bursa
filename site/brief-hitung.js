@@ -12,8 +12,8 @@ const BRIEFH = (() => {
     for (const [s, [v, k]] of Object.entries(P.kini.s)) { const l = P.lalu.s[s]; if (!l) continue; const naik = [], turun = []; if (typeof k === 'string' && typeof l[1] === 'string' && k.length === l[1].length) for (let i = 0; i < k.length; i++) if (k[i] !== l[1][i]) { if (k[i] === '1' && l[1][i] === '0') naik.push(nama[i]); else if (k[i] === '0' && l[1][i] === '1') turun.push(nama[i]); } if (v !== l[0] || naik.length || turun.length) o.push({ s, dari: l[0], ke: v, ubah: v !== l[0], naik, turun }); }
     return o.sort((a, b) => b.ubah - a.ubah || b.naik.length + b.turun.length - a.naik.length - a.turun.length || (a.s < b.s ? -1 : 1));
   }
-  /* Saham yang paling pantas dijelaskan: bergerak minimal 2% dan minimal separuh ATR-nya, penyumbang rupiah terbesar lebih dulu. L: [{s, d: persen hari ini, at: ATR persen, u: rupiah}] */
-  const sorot = (L) => L.filter((x) => ada(x.d) && Math.abs(x.d) >= 2 && !(Math.abs(x.d) < .5 * x.at)).sort((a, b) => Math.abs(b.u || 0) - Math.abs(a.u || 0) || Math.abs(b.d) - Math.abs(a.d))[0] || null;
+  /* Saham yang paling pantas dijelaskan: bergerak minimal 2% dan minimal separuh ATR-nya, lebih dari satu fraksi harga (tik), penyumbang rupiah terbesar lebih dulu. L: [{s, d: persen hari ini, at: ATR persen, u: rupiah}] */
+  const sorot = (L) => L.filter((x) => ada(x.d) && !(x.tik < 1.5) && Math.abs(x.d) >= 2 && !(Math.abs(x.d) < .5 * x.at)).sort((a, b) => Math.abs(b.u || 0) - Math.abs(a.u || 0) || Math.abs(b.d) - Math.abs(a.d))[0] || null;
   /* Jarak ke stop loss, terdekat lebih dulu. L: [{s, p, cut, at}], cut 0 atau kosong: tanpa stop. Hasil j: persen turun dari harga sekarang ke stop (negatif: sudah di bawahnya), n: berapa kali ATR */
   const jarak = (L) => L.map((x) => { const j = x.cut > 0 && x.p > 0 ? (1 - x.cut / x.p) * 100 : null; return { s: x.s, cut: x.cut || null, j, n: j != null && x.at > 0 ? j / x.at : null }; }).sort((a, b) => (a.j == null) - (b.j == null) || a.j - b.j);
   return { potret, berubah, sorot, jarak };

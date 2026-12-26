@@ -15,7 +15,7 @@ const PLG = (() => {
     e.innerHTML = `<div class="pg-t" id="pg-t"></div><div class="pg-w" id="pg-w">${gambarPL(L).replace('class="rm-gr', 'class="pg rm-gr')}<i class="pg-k" hidden></i></div>${ada.length > 1 ? `<div class="alatgr pg-r">${seg('plrentang', ada.map((x) => [x[0], x[1]]), r)}</div>` : ''}`; tulis(-1);
   }
   function tulis(i) {
-    const t = $('#pg-t'), k = $('.pg-k'); if (!t) return; if (i < 0) { const u = L.at(-1)[1] - L[0][1]; t.innerHTML = `<span>P/L sejak ${tglPanjang(L[0][0])}</span><b class="${warnaUang(Math.round(u))}">${plus(u)}</b>`; k.hidden = true; return; }
+    const t = $('#pg-t'), k = $('.pg-k'); if (!t) return; if (i < 0) { const u = L.at(-1)[1] - L[0][1]; t.innerHTML = `<span>Perubahan P/L sejak ${tglPanjang(L[0][0])}</span><b class="${warnaUang(Math.round(u))}">${plus(u)}</b>`; k.hidden = true; return; }
     const [h, v] = L[i]; t.innerHTML = `<span>${tglPanjang(h)}, total P/L</span><b class="${warnaUang(Math.round(v))}">${plus(v)}</b>`; k.hidden = false; k.style.left = (i / (L.length - 1)) * 100 + '%';
   }
   const baca = (e) => { const w = e.target.closest?.('#pg-w'); if (!w) return; const b = w.getBoundingClientRect(), i = Math.max(0, Math.min(L.length - 1, Math.round(((e.clientX - b.left) / b.width) * (L.length - 1)))); if (baca.i !== i) { baca.i = i; tulis(i); if (e.pointerType === 'touch') buzz(2); } }, lepas = () => { if (baca.i != null) { baca.i = null; tulis(-1); } };

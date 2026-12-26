@@ -21,7 +21,7 @@ function catatanData(s) {
   return o.map(([a, b]) => `<div class="catatan-data"><b>${a}</b><p>${b}</p></div>`).join('');
 }
 function kenapa(s, kartu) { // kartu: di Daily Brief, tanpa judul dan beritanya membuka halaman saham
-  const g = gerakDari(s); if (!g) return ''; const teman = g.k.map((k) => BY[k]).filter((x) => x && !x.old), baris = [[s.s, g.h[0], ''], ['Pasar', GERAK.pasar, ''], ...teman.map((x) => [x.s, x.d, x.s])], m = Math.max(2, ...baris.map((x) => Math.abs(x[1])));
+  const g = gerakDari(s); if (!g) return ''; const teman = g.k.map((k) => BY[k]).filter((x) => x && !x.old), baris = [[s.s, g.h[0], ''], ['Rata-rata saham', GERAK.pasar, ''], ...teman.map((x) => [x.s, x.d, x.s])], m = Math.max(2, ...baris.map((x) => Math.abs(x[1])));
   const kb = BERITA ? kabarnya(s).filter((n) => !BUKAN.includes(n.j) && Date.parse(s.day) - n.d < 3 * 864e5).sort((a, b) => b.d - a.d)[0] : null;
   return `${kartu ? '' : `<h2 style="margin-top:1.3rem">Analisis pergerakan, ${day(s.day)}</h2>`}<p class="keterangan">${kalimatGerak(s, g)}${g.x && s.x.rv >= 2 ? ` RVOL ${F1.format(s.x.rv)}x.` : ''}</p>
   ${g.w === 'kecil' && !g.x ? '' : `<div class="kenapa">${baris.map(([n, v, k], i) => `<${k ? `button data-open="${k}"` : 'div'} class="kn ${i ? '' : 'inti'}"><span>${n}</span><i style="--a:${(50 + (Math.min(0, v) / m) * 50).toFixed(1)}%;--p:${((Math.abs(v) / m) * 50).toFixed(1)}%;--w:var(--${v < 0 ? 'm1' : 'h1'})"></i><b class="${v < 0 ? 'turun' : v > 0 ? 'naik' : 'diam'}">${pct(v)}</b></${k ? 'button' : 'div'}>`).join('')}</div>${teman.length ? '<p class="halus">Pembanding: saham dengan korelasi tertinggi 1 tahun. Bersifat deskriptif, bukan prediksi.</p>' : ''}`}
