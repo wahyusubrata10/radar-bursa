@@ -9,7 +9,7 @@ test('kalimat bebas, urutan bebas', () => {
 });
 test('jumlah tanpa satuan ditandai, dan mengikuti judul atau nilai totalnya', () => {
   const r = C.baca('beli BBCA 10 9275', O); eq.equal(r.kira, true); eq.equal(C.baca('beli BBCA 10 lot 9275', O).kira, false); eq.equal(C.baca('beli BBCA 1000 9275 9275000', O).kira, false); eq.equal(C.baca('beli BBCA 1000 9275 9275000', O).l[0].q, 1000);
-  eq.equal(C.baca('Tanggal,Kode,Side,Shares,Price\n2026-12-12,BBCA,Buy,1000,9275', O).l[0].q, 1000); eq.equal(C.baca('Tanggal,Kode,Side,Lot,Price\n2026-12-12,BBCA,Buy,10,9275', { ...O, satuan: 'lembar' }).l[0].q, 1000); eq.equal(C.baca('Tanggal,Kode,Side,Shares,Price\n2026-12-12,BBCA,Buy,10,9275', { ...O, paksa: true }).l[0].q, 1000);
+  eq.equal(C.baca('Tanggal,Kode,Side,Shares,Price\n2026-12-12,BBCA,Buy,1000,9275', O).l[0].q, 1000); eq.equal(C.baca('Tanggal,Kode,Side,Lot,Price\n2026-12-12,BBCA,Buy,10,9275', { ...O, satuan: 'lembar' }).l[0].q, 1000); eq.equal(C.baca('Tanggal,Kode,Side,Shares,Price\n2026-12-12,BBCA,Buy,10,9275', { ...O, paksa: true }).l[0].q, 10, 'satuan dari judul kolom tidak diganti pilihan');
 });
 test('yang tidak lengkap ditolak dengan alasannya', () => {
   for (const [t, a] of [['beli ZZZZ 10 lot 100', /Kode/], ['BBCA 10 lot 9275', /beli atau jual/], ['beli BBCA 9275', /Harga|Jumlah/], ['beli BBCA 10 lot', /Harga/], ['beli BBCA 10 lot 9275 31/02/2026', /Tanggal/], ['beli BBCA 10 lot 9275 01/01/2027', /Tanggal/], ['beli BBCA 0 lot 9275', /Jumlah/]]) eq.match(String(b(t)), a, t);
@@ -31,3 +31,17 @@ test('nama emiten, kode BELI, dan angka lain di baris', () => {
   const l = (t) => C.baca(t, P).l[0].lain; for (const x of ['Fee 8925 beli BBCA 10 lot 5950', '8123 BBCA Buy 5 lot 5950', 'avg BBCA 5950 beli 10 lot 6000']) eq.ok(l(x), x); eq.equal(l('Buy BBCA 1000 5950 5950000'), null); eq.equal(l('beli BBCA 10 lot 5950'), null);
 });
 test('tanggal: nama bulan utuh dan urutan Inggris', () => { const t = (x) => C.baca(x, P).l[0].t; eq.equal(t('beli 10 MARK 1000'), '2026-12-23'); eq.equal(t('beli 5 MAYA 200'), '2026-12-23'); eq.equal(t('Dec 15, 2026 BBCA Buy 5 lot 5950'), '2026-12-15'); eq.equal(t('20261215 BBCA Buy 5 lot 5950'), '2026-12-15'); eq.deepEqual(b('beli 15 Des 25 lot BBCA 5950', P), ['beli', 'BBCA', '2026-12-15', 2500, 5950]); eq.equal(t('beli BBCA 10 lot 5950 3 September 2026'), '2026-09-03'); });
+const k = (t, o) => C.baca(t, { ...P, ...o }).l.map((r) => r.salah || [r.a, r.s, r.q, r.h / 100]), satu = (j, i) => k(`Tanggal,Kode,Aksi,${j}\n15/12/2026,BBRI,Buy,${i}`)[0], B = ['beli', 'BBRI', 1000, 2950];
+test('kolom nilai menentukan satuan, dan nilai yang tidak cocok ditolak', () => {
+  for (const [j, i] of [['Qty,Price,Amount', '1000,2950,2950000'], ['Volume,Harga,Nilai', '1000,2950,2954425'], ['Qty,Price,Amount', '10,2950,2950000'], ['Lot,Harga,Nilai', '10,2950,2954425'], ['Harga,Lot,Lembar', '2950,10,1000']]) eq.deepEqual(satu(j, i), B, j + i);
+  eq.match(satu('Lot,Harga,Nilai', '1000,2950,2950000'), /Nilai tidak cocok/); eq.match(satu('Qty,Price,Amount', '1000,2950,9000000'), /Nilai tidak cocok/); eq.match(satu('Harga,Lot,Lembar', '2950,10,500'), /tidak cocok/);
+});
+test('kolom yang jadi didahulukan daripada yang dipesan', () => {
+  eq.deepEqual(satu('Lot,Done Lot,Price,Done Price', '20,10,3100,2950'), B); eq.match(satu('Lot,Done Lot,Price', '10,0,2950'), /Belum ada/); eq.deepEqual(satu('Qty,Matched Qty,Price,Amount,Status', '5000,1000,2950,2950000,Partial'), B); eq.match(satu('Lot,Price,Status', '10,2950,Partial'), /partial/);
+  for (const j of ['Keterangan', 'Order State', 'Status Order']) for (const x of ['Rejected', 'Cancelled', 'Batal', 'Unmatched', 'Void']) eq.match(satu(`Lot,Harga,${j}`, `10,2950,${x}`), /bukan transaksi/, j + x);
+});
+test('jumlah kolom harus sama, judul boleh di mana pun, dan ikut ke baris sisa', () => {
+  eq.match(satu('Harga,Lot', '2,950,10'), /kolomnya/); const t = 'Riwayat Transaksi\nTanggal,Kode,Aksi,Harga,Lot\n15/12/2026,BUMX,Buy,100,130', r = C.baca(t, P); eq.equal(r.l.length, 1); eq.equal(r.l[0].judul, 'Tanggal,Kode,Aksi,Harga,Lot'); eq.deepEqual(k(`${r.l[0].judul}\n${r.l[0].teks.replace('BUMX', 'BUMI')}`), [['beli', 'BUMI', 13000, 100]]);
+  eq.deepEqual(k('Time,Date,Stock,Type,Side,Lot,Price\n09:30:00,15/12/2026,BBRI,Limit,Sell,(10),2950'), [['jual', 'BBRI', 1000, 2950]]); eq.equal(C.baca('Time,Date,Stock,Side,Lot,Price\n09:30:00,15/12/2026,BBRI,Buy,10,2950', P).l[0].t, '2026-12-15');
+});
+test('baris sah yang memuat kata mirip status', () => { for (const x of ['beli BBRI 10 lot (1.000 lembar) 2950', 'beli BBRI 10 lot 2950 sesuai rencana', 'beli BBRI 10 lot di open 2950', 'beli BBRI 10 lot 2950 target 3500', 'Order Open 09:00 Done 09:05 BBRI Buy 10 lot 2950', '10 lot BBRI dibeli 2950']) { const r = b(x, P); eq.deepEqual([r[0], r[1], r[3], r[4]], B, x); } eq.match(b('beli BBRI 10 lot 500 lembar 2950', P), /Lebih dari satu/); });

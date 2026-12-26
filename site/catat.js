@@ -6,7 +6,7 @@ const TEMPEL = (() => {
   const sama = (x, y) => x.s === y.s && x.a === y.a && x.t === y.t && x.q === y.q && x.h === y.h;
   function baca() {
     const kode = new Set([...DATA.stocks, ...LAIN.semua()].filter((s) => s.mk === 'id').map((s) => s.s)), R = CATATH.baca(T.teks, { kode, hari: wib(), bawaan: bursaTerakhir(), satuan: T.satuan, paksa: T.paksa, harga: (s) => (BY[s] ? BY[s].p : 0) });
-    T.satuan = R.satuan; T.kira = R.kira || T.paksa; T.l = R.l; const B = bahan(), sisa = [...bacaAsli().tx], awal = awalCatat(); let j = AS;
+    T.satuan = R.satuan; T.kira = R.kira; T.l = R.l; const B = bahan(), sisa = [...bacaAsli().tx], awal = awalCatat(); let j = AS;
     // Yang sudah tercatat dilewati sebanyak yang ada, jadi dua transaksi kembar di teks tetap bisa masuk dua-duanya
     for (const x of T.l) { if (x.salah) continue; if (x.t < awal) { x.salah = `Paling awal ${tglPanjang(awal)}`; continue; } const i = sisa.findIndex((y) => sama(x, y)); if (i >= 0) { sisa.splice(i, 1); x.sudah = true; } }
     for (const x of T.l.filter((k) => !k.salah && !k.sudah).sort((a, b) => (a.t < b.t ? -1 : a.t > b.t ? 1 : (a.a === 'jual') - (b.a === 'jual')))) {
@@ -28,7 +28,7 @@ const TEMPEL = (() => {
   }
   function simpan() {
     clearTimeout(tunda); if (!T || !T.teks.trim()) return; baca(); const n = T.masuk.length; if (!n) return hasil(); if (!ASLI.bersih(T.jadi)) return toast('Transaksi belum bisa disimpan');
-    const dulu = AS, oke = tulisAsli(T.jadi), sisa = T.l.filter((x) => x.salah).map((x) => x.teks), s = T.satuan; buzz(12); segarAsli();
+    const dulu = AS, oke = tulisAsli(T.jadi), sisa = []; let jd = null; for (const x of T.l) if (x.salah) { if (x.judul !== jd) { jd = x.judul; if (jd) sisa.push(jd); } sisa.push(x.teks); } const s = T.satuan; buzz(12); segarAsli();
     if (sisa.length) { T = { teks: sisa.join('\n'), satuan: s, paksa: T.paksa }; $('#tp-t', SB).value = T.teks; segar(); } else { T = null; closeSheet(); if (manaDompet !== 'asli') { manaDompet = 'asli'; store.set('dompetmana', 'asli'); dompet(); } go('dompet'); }
     toast(oke ? `${n} transaksi disimpan` : PENUH, 'Batalkan', batalAsli(dulu));
   }
