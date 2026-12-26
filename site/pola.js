@@ -5,7 +5,7 @@ const POLA = (() => {
   const pasang = () => { if (D) for (const s of [...DATA.stocks, ...LAIN.semua()]) if (D[s.s]) s.pola = D[s.s][0]; };
   function muat() {
     if (D && at === DATA.at) return Promise.resolve(); if (sedang) return sedang; const t = DATA.at; gagal = false;
-    return (sedang = kecil('pola', 1, (x) => x.d && typeof x.d === 'object').then((j) => { sedang = null; if (!j) { gagal = !D; return; } at = t; D = Object.fromEntries(Object.entries(j.d).filter((x) => H.utuh(x[1]))); RK = j.rk || {}; pasang(); if (ui.q.trim()) listStocks(); if (cur && $('#pola-s', SB)) $('#pola-s', SB).innerHTML = bagian(cur); }));
+    return (sedang = kecil('pola', 1, (x) => x.d && typeof x.d === 'object').then((j) => { sedang = null; if (!j) { gagal = !D; return; } at = t; D = Object.fromEntries(Object.entries(j.d).filter((x) => H.utuh(x[1]))); RK = Object.fromEntries(Object.entries(j.rk || {}).filter((x) => x[1] && x[1].dari > 0 && x[1].d && Object.entries(x[1].d).every(([k, v]) => H.JENIS[k.replace(/[+-]$/, '')] && v && [v.n, v.beda, v.kena, v.acak, v.cap].every(Number.isFinite)))); pasang(); if (ui.q.trim()) listStocks(); if (cur && $('#pola-s', SB)) $('#pola-s', SB).innerHTML = bagian(cur); }));
   }
   const punya = (s) => (D && !s.old && D[s.s]) || null, nm = (x) => H.JENIS[x[0]][0], harga = (s, v) => money(fraksi(s, v), s.mk), hari = (t) => new Date(t * 864e5).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', timeZone: 'UTC' });
   const nada = (x) => (x[1] > 0 ? 'naik' : x[1] < 0 ? 'turun' : 'diam'), p1 = (v) => `${v < 0 ? '−' : ''}${F1.format(Math.abs(v))}%`;
@@ -31,9 +31,9 @@ const POLA = (() => {
   /* ---------- grafik penuh ---------- */
   let tunggu = 0;
   function diGrafik(s) { // halaman saham dibuka, lalu grafik penuh dengan rentang polanya
-    const x = punya(s); if (!x) return; const mulai = () => { LP.pola = true; store.set('lapis', LP); besar(true); for (const k of ['rencana', 'lantai']) { G.S.layer[k] = false; $(`[data-lapis=${k}]`, SB)?.setAttribute('aria-pressed', false); } // hanya level polanya, seperti Fibonacci; pilihan tersimpan tidak berubah
+    const x = punya(s); if (!x) return; const mulai = () => { besar(true); G.S.layer.pola = true; for (const k of ['rencana', 'lantai']) { G.S.layer[k] = false; $(`[data-lapis=${k}]`, SB)?.setAttribute('aria-pressed', false); } // hanya level polanya, seperti Fibonacci; pilihan tersimpan tidak berubah
       $$('[data-lapis=pola]', SB).forEach((b) => b.setAttribute('aria-pressed', true)); const t = G.S.d.t; let i = t.findIndex((y) => y >= x[7][0][0]); if (i < 0) i = 0; G.pola(x, true); G.tampil(t.length - i + 14, true); };
-    clearInterval(tunggu); if (cur === s && G && !G.S.kosong) return mulai(); if (cur !== s) openStock(s.s); let k = 0; tunggu = setInterval(() => { if (cur !== s || !isOpen || ++k > 60) return clearInterval(tunggu); if (G && !G.S.kosong) { clearInterval(tunggu); mulai(); } }, 100);
+    clearInterval(tunggu); if (cur === s && G && !G.S.kosong) return mulai(); if (cur !== s) openStock(s.s); const gagalH = () => cur === s && G?.S.kosong && $('#ggl', SB)?.hidden === false && (toast('Data historis belum dimuat'), true); if (gagalH()) return; let k = 0; tunggu = setInterval(() => { if (cur !== s || !isOpen || ++k > 60 || gagalH()) return clearInterval(tunggu); if (G && !G.S.kosong) { clearInterval(tunggu); mulai(); } }, 100);
   }
 
   /* ---------- daftar ---------- */
@@ -58,5 +58,5 @@ const POLA = (() => {
     else if (d.pls) { SEBELAH.isi(cocok(calon()).map((x) => x.s.s), d.pls); BAG[d.pls] = 'grafik'; BAG._ = null; openStock(d.pls); }
   });
   Object.assign(ACT, { pola: () => layar(cur ? { mk: cur.mk } : {}), polaulang: () => { isi(); muat().then(isi); }, polalagi: () => { n += 30; isi(); } });
-  return { muat, pasang, punya, wadah, layar, nama: nm };
+  return { siap: () => !!D, muat, pasang, punya, wadah, layar, nama: nm };
 })();
