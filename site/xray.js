@@ -53,9 +53,9 @@ const XRAY = (() => {
   function buka() {
     if (!siap()) return toast('Belum ada posisi terbuka'); const L = posisi();
     openSheet(`<h2>Portfolio X-ray</h2><p class="keterangan">${riil() ? 'Portofolio riil' : 'Simulasi'}, ${L.length} saham, ${rp(L.reduce((a, x) => a + x.v, 0))}.</p>${riil() ? kinerja() + sumber() : ''}${eksposur(L)}${fundamental(L)}
-    <h2>Rebalancing</h2>${seg('xrc', [['batas', 'Batas bobot'], ['rata', 'Bobot rata'], ['dana', 'Dana baru']], X.cara)}<p class="keterangan kecil xr-k" id="xr-k">${KET[X.cara]}</p><div id="xr-i">${isian()}</div><div id="xr-h" aria-live="polite">${hasil(L)}</div><p class="halus" style="margin-top:.8rem">Simulasi alokasi, bukan rekomendasi. Harga last price, sebelum slippage.</p>`, { label: 'Portfolio X-ray', ulang: buka });
+    ${L.length > 1 ? '<button class="lanjut" data-act="rakitporto" style="margin-top:1rem"><b>Backtest susunan ini</b><span>Portfolio Builder: bobot, risiko, dan pembanding acak</span></button>' : ''}<h2>Rebalancing</h2>${seg('xrc', [['batas', 'Batas bobot'], ['rata', 'Bobot rata'], ['dana', 'Dana baru']], X.cara)}<p class="keterangan kecil xr-k" id="xr-k">${KET[X.cara]}</p><div id="xr-i">${isian()}</div><div id="xr-h" aria-live="polite">${hasil(L)}</div><p class="halus" style="margin-top:.8rem">Simulasi alokasi, bukan rekomendasi. Harga last price, sebelum slippage.</p>`, { label: 'Portfolio X-ray', ulang: buka });
   }
   document.addEventListener('click', (e) => { const b = e.target.closest?.('[data-seg=xrc] button,[data-seg=xrw] button'); if (!b) return; const g = b.parentNode.dataset.seg; if (g === 'xrc') X.cara = b.dataset.v; else X.w = +b.dataset.v; catat(); gambarR(g === 'xrc'); });
   document.addEventListener('input', (e) => { if (e.target.id !== 'xr-d') return; X.dana = e.target.value; catat(); gambarR(false); });
-  ACT.xray = buka; return { pintu, siap: () => !DATA.demo && siap(), banding, buka };
+  ACT.xray = buka; return { pintu, siap: () => !DATA.demo && siap(), banding, buka, posisi: () => (DATA.demo || !siap() ? [] : posisi()) };
 })();

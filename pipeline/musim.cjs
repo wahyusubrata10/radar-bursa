@@ -38,6 +38,10 @@ async function ambil(simpan, L, tulis) {
   if (baru) tulis(); if (l.length) console.log(`musim: ${baru}/${l.length} riwayat bulanan diambil${tolak ? `, berhenti karena ditolak (${tolak})` : ''}`);
 }
 
+// Tiap deret berakhir di bulan e: bulan sesudahnya dibuang, bulan yang kurang dikosongkan. 13 tahun: 10 tahun backtest dan 3 tahun untuk bobot pertama
+const PANJANG = 156;
+exports.satu = (l, e) => { const o = {}; for (const { s, b0, r } of l) { let a = b0, x = r.slice(0, Math.max(0, e - b0 + 1)); while (x.length && a + x.length - 1 < e) x.push(null); if (x.length > PANJANG) { a += x.length - PANJANG; x = x.slice(-PANJANG); } while (x.length && x[0] == null) { x.shift(); a++; } if (x.length >= 36) o[s] = [a, x]; } return o; };
+
 async function main() {
   const OUT = arg('--out', 'site/data'), CACHE = arg('--cache', '.cache'), mulai = Date.now(), baca = (f) => { try { return JSON.parse(fs.readFileSync(path.join(CACHE, f), 'utf8')); } catch (e) { return null; } };
   const S = JSON.parse(fs.readFileSync(path.join(OUT, 'latest.json'), 'utf8')); if (S.demo) return console.log('musim: data contoh, dilewati');
@@ -51,6 +55,8 @@ async function main() {
   // Uji dengan bahan saham BEI saja; saham AS ikut pola pasar lain dan jumlahnya sedikit
   const u = H.uji(hasil.filter((x) => !x.ix && x.mk === 'id' && !x.tb).map((x) => x.r)), dir = path.join(OUT, 'm'); fs.rmSync(dir, { recursive: true, force: true }); fs.mkdirSync(dir, { recursive: true }); let B = 0;
   for (const x of hasil) { const j = JSON.stringify({ ...x.isi, ...(u ? { u } : {}) }); B += j.length; fs.writeFileSync(path.join(dir, x.k + '.json'), j); }
+  // Portfolio Builder: return bulanan semua saham dalam satu berkas, jadi pilihan saham di HP tidak pernah terlihat dari permintaan jaringannya
+  const E = Math.max(...hasil.filter((x) => x.ix).map((x) => x.isi.b0 + x.isi.r.length - 1)), d = exports.satu(hasil.map((x) => x.isi), E); fs.writeFileSync(path.join(OUT, 'bulan.json'), JSON.stringify({ v: 1, at: S.at, e: E, d }));
   console.log(`musim: ${hasil.length} berkas, rata-rata ${Math.round(B / hasil.length)} byte, uji ${JSON.stringify(u)}, ${((Date.now() - mulai) / 1000).toFixed(1)} detik`);
 }
 if (require.main === module) main().catch((e) => { console.error('musim gagal:', e.message); process.exitCode = 1; });
