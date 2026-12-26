@@ -51,11 +51,17 @@ function kalenderSheet() {
 const acaraDekat = () => { const x = acaraKu(false, 90)[0]; if (!x) return ''; const [t] = acaraTeks(x); return `${x.j === 'dividen' ? '± ' : ''}${day(x.t)}: ${t.replace(/^Keputusan suku bunga The Fed$/, 'FOMC').replace(/^Batas laporan keuangan/, 'Batas LK')}`; };
 
 /* ---------- Ringkasan mingguan ---------- */
-function mingguSheet() {
-  const d = DATA, ix = kursIndeks('id'), kini = Date.now(), awal = (s) => (BY[s].mk === 'us' ? d.us : d.id)?.w0 || new Date(Date.parse(BY[s].day) - 7 * 864e5).toISOString().slice(0, 10), tglTx = (t) => new Date(t + 7 * 36e5).toISOString().slice(0, 10);
-  const susun = (s, q, tx) => ({ s, q, tx, h: idr(BY[s]) * (1 - FEE.s), w: BY[s].w, dv: (BY[s].dv || []).filter(([t]) => t > awal(s) && t <= BY[s].day).map(([t, a]) => [t, a * (1 - PAJAK_DIV[BY[s].mk]) * (BY[s].mk === 'us' ? d.usd : 1)]) });
+/* Kontribusi tiap saham sejak penutupan tanggal awal(kode), portofolio simulasi (M) dan riil (R). w(saham): perubahan harganya dalam persen di rentang itu. Dipakai ringkasan mingguan dan Daily Brief */
+function kontribusi(awal, w) {
+  const tglTx = (t) => new Date(t + 7 * 36e5).toISOString().slice(0, 10);
+  const susun = (s, q, tx) => ({ s, q, tx, h: idr(BY[s]) * (1 - FEE.s), w: w(BY[s]), dv: (BY[s].dv || []).filter(([t]) => t > awal(s) && t <= BY[s].day).map(([t, a]) => [t, a * (1 - PAJAK_DIV[BY[s].mk]) * (BY[s].mk === 'us' ? DATA.usd : 1)]) });
   const ms = W.tx.filter((t) => BY[t.s] && tglTx(t.t) > awal(t.s)), M = CEK.minggu([...new Set([...W.pos.map((x) => x.s), ...ms.map((t) => t.s)])].filter((s) => BY[s]).map((s) => susun(s, W.pos.find((x) => x.s === s)?.q || 0, ms.filter((t) => t.s === s).map((t) => ({ t: tglTx(t.t), a: t.a, q: t.q, v: t.v })))));
   let R = { baris: [], u: 0, pct: null }; try { if (asliAda() && !kurangRiwayat()) { const B = bahan(); R = CEK.minggu(ASLI.hitung(AS, B).l.filter((x) => BY[x.s]).map((x) => { const kali = (t) => ASLI.faktaDari(B, x.s).pecah.reduce((o, [w, n, k]) => (w > t ? (o * n) / k : o), 1); return susun(x.s, x.q, AS.tx.filter((t) => t.s === x.s && t.t > awal(x.s)).map((t) => ({ t: t.t, a: t.a, q: t.q * kali(t.t), v: t.a === 'beli' ? ASLI.bayar(t.q, t.h) : ASLI.terima(t.q, t.h) }))); })); } } catch (e) { console.error(e); }
+  return { M, R };
+}
+function mingguSheet() {
+  const d = DATA, ix = kursIndeks('id'), kini = Date.now(), awal = (s) => (BY[s].mk === 'us' ? d.us : d.id)?.w0 || new Date(Date.parse(BY[s].day) - 7 * 864e5).toISOString().slice(0, 10);
+  const { M, R } = kontribusi(awal, (x) => x.w);
   const jual = W.tx.filter((t) => t.a === 'jual' && kini - t.t < 7 * 864e5), sk = sektor('id', 'w'), id = d.stocks.filter((s) => s.mk === 'id' && !s.old && s.val >= 1e9 && s.w != null).sort((a, b) => b.w - a.w), good = d.stocks.filter((s) => layak(s)), wait = d.stocks.filter((s) => s.wait && s.mk === 'id');
   const pantau = W.pos.map((x) => { const s = BY[x.s]; if (!s || !x.plan || s.old) return null; const j = POSISI.jarak(x.plan.cut * 100, s.p), u = (x.plan.t1 / s.p - 1) * 100; return j <= s.x.at * 1.5 ? [x.s, j <= 0 ? 'Di bawah stop loss' : `Jarak ke stop loss ${F1.format(j)}%`, 'turun'] : u <= s.x.at * 1.5 ? [x.s, u <= 0 ? 'Target tercapai' : `${F1.format(u)}% ke target ${num(x.plan.t1)}`, 'naik'] : null; }).filter(Boolean), ag = acaraKu(false, 10);
   const porto = (n, X) => (X.baris.length ? `<div class="kepala" style="margin-top:1.3rem"><h2>${n}</h2><span class="nilai"><b class="${warnaUang(X.u)}">${plus(X.u)}</b><small class="${kls(X.pct)}">${pct(X.pct)}</small></span></div><p class="keterangan">${ix.w == null || X.pct == null ? '' : Math.abs(X.pct - ix.w) < .05 ? 'Setara IHSG.' : `${X.pct > ix.w ? 'Outperform' : 'Underperform'} IHSG ${F1.format(Math.abs(X.pct - ix.w))} poin.`}</p><div class="penuh">${X.baris.map((x) => `<button class="baris" data-open="${x.s}"><b>${x.s}</b><span class="kecil diam">${x.habis ? 'Sudah dijual, termasuk fee' : x.baru ? 'Posisi baru, dari harga beli' : 'Kontribusi 5 hari'}</span><span class="${warnaUang(x.u)}" style="text-align:right;font-weight:650">${plus(x.u)}<br><small style="font-size:var(--f-label)">${pct(x.p)}</small></span></button>`).join('')}</div>` : '');
