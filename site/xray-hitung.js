@@ -42,10 +42,10 @@ const XRAYH = (() => {
   /* Rebalancing dalam lot. L: [{s, q: lembar, p: harga rupiah per lembar, lot, beku: tidak bisa ditransaksikan, tolak: tidak disarankan ditambah}], dana: uang baru.
      cara 'batas': saham di atas w% dijual sampai w%, hasilnya dialihkan ke saham lain yang masih di bawah w%. 'rata': jual dan beli menuju bobot sama. 'dana': hanya membeli dengan dana baru, bobot terkecil lebih dulu.
      Bobot selalu terhadap nilai saham, sama dengan bagian eksposur. Kas tidak ikut, jadi setelah transaksinya dicatat saham yang sama tidak disuruh jual lagi.
-     Hasil: { aksi: [{s, a, lot, lembar, uang, p}], l: [{s, dari, jadi}], kas: sisa uang, fee, awal, akhir, mustahil } */
+     Hasil: { aksi: [{s, a, lot, lembar, uang, p}], l: [{s, dari, jadi}], kas: sisa uang, fee, awal, akhir, mustahil, seimbang: sebelum transaksi semua saham sudah dalam toleransi dari rata } */
   const TOLERANSI = 1;
   function rebalance(L, { cara = 'batas', w = 25, dana = 0, beli = .0015, jual = .0025 } = {}) {
-    const X = L.filter((x) => x.q > 0 && x.p > 0).map((x) => ({ ...x, n: x.q })), V = (x) => x.n * x.p, U = (x) => x.lot * x.p, saham = () => X.reduce((a, x) => a + V(x), 0), nol = saham(), dari = X.map((x) => (nol ? (V(x) / nol) * 100 : 0)), bebas = X.filter((x) => !x.beku); let k = cara === 'dana' ? dana : 0, fee = 0, mustahil = false;
+    const X = L.filter((x) => x.q > 0 && x.p > 0).map((x) => ({ ...x, n: x.q })), V = (x) => x.n * x.p, U = (x) => x.lot * x.p, saham = () => X.reduce((a, x) => a + V(x), 0), nol = saham(), dari = X.map((x) => (nol ? (V(x) / nol) * 100 : 0)), seimbang = X.every((x) => Math.abs(V(x) - nol / X.length) <= Math.max((TOLERANSI / 100) * nol, U(x)) + 1e-6), bebas = X.filter((x) => !x.beku); let k = cara === 'dana' ? dana : 0, fee = 0, mustahil = false;
     const lepas = (x, m) => { m = Math.min(Math.floor(x.n / x.lot), m); if (!(m > 0)) return; x.jl = true; x.n -= m * x.lot; k += m * U(x) * (1 - jual); fee += m * U(x) * jual; };
     // Beli bertahap, yang paling kecil lebih dulu, sampai t. Lot terakhir boleh melewati t setengahnya, tetapi tidak pernah melewati atap
     const calon = () => bebas.filter((y) => !y.tolak && !y.jl), isi = (t, atap = Infinity) => { for (;;) { const x = calon().filter((y) => U(y) * (1 + beli) <= k && V(y) + U(y) / 2 <= t && V(y) + U(y) <= atap).sort((a, b) => V(a) - V(b))[0]; if (!x) return; const m = Math.max(1, Math.min(Math.floor(k / (U(x) * (1 + beli))), Math.floor((t - V(x)) / U(x) / 2))); x.n += m * x.lot; k -= m * U(x) * (1 + beli); fee += m * U(x) * beli; } };
@@ -66,7 +66,7 @@ const XRAYH = (() => {
       cariTetap(perlu, (T) => { const { t, R } = rata(T); for (const x of R) lepas(x, lot(x, t)); isi(t); });
     } else isi(muka());
     const akhir = saham(), aksi = X.map((x) => ({ s: x.s, a: x.n < x.q ? 'jual' : 'beli', lembar: Math.abs(x.n - x.q), lot: Math.abs(x.n - x.q) / x.lot, uang: Math.abs(x.n - x.q) * x.p, p: x.p })).filter((x) => x.lembar).sort((a, b) => (a.a < b.a ? 1 : a.a > b.a ? -1 : b.uang - a.uang));
-    return { aksi, l: X.map((x, i) => ({ s: x.s, dari: dari[i], jadi: akhir ? (V(x) / akhir) * 100 : 0 })), kas: k, fee, awal: nol, akhir, mustahil };
+    return { aksi, l: X.map((x, i) => ({ s: x.s, dari: dari[i], jadi: akhir ? (V(x) / akhir) * 100 : 0 })), kas: k, fee, awal: nol, akhir, mustahil, seimbang };
   }
   return { xirr, kinerja, sumber, gabung, tengah, porsi, rebalance, median, TOLERANSI, DIV_IHSG, NET };
 })();
