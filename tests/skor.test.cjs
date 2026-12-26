@@ -15,6 +15,13 @@ test('pemecahan saham bukan penerbitan saham, dan data yang bolong tidak dihitun
 });
 test("Z''-Score, EV/EBIT, dan ROIC", () => {
   const r = N(), x = [180 / 1250, 250 / 1250, 125 / 1250, 750 / 500]; eq.ok(Math.abs(r.z - (6.56 * x[0] + 3.26 * x[1] + 6.72 * x[2] + 1.05 * x[3])) < 1e-3); eq.equal(H.zona(r.z), 'aman'); eq.deepEqual([2.61, 2.6, 1.1, 1.09, null].map(H.zona), ['aman', 'abu', 'abu', 'bahaya', null]);
-  eq.equal(r.ev, 9.2, '(1000 + 250 − 100) / 125'); eq.equal(r.ic, 13.89, '125 / (750 + 250 − 100)'); const k = N({}, { keu: true }); eq.deepEqual([k.F, k.z, k.ev, k.ic], [9, undefined, undefined, undefined]); eq.equal(N({}, { mc: NaN }).ev, undefined); eq.equal(N({ OperatingIncome: [1, 1, -5] }).ev, undefined); eq.equal(N({ CashAndCashEquivalents: [0, 0, 990] }).ic, undefined, 'modal investasi terlalu kecil');
+  eq.equal(r.ev, 9.2, '(1000 + 250 − 100) / 125'); eq.equal(r.ic, 13.89, '125 / (750 + 250 − 100)'); eq.equal(N({}, { keu: true }), null, 'sektor keuangan'); eq.equal(N({}, { mc: NaN }).ev, undefined); eq.equal(N({ OperatingIncome: [1, 1, -5] }).ev, undefined); eq.equal(N({ CashAndCashEquivalents: [0, 0, 990] }).ic, undefined, 'modal investasi terlalu kecil');
 });
 test('Greenblatt: peringkat gabungan, nilai sama berbagi peringkat', () => { const l = H.greenblatt([{ s: 'A', ev: 5, ic: 10 }, { s: 'B', ev: 4, ic: 30 }, { s: 'C', ev: 4, ic: 20 }, { s: 'D', ev: null, ic: 99 }]); eq.deepEqual(l.map((x) => [x.s, x.re, x.rr, x.r]), [['B', 1, 1, 2], ['C', 1, 2, 3], ['A', 3, 3, 6]]); eq.ok(H.utuh(H.ringkas(N())) && !H.utuh([1, 2])); });
+test('kepentingan non-pengendali masuk ke EV, modal, dan liabilitas', () => {
+  const g = { TotalEquityGrossMinorityInterest: [500, 550, 1000], NetIncomeIncludingNoncontrollingInterests: [50, 65, 130] }, r = N(g); eq.equal(r.ev, 11.2, '(1000 + 250 + 250 − 100) / 125'); eq.equal(r.ic, 10.87, '125 / (1000 + 250 − 100)'); eq.equal(r.x[3], 4, '1000 / 250'); eq.equal(r.f[3][0], 0, 'arus kas 120 di bawah laba grup 130');
+  const b = N({ NetIncomeIncludingNoncontrollingInterests: [50, 65, 130] }); eq.deepEqual([b.nci, b.ev, b.ic, b.F], [1, undefined, undefined, 8]); eq.equal(N({ NetIncomeIncludingNoncontrollingInterests: [41, 52, 105] }).nci, undefined);
+});
+test('laba operasi yang dihentikan dikeluarkan, dan perusahaan rugi ditandai', () => {
+  const r = N({ NetIncomeDiscontinuousOperations: [null, null, 60] }); eq.deepEqual(r.f[0], [1, 4, 5]); eq.equal(r.f[2][0], 0); const l = N({ NetIncome: [-90, -80, -10] }); eq.deepEqual([l.F, l.rugi, H.ringkas(l)[5]], [8, 1, 1]); eq.equal(H.ringkas(N())[5], 0); eq.equal(N({}, { mc: -200 }).en, 1);
+});

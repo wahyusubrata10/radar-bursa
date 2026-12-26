@@ -44,7 +44,7 @@ const MENTAH = []; // laporan mentah, untuk diperiksa sesudah semua saham selesa
 async function fundamentals(rows, us) {
   const syms = rows.map((r) => r.sym), px = Object.fromEntries(rows.map((r) => [r.sym, r.cd.c[r.cd.c.length - 1]]));
   if (DEMO) { const m = {}; for (const s of syms) m[s] = await D.providers.demo.fundamentals(us ? 'Y:' + s : s); return (s) => m[s]; }
-  const c = load('fund.json', 400) || {}; const stale = syms.filter((s) => !c[s] || c[s].ver !== F.VERSI || Date.now() - c[s].at > 4 * 864e5); let bad = 0, run = 0;
+  const c = load('fund.json', 400) || {}; const tua = (s) => !c[s] || Date.now() - c[s].at > 4 * 864e5, stale = [...syms.filter(tua), ...syms.filter((s) => !tua(s) && c[s].ver !== F.VERSI).slice(0, 90)]; /* daftar jenis berubah: simpanan yang masih segar diganti bertahap, supaya satu putaran tidak terlalu lama */ let bad = 0, run = 0;
   await D.pool(stale, async (s) => {
     if (run >= 8) return; // sumber sedang menolak: pakai simpanan lama
     try { c[s] = { at: Date.now(), ver: F.VERSI, v: await F.fetch(yahoo.get, us ? s : JK(s)) }; run = 0; } catch (e) { bad++; if (e.status === 429 || !e.status) run++; }
