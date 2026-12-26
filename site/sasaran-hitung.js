@@ -3,7 +3,7 @@
    Setoran masuk di awal bulan. Porsi saham dan deposito dikembalikan ke porsinya tiap bulan */
 (function (akar, buat) { const m = buat(); if (typeof module === 'object' && module.exports) module.exports = m; else akar.SASARANH = m; })(this, () => {
   'use strict';
-  const JALUR = 1000, BLOK = 12, MAKS = 40, MIN = 120, YAKIN = .8, ada = Number.isFinite;
+  const JALUR = 1000, BLOK = 12, MAKS = 40, MIN = 120, BATAS = 1e13, YAKIN = .8, ada = Number.isFinite;
   /* Asumsi per tahun yang tidak ada di data harga, semuanya setelah pajak. Dividen IHSG sama dengan Simulasi DCA */
   const ASUMSI = { divId: .035 * .9, divUs: .013 * .85, deposito: .03, inflasi: .03 };
   const PASAR = { id: 'IHSG', us: 'S&P 500', dua: 'Keduanya' }, bulanan = (r) => (1 + r) ** (1 / 12) - 1;
@@ -34,6 +34,16 @@
   const cukupTarget = (P, x, p = YAKIN) => kuantil(urut(nilai(P, x.th, x.awal, x.setor)), 1 - p) / nominal(1, x.th, x.inflasi);
   // Pembulatan yang enak dibaca: setoran ke atas, target ke bawah, dua angka penting
   const bulat = (v, arah = 1) => { if (!(v > 0)) return 0; const s = 10 ** Math.max(3, Math.floor(Math.log10(v)) - 1); return (arah > 0 ? Math.ceil(v / s - 1e-9) : Math.floor(v / s + 1e-9)) * s; };
+  /* Rencana tersimpan. at: tanggal disimpan, sd: tenggatnya. sah: isian yang rusak menghasilkan null, tidak diganti rencana bawaan */
+  const uang = (v) => ada(v) && v >= 0 && v <= BATAS, tambah = (ms, th) => { const d = new Date(ms); d.setUTCFullYear(d.getUTCFullYear() + th); return +d; }, TAHUN = 365.25 * 864e5;
+  function sah(x, kini) {
+    if (!x || typeof x !== 'object' || typeof x.n !== 'string' || !x.n.trim() || !uang(x.target) || !(x.target > 0) || !uang(x.awal) || !uang(x.setor) || !Number.isInteger(x.th) || x.th < 1 || x.th > MAKS) return null;
+    const at = ada(x.at) && x.at > 1.7e12 && x.at < kini + 2 * 864e5 ? x.at : kini, habis = tambah(at, x.th); return { at, sd: ada(x.sd) && Math.abs(x.sd - habis) < TAHUN ? x.sd : habis };
+  }
+  /* Keadaan rencana hari ini: tenggatnya tetap, jadi sisa waktunya berkurang dan target dalam uang hari ini ikut naik. lama: sudah berjalan setengah tahun, dana awalnya perlu diperbarui */
+  function lanjut(x, kini) { const th = Math.round((x.sd - kini) / TAHUN), lama = th < x.th; return { th, lama, habis: th < 1, target: lama && x.inflasi ? Math.round(nominal(x.target, x.th - th, true) / 1e5) * 1e5 : x.target }; }
+  // Persen dibulatkan ke bawah: 79,9% belum 80%
+  const persen = (p) => Math.floor(p * 100 + 1e-9);
   const status = (p) => (p >= YAKIN ? 'cukup' : p >= .5 ? 'tipis' : 'kurang');
-  return { JALUR, MAKS, MIN, YAKIN, ASUMSI, PASAR, bahan, jalur, kipas, nominal, peluang, perluSetor, perluWaktu, cukupTarget, bulat, status, kuantil, nilai };
+  return { JALUR, MAKS, MIN, YAKIN, ASUMSI, PASAR, bahan, jalur, kipas, nominal, peluang, perluSetor, perluWaktu, cukupTarget, bulat, sah, lanjut, tambah, persen, BATAS, status, kuantil, nilai };
 });

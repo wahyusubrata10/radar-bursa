@@ -13,3 +13,10 @@ test('hasil tidak berubah saat dihitung ulang, dan rata-ratanya sama dengan seja
 test('dana awal sudah cukup: setoran 0', () => eq.equal(H.perluSetor(P, { ...X, target: 1e6 }), 0));
 test('pembulatan: setoran ke atas, target ke bawah', () => { eq.equal(H.bulat(3_412_000), 3_500_000); eq.equal(H.bulat(3_500_000), 3_500_000); eq.equal(H.bulat(987_654_321, -1), 980_000_000); eq.equal(H.bulat(0), 0); eq.equal(H.bulat(450), 1000); });
 test('inflasi 3% per tahun', () => { dekat(H.nominal(1e9, 10, true), 1e9 * 1.03 ** 10); eq.equal(H.nominal(1e9, 10, false), 1e9); });
+const K = Date.UTC(2026, 11, 26), R0 = { n: 'Rumah', target: 3e8, awal: 0, setor: 3e6, th: 10, inflasi: true, at: K };
+test('rencana tersimpan yang rusak dibuang, bukan diganti rencana bawaan', () => { for (const x of [1, null, 'a', { n: 'X' }, { ...R0, target: null }, { ...R0, target: -5 }, { ...R0, target: 0 }, { ...R0, setor: 'x' }, { ...R0, awal: 1e20 }, { ...R0, th: 2.5 }, { ...R0, th: 99 }, { ...R0, n: ' ' }]) eq.equal(H.sah(x, K), null, JSON.stringify(x)); eq.deepEqual(H.sah(R0, K), { at: K, sd: Date.UTC(2036, 11, 26) }); eq.equal(H.sah({ ...R0, at: 9e15 }, K).at, K); eq.equal(H.sah({ ...R0, sd: 9e15 }, K).sd, Date.UTC(2036, 11, 26)); });
+test('tenggat rencana tidak mundur saat dibuka tahun berikutnya', () => {
+  const s = (t) => H.lanjut({ ...R0, ...H.sah(R0, K) }, t); eq.deepEqual(s(Date.UTC(2027, 0, 2)), { th: 10, lama: false, habis: false, target: 3e8 });
+  const b = s(Date.UTC(2029, 11, 26)); eq.equal(b.th, 7); eq.equal(b.lama, true); dekat(H.nominal(b.target, 7, true), H.nominal(3e8, 10, true), 1e-3); eq.equal(s(Date.UTC(2037, 0, 1)).habis, true); eq.equal(H.lanjut({ ...R0, inflasi: false, ...H.sah(R0, K) }, Date.UTC(2029, 11, 26)).target, 3e8);
+});
+test('persen dibulatkan ke bawah', () => { eq.equal(H.persen(.799), 79); eq.equal(H.persen(.8), 80); eq.equal(H.persen(.29), 29); eq.equal(H.persen(.57), 57); });
