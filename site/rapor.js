@@ -20,7 +20,7 @@ const RAPOR = (() => {
   }
   const baris = (k, i, on) => { const [a, n] = H.ASPEK[i], u = urut(k, i), y = u.split('1').length - 1, j = 5 - (u.split('-').length - 1); return `<button class="rc-b" data-aspek="${a}" aria-expanded="${on}" aria-label="${n}: ${y} dari ${j} kriteria lulus"><b>${n}</b><span class="rc-s" aria-hidden="true">${[...u].map(sel).join('')}</span><em>${j ? `${y}/${j}` : '–'}</em></button>`; };
   // Hal yang mengubah cara membaca angkanya, masing-masing satu kalimat
-  const catatan = (t, s) => { if (!t) return ''; const c = Object.fromEntries(H.URUT.map((u, i) => [u[1], t.c[i]])), o = []; if (c.perS[4] === '!rugi') o.push('Laba 12 bulan terakhir negatif, sehingga beberapa kriteria gagal bersamaan.'); if (/^(Energi|Barang Baku)$/.test(s.sec) && c.perS[0]) o.push('Sektor siklikal: PER rendah bisa terjadi di puncak siklus laba.'); if (c.yld[1] >= 15) o.push(`Dividend yield ${F0.format(c.yld[1])}% kemungkinan tidak berulang.`); return o.map((x) => `<p class="rc-c">${x}</p>`).join(''); };
+  const catatan = (t, s) => { if (!t) return ''; const c = Object.fromEntries(H.URUT.map((u, i) => [u[1], t.c[i]])), o = []; if (c.perS[4] === '!rugi') o.push('Laba 12 bulan terakhir negatif, sehingga beberapa kriteria gagal bersamaan.'); if (/^(Energi|Barang Baku|Bahan baku)$/.test(s.sec) && c.perS[0]) o.push('Sektor siklikal: PER rendah bisa terjadi di puncak siklus laba.'); if (c.yld[1] >= 15) o.push(`Dividend yield ${F0.format(c.yld[1])}% kemungkinan tidak berulang.`); return o.map((x) => `<p class="rc-c">${x}</p>`).join(''); };
   const wadah = () => '<div id="rapor-s"></div>';
   // Kerangka dari rapor.json langsung tampil; angkanya menyusul dari berkas emitennya
   function gambar(s) {

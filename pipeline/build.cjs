@@ -39,7 +39,7 @@ if (DEMO) { // data contoh: acak tetapi tetap, dengan tingkat harga dunia yang m
 const sig = (p) => (p >= 1000 ? Math.round(p) : p >= 10 ? Math.round(p * 100) / 100 : Math.round(p * 10000) / 10000);
 
 // AS: jumlah saham induk tidak sebanding dengan harga yang diperdagangkan (kelas B dan sertifikat luar negeri)
-const NOVAL = new Set(['BRK-B', 'TSM']);
+const NOVAL = new Set(['BRK-B', 'TSM', 'BABA', 'PDD', 'NVO', 'ASML', 'SPOT', 'SE', 'GRAB']);
 const MENTAH = []; // laporan mentah, untuk diperiksa sesudah semua saham selesai
 async function fundamentals(rows, us) {
   const syms = rows.map((r) => r.sym), px = Object.fromEntries(rows.map((r) => [r.sym, r.cd.c[r.cd.c.length - 1]]));

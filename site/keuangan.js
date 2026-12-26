@@ -40,7 +40,7 @@ const KEU = (() => {
 
   /* ---------- fair value ---------- */
   function bahanFV(s, j) {
-    if (!(s.f.pe > 0) || !(s.p > 0)) return null; const r = RAPOR.angka(s) || {}, b = BAND.pita(s), siklik = /^(Energi|Barang Baku)$/.test(s.sec), ni = (j && j.d.ni ? j.d.ni[0] : []).filter((x) => x != null), eps = s.p / s.f.pe, rata = j && j.fx && j.sh && ni.length >= 3 ? (ni.reduce((a, x) => a + x, 0) / ni.length) * j.fx / j.sh : null;
+    if (!(s.f.pe > 0) || !(s.p > 0)) return null; const r = RAPOR.angka(s) || {}, b = BAND.pita(s), siklik = /^(Energi|Barang Baku|Bahan baku)$/.test(s.sec), ni = (j && j.d.ni ? j.d.ni[0] : []).filter((x) => x != null), eps = s.p / s.f.pe, rata = j && j.fx && j.sh && ni.length >= 3 ? (ni.reduce((a, x) => a + x, 0) / ni.length) * j.fx / j.sh : null;
     return { eps, rata: rata > 0 ? rata : null, siklik, x: { laba3: j ? H.cagr(j, 'ni') : null, rev3: j ? H.cagr(j, 'rev') : null, per: b, med: r.perS && r.perS[2] > 0 ? r.perS[2] : 10, payout: r.pay ? r.pay[1] : null, us: s.mk === 'us' }, riwayat: !!b };
   }
   function fair(s, j) {

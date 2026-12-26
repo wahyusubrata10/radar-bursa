@@ -1,6 +1,6 @@
 // Berita saham gratis: judul dari RSS media Indonesia dan Google News, berita Amerika dari Yahoo. node pipeline/berita.cjs [--out site/data] [--cache .cache]
 // Hanya judul, nama media, tanggal, dan tautan yang disimpan. Arahnya dinilai nilai-berita.cjs, lalu dibandingkan dengan gerak harga sesudahnya.
-const fs = require('fs'), path = require('path'); const { get } = require('./yahoo.cjs'), { N, US } = require('./names.cjs'), { nilai } = require('./nilai-berita.cjs');
+const fs = require('fs'), path = require('path'); const { get } = require('./yahoo.cjs'), { N, US, UTAMA } = require('./names.cjs'), { nilai } = require('./nilai-berita.cjs');
 const HARI = 864e5, SIMPAN = 14 * HARI, usSet = new Set(Object.values(US).join(' ').split(' ')), ID = Object.keys(N).filter((s) => !usSet.has(s));
 const RSS = [['CNBC Indonesia', 'https://www.cnbcindonesia.com/market/rss'], ['Detik Finance', 'https://finance.detik.com/bursa-dan-valas/rss'], ['Antara', 'https://www.antaranews.com/rss/ekonomi-bursa.xml']];
 const google = (q) => `https://news.google.com/rss/search?q=${encodeURIComponent(q + ' when:7d')}&hl=id&gl=ID&ceid=ID:id`;
@@ -45,7 +45,7 @@ if (require.main === module) (async () => {
   await Promise.all([
     (async () => { for (const [n, u] of RSS) await ambil(n, async () => exports.urai(await get(u, 'text'), n)); })(),
     (async () => { for (const x of q) { if (sumber['Google News'] && sumber['Google News'][1] >= 3) break; await ambil('Google News', async () => exports.urai(await get(google(x), 'text'))); } })(),
-    (async () => { for (const s of usSet) await ambil('Yahoo Finance', async () => ((await get(`https://query1.finance.yahoo.com/v1/finance/search?q=${encodeURIComponent(s)}&quotesCount=0&newsCount=10`)).news || []).filter((x) => x.title && /^https?:/.test(x.link)).map((x) => ({ t: x.title.slice(0, 220), u: x.link, m: x.publisher, d: x.providerPublishTime * 1e3, mk: 'us' })).filter((x) => x.d > kini - SIMPAN)); })(),
+    (async () => { const sisa = [...usSet].filter((s) => !UTAMA.includes(s)), g = Math.floor(kini / 36e5) % 5; for (const s of [...UTAMA, ...sisa.filter((_, i) => i % 5 === g)]) await ambil('Yahoo Finance', async () => ((await get(`https://query1.finance.yahoo.com/v1/finance/search?q=${encodeURIComponent(s)}&quotesCount=0&newsCount=10`)).news || []).filter((x) => x.title && /^https?:/.test(x.link)).map((x) => ({ t: x.title.slice(0, 220), u: x.link, m: x.publisher, d: x.providerPublishTime * 1e3, mk: 'us' })).filter((x) => x.d > kini - SIMPAN)); })(),
   ]);
   const semua = new Map(); for (const x of [...lama, ...mentah]) semua.set(x.mk + x.m + x.t.toLowerCase(), x); const simpan = [...semua.values()];
   fs.mkdirSync(CACHE, { recursive: true }); fs.writeFileSync(path.join(CACHE, 'berita.json'), JSON.stringify(simpan)); if (!mentah.length && !lama.length) throw new Error('semua sumber berita gagal: ' + JSON.stringify(sumber));

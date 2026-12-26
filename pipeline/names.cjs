@@ -180,6 +180,128 @@ BA|Boeing|pesawat
 UBER|Uber|
 PLTR|Palantir|ai
 COIN|Coinbase|kripto
-INTC|Intel|chip`;
+INTC|Intel|chip
+ORCL|Oracle|cloud database
+ADBE|Adobe|photoshop
+CRM|Salesforce|software
+CSCO|Cisco|jaringan
+QCOM|Qualcomm|chip hp snapdragon
+TXN|Texas Instruments|chip
+AMAT|Applied Materials|mesin chip
+MU|Micron|chip memori
+LRCX|Lam Research|mesin chip
+KLAC|KLA|mesin chip
+ASML|ASML|mesin chip litografi belanda
+ARM|Arm Holdings|chip
+MRVL|Marvell|chip
+IBM|IBM|
+NOW|ServiceNow|software
+INTU|Intuit|software pajak
+SNOW|Snowflake|data cloud
+CRWD|CrowdStrike|keamanan siber
+PANW|Palo Alto Networks|keamanan siber
+NET|Cloudflare|internet
+DDOG|Datadog|software
+SHOP|Shopify|toko online
+APP|AppLovin|iklan
+DELL|Dell|laptop server ai
+SMCI|Super Micro Computer|server ai
+ANET|Arista Networks|jaringan
+MSTR|Strategy (MicroStrategy)|bitcoin kripto
+SPOT|Spotify|musik
+BABA|Alibaba|china e-commerce
+PDD|PDD (Temu)|china e-commerce
+SE|Sea Limited|shopee garena
+GRAB|Grab|ojek online
+BKNG|Booking Holdings|hotel agoda
+ABNB|Airbnb|penginapan
+MAR|Marriott|hotel
+HD|Home Depot|bahan bangunan
+LOW|Lowe's|bahan bangunan
+TGT|Target|supermarket
+TJX|TJX|ritel
+LULU|Lululemon|pakaian
+CMG|Chipotle|restoran
+F|Ford|mobil
+GM|General Motors|mobil
+RIVN|Rivian|mobil listrik
+PM|Philip Morris|rokok
+MO|Altria|rokok marlboro
+MDLZ|Mondelez|oreo
+KHC|Kraft Heinz|makanan
+CL|Colgate-Palmolive|pasta gigi
+RBLX|Roblox|game
+BAC|Bank of America|bank
+WFC|Wells Fargo|bank
+C|Citigroup|bank
+GS|Goldman Sachs|bank investasi
+MS|Morgan Stanley|bank investasi
+AXP|American Express|kartu kredit
+BLK|BlackRock|manajer aset ishares
+SCHW|Charles Schwab|broker
+SPGI|S&P Global|
+PYPL|PayPal|pembayaran
+HOOD|Robinhood|broker kripto
+SOFI|SoFi|bank digital
+ABBV|AbbVie|obat
+MRK|Merck|obat
+PFE|Pfizer|obat vaksin
+AMGN|Amgen|obat biotek
+TMO|Thermo Fisher|alat lab
+ABT|Abbott|alat kesehatan
+ISRG|Intuitive Surgical|robot bedah
+GILD|Gilead|obat
+VRTX|Vertex Pharma|obat biotek
+BMY|Bristol Myers Squibb|obat
+NVO|Novo Nordisk|ozempic obat
+MRNA|Moderna|vaksin
+CVS|CVS Health|apotek
+GE|GE Aerospace|mesin pesawat
+GEV|GE Vernova|turbin listrik
+HON|Honeywell|
+RTX|RTX (Raytheon)|pertahanan
+LMT|Lockheed Martin|pertahanan pesawat tempur
+NOC|Northrop Grumman|pertahanan
+DE|Deere|traktor alat berat
+ETN|Eaton|listrik
+UNP|Union Pacific|kereta
+UPS|UPS|kurir logistik
+FDX|FedEx|kurir logistik
+DAL|Delta Air Lines|maskapai
+COP|ConocoPhillips|minyak
+EOG|EOG Resources|minyak
+OXY|Occidental Petroleum|minyak
+SLB|SLB (Schlumberger)|jasa minyak
+PSX|Phillips 66|kilang minyak
+LIN|Linde|gas industri
+FCX|Freeport-McMoRan|tembaga freeport
+NEM|Newmont|tambang emas
+NUE|Nucor|baja
+ALB|Albemarle|litium
+NEE|NextEra Energy|listrik
+DUK|Duke Energy|listrik
+SO|Southern Company|listrik
+CEG|Constellation Energy|nuklir listrik
+VST|Vistra|listrik
+T|AT&T|telko
+VZ|Verizon|telko
+TMUS|T-Mobile US|telko
+AMT|American Tower|menara reit
+PLD|Prologis|gudang reit
+EQIX|Equinix|data center reit
+O|Realty Income|reit
+SPG|Simon Property|mal reit`;
 exports.N = Object.fromEntries(T.split('\n').map((l) => { const [s, n, k] = l.split('|'); return [s, { n, k }]; }));
-exports.US = { Teknologi: 'AAPL MSFT NVDA GOOGL META AVGO AMD TSM PLTR INTC', Konsumen: 'AMZN TSLA NFLX KO PEP MCD SBUX NKE COST WMT DIS PG UBER', Keuangan: 'JPM V MA BRK-B COIN', Kesehatan: 'JNJ LLY UNH', 'Energi & industri': 'XOM CVX CAT BA' };
+exports.US = {
+  Teknologi: 'AAPL MSFT NVDA GOOGL META AVGO AMD TSM PLTR INTC ORCL ADBE CRM CSCO QCOM TXN AMAT MU LRCX KLAC ASML ARM MRVL IBM NOW INTU SNOW CRWD PANW NET DDOG SHOP APP DELL SMCI ANET MSTR',
+  Konsumen: 'AMZN TSLA NFLX KO PEP MCD SBUX NKE COST WMT DIS PG UBER SPOT BABA PDD SE GRAB BKNG ABNB MAR HD LOW TGT TJX LULU CMG F GM RIVN PM MO MDLZ KHC CL RBLX',
+  Keuangan: 'JPM V MA BRK-B COIN BAC WFC C GS MS AXP BLK SCHW SPGI PYPL HOOD SOFI',
+  Kesehatan: 'JNJ LLY UNH ABBV MRK PFE AMGN TMO ABT ISRG GILD VRTX BMY NVO MRNA CVS',
+  Industri: 'CAT BA GE GEV HON RTX LMT NOC DE ETN UNP UPS FDX DAL',
+  Energi: 'XOM CVX COP EOG OXY SLB PSX',
+  'Bahan baku': 'LIN FCX NEM NUE ALB',
+  'Utilitas & telko': 'NEE DUK SO CEG VST T VZ TMUS',
+  'Real estat': 'AMT PLD EQIX O SPG',
+};
+// Berita saham AS diambil tiap jalan untuk yang paling dicari; sisanya bergiliran supaya jumlah permintaannya tetap
+exports.UTAMA = 'AAPL MSFT NVDA GOOGL META AVGO AMD TSM PLTR INTC AMZN TSLA NFLX KO PEP MCD SBUX NKE COST WMT DIS PG UBER JPM V MA BRK-B COIN JNJ LLY UNH XOM CVX CAT BA'.split(' ');

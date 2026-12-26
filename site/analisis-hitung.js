@@ -7,7 +7,7 @@
   const P = (v, d = 1) => `${v < 0 ? '−' : ''}${(d ? F1 : F0).format(Math.abs(v))}%`, PT = (v, d = 1) => (Math.abs(v) < (d ? .05 : .5) ? '0%' : (v > 0 ? '+' : '') + P(v, d)), K = (v) => `${v < 0 ? '−' : ''}${F1.format(Math.abs(v))}x`;
   const uang = (juta, cur) => { const a = Math.abs(juta), [b, n] = a >= 1e6 ? [1e6, 'triliun'] : a >= 1e3 ? [1e3, 'miliar'] : [1, 'juta']; return `${juta < 0 ? '−' : ''}${cur === 'IDR' ? 'Rp' : cur === 'USD' ? 'US$' : cur + ' '}${F1.format(a / b)} ${n}`; };
   const harga = (s, v) => (s.mk === 'us' ? 'US$' + F(2).format(v) : 'Rp' + F0.format(Math.round(v))), selisih = (v, m) => `${F0.format(Math.abs(v / m - 1) * 100)}% di ${v < m ? 'bawah' : 'atas'}`;
-  const SIKLIK = /^(Energi|Barang Baku)$/;
+  const SIKLIK = /^(Energi|Barang Baku|Bahan baku)$/;
   // Angka kriteria: nilai dan batas, atau null
   const nl = (x, k) => (x.a && x.a[k] && ada(x.a[k][1]) ? x.a[k][1] : null), bt = (x, k) => (x.a && x.a[k] && ada(x.a[k][2]) ? x.a[k][2] : null), hasil = (x, k) => (x.a && x.a[k] ? x.a[k][0] : null), sebab = (x, k) => (x.a && x.a[k] ? x.a[k][4] || '' : '');
   const terbaru = (x, k) => { const v = x.k && x.k.d[k]; return v ? v[2] ?? v[0].at(-1) : null; };

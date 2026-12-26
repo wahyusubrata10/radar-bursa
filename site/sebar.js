@@ -1,7 +1,7 @@
 /* Scatter screener: hasil Filter atau semua saham di dua sumbu. Hitungannya di sebar-hitung.js; angkanya medan yang sama dengan Filter dan tabel. */
 'use strict';
 const SEBAR = (() => {
-  const SEK = ['Keuangan', 'Konsumen Primer', 'Konsumen Non-Primer', 'Energi', 'Barang Baku', 'Perindustrian', 'Kesehatan', 'Infrastruktur', 'Properti', 'Transportasi', 'Teknologi'], PADAN = { Konsumen: 'Konsumen Primer', 'Energi & industri': 'Energi' }, nomor = (s) => SEK.indexOf(PADAN[s] || s);
+  const SEK = ['Keuangan', 'Konsumen Primer', 'Konsumen Non-Primer', 'Energi', 'Barang Baku', 'Perindustrian', 'Kesehatan', 'Infrastruktur', 'Properti', 'Transportasi', 'Teknologi'], PADAN = { Konsumen: 'Konsumen Primer', 'Energi & industri': 'Energi', Industri: 'Perindustrian', 'Bahan baku': 'Barang Baku', 'Utilitas & telko': 'Infrastruktur', 'Real estat': 'Properti' }, nomor = (s) => SEK.indexOf(PADAN[s] || s);
   const M = SEBARH.MEDAN, sah = (k) => Object.hasOwn(M, k), S0 = store.get('sebar', null) || {}, st = { x: sah(S0.x) ? S0.x : 'pe', y: sah(S0.y) ? S0.y : 'roe', w: S0.w === 'hari' ? 'hari' : 'sektor', dari: 'semua', sek: null, pilih: null };
   let K = null, D = null, H = null, pegang = new Set(), palet = [], tema = '', cam = { z: 1, x: 0, y: 0 }, tuju = null, vx = 0, vy = 0, t0 = 0, B = null, lebarT = new Map(), hurufT = ''; const T = new Map(); // T: titik yang sedang digambar per kode
   const teks = (k, v) => (v == null ? 'n/a' : k === 'der' ? `${F0.format(v)}%` : M[k].u === 'x' ? `${num(v)}x` : M[k].u ? (M[k].t ? pct(v) : `${v < 0 ? '−' : ''}${F1.format(Math.abs(v))}%`) : F0.format(v)), simpan = () => store.set('sebar', { x: st.x, y: st.y, w: st.w });
