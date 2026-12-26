@@ -2,7 +2,7 @@
 'use strict';
 const TEMATIK = (() => {
   const H = TEMAH, IX = { id: ['IHSG', 'IHSG'], us: ['SPX', 'S&P 500'] }, KATA = { d: '1 hari', w: '1 minggu', m: '1 bulan', m3: '3 bulan', y: '1 tahun' }; let st = { j: 'id', k: 'm' }, J = null, I = null, no = 0;
-  const cari = (c) => BY[c], ang = (t) => H.anggota(t, cari), bulanIx = (mk) => (J && J.d[IX[mk][0]] ? J.d[IX[mk][0]][1] : null), acuan = (mk) => (DATA[mk] ? H.acuan(DATA[mk].ix, st.k, bulanIx(mk)) : null);
+  const cari = (c) => BY[c], ang = (t) => H.anggota(t, cari), acuan = (mk) => (DATA[mk] ? H.acuan(DATA[mk].ix, st.k) : null);
   const TB = new Intl.DateTimeFormat('id-ID', { month: 'short', year: 'numeric', timeZone: 'UTC' }), bln = (b) => TB.format(Date.UTC(Math.floor(b / 12), b % 12, 1));
   const masa = () => seg('tek', Object.entries(H.MASA).map(([k, x]) => [k, x[0]]), st.k), batang = (v, mx) => `<span class="btg" aria-hidden="true">${v == null ? '' : `<i class="${v >= 0 ? 'p' : 'm'}" style="--h:${((Math.abs(v) / mx) * 50).toFixed(1)}"></i>`}</span>`;
 
@@ -18,7 +18,7 @@ const TEMATIK = (() => {
   function layar(j) {
     if (H.D[j]) st.j = j; if (!DATA.us && st.j === 'us') st.j = 'id';
     openSheet(`<h2>Tema dan grup usaha</h2><div class="er-p">${seg('tej', [['id', 'Tema'], ['grup', 'Grup'], ...(DATA.us ? [['us', 'Amerika']] : [])], st.j)}${masa()}</div><div id="te-i"></div>`, { label: 'Tema dan grup usaha', ulang: () => layar() });
-    isiL(); if (!J && st.k === 'y') ambil().then(isiL); LAIN.muat?.()?.then?.(isiL);
+    isiL(); LAIN.muat?.()?.then?.(isiL);
   }
 
   /* ---------- satu tema ---------- */
@@ -47,17 +47,19 @@ const TEMATIK = (() => {
   SB.addEventListener('pointerdown', sentuh); SB.addEventListener('pointermove', (e) => { if (e.pointerType === 'mouse' || e.buttons) sentuh(e); }); for (const k of ['pointerup', 'pointercancel', 'pointerleave']) SB.addEventListener(k, lepas);
   function buka(id) {
     const t = H.KODE[id]; if (!t) return; const n = ++no; I = null;
-    openSheet(`<h2>${t.n}</h2><p class="keterangan">${t.k}.</p><div data-tema="${id}"><div style="margin:.7rem 0">${masa()}</div><div data-cwdari><div id="te-m">${anggota(t)}</div>${ang(t).length > 1 ? DINDING.pintu(t.n) : ''}</div>${angka(t, ang(t))}<div id="te-g" style="min-height:22rem"></div><button class="pil lebar" data-tesusun="${id}" style="margin-top:1rem">Backtest di Portfolio Builder</button></div>`, { label: t.n, ulang: () => buka(id) });
+    openSheet(`<h2>${t.n}</h2><p class="keterangan">${t.k}.</p><div data-tema="${id}"><div style="margin:.7rem 0">${masa()}</div><div data-cwdari><div id="te-m">${anggota(t)}</div>${ang(t).length > 1 ? DINDING.pintu(t.n) : ''}</div><div id="te-f">${angka(t, ang(t))}</div><div id="te-g" style="min-height:22rem"></div><button class="pil lebar" data-tesusun="${id}" style="margin-top:1rem">Backtest di Portfolio Builder</button></div>`, { label: t.n, ulang: () => buka(id) });
     ambil().then(() => { if (n !== no || !$(`[data-tema="${id}"]`, SB)) return; grafik(t); $('#te-m', SB).innerHTML = anggota(t); });
   }
+  // Data baru atau emiten yang datang belakangan: isi yang sedang terbuka dihitung ulang, gulirnya tetap
+  function segar() { const x = $('[data-tema]', SB), y = SB.scrollTop; if (x) { const t = H.KODE[x.dataset.tema]; $('#te-m', SB).innerHTML = anggota(t); $('#te-f', SB).innerHTML = angka(t, ang(t)); if (J) grafik(t); } else if ($('#te-i', SB)) isiL(); else return; SB.scrollTop = y; }
   const chip = (s) => { const l = H.milik(s.s).filter((t) => t.mk === s.mk && ang(t).length >= H.MIN); return l.length ? `<h2>Tema dan grup</h2><div class="pilihan">${l.map((t) => `<button class="keping" data-te="${t.id}">${t.n}</button>`).join('')}</div>` : ''; };
 
   document.addEventListener('click', (e) => {
     const b = e.target.closest?.('button'); if (!b) return; const d = b.dataset, g = b.parentNode?.dataset?.seg;
     if (d.te) return buka(d.te); if (d.tesusun) { buzz(5); return RAKIT.susun(H.KODE[d.tesusun].a); }
     if (g === 'tej') { st.j = d.v; buzz(4); isiL(); }
-    else if (g === 'tek') { st.k = d.v; buzz(4); const x = $('[data-tema]', SB), ulang = () => { if (!x) isiL(); else if (x.isConnected) $('#te-m', SB).innerHTML = anggota(H.KODE[x.dataset.tema]); }; ulang(); if (d.v === 'y' && !J) ambil().then(ulang); }
+    else if (g === 'tek') { st.k = d.v; buzz(4); const x = $('[data-tema]', SB), ulang = () => { if (!x) isiL(); else $('#te-m', SB).innerHTML = anggota(H.KODE[x.dataset.tema]); }; ulang(); }
   });
   Object.assign(ACT, { tema: () => layar(), temaulang: () => { const x = $('[data-tema]', SB); if (x) ambil().then(() => grafik(H.KODE[x.dataset.tema])); } });
-  return { layar, buka, chip };
+  return { layar, buka, chip, segar };
 })();

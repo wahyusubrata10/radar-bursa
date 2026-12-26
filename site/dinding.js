@@ -45,5 +45,6 @@ const DINDING = (() => {
     if (d.cws) { st.sumber = d.cws; st.n = BANYAK; buzz(4); isi(); lengkapi(); $(`[data-cws="${CSS.escape(d.cws)}"]`, SB)?.focus({ preventScroll: true }); } else if (sg === 'cwm') { st.masa = d.v; store.set('dinding', { masa: st.masa, urut: st.urut }); buzz(4); kotak(); } else if (sg === 'cwmk') { st.mk = d.v; st.n = BANYAK; if (st.sumber.startsWith('s:')) st.sumber = 'aktif'; buzz(4); isi(); lengkapi(); }
   });
   Object.assign(ACT, { dinding: () => layar(), cwini: dariIni, cwulang: () => { for (const k in gagal) gagal[k] = false; kotak(); lengkapi(); }, cwlagi: () => { st.n += BANYAK; buzz(4); kotak(); }, cwurut: () => { const u = Object.keys(URUT); st.urut = u[(u.indexOf(st.urut) + 1) % u.length]; store.set('dinding', { masa: st.masa, urut: st.urut }); buzz(4); kotak(); } });
-  return { layar, pintu };
+  const segar = () => { if ($('#cw', SB)) { const y = SB.scrollTop; kotak(); lengkapi(); SB.scrollTop = y; } }; // data baru: harga terakhir dan daftar dihitung ulang
+  return { layar, pintu, segar };
 })();
