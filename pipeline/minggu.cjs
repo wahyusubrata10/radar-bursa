@@ -2,7 +2,7 @@
 // jadi HP tidak pernah meminta data per saham yang dimiliki. Dari simpanan harga5.json dan ringan.json, tanpa permintaan jaringan.
 // Saham AS ditulis ke data/mingguus.json dengan bentuk yang sama, untuk Chart Wall. ix: deret indeks acuannya (IHSG atau S&P 500).
 'use strict';
-const fs = require('fs'), path = require('path'), LIHAT = 105, HARI = 86400;
+const { trim } = require('./lilin.cjs'), fs = require('fs'), path = require('path'), LIHAT = 105, HARI = 86400;
 const hariKe = (t) => Math.floor((t + 25200) / HARI), minggu = (h) => Math.floor((h + 3) / 7); // Senin sampai Minggu
 
 /* H: { KODE: { t: [detik], c } }, acuan: daftar kode untuk kalender. Hasil: t: hari terakhir tiap minggu (nomor hari), d: { KODE: [urutan minggu pertama, harga, selisih, ...] }.
@@ -16,6 +16,8 @@ exports.susun = (H, acuan, lihat = LIHAT) => {
   }
   return { t, d };
 };
+// Sama dengan grafik sahamnya: riwayat sebelum lompatan yang tidak mungkin terjadi di bursa (aksi korporasi yang belum disesuaikan) dibuang
+exports.potong = (h) => { const i = h.c.map((x, i) => (x > 0 ? i : -1)).filter((x) => x >= 0); return trim({ t: i.map((x) => h.t[x]), c: i.map((x) => h.c[x]) }); };
 // Satu pasar beserta indeksnya. Indeks tidak masuk ke d supaya tidak pernah tertukar dengan kode saham
 exports.denganIndeks = (H, acuan, ix, lihat) => { const r = exports.susun(ix && ix.t && ix.t.length ? { ...H, '^IX': { t: ix.t, c: ix.c } } : H, acuan, lihat), x = r.d['^IX']; delete r.d['^IX']; return x ? { ...r, ix: x } : r; };
 function tulisUs(baca, OUT, SIMPAN, CACHE, L, id) {
@@ -30,7 +32,7 @@ function main() {
   const baca = (f) => { try { return JSON.parse(fs.readFileSync(f, 'utf8')); } catch (e) { return null; } }, tulis = (o) => fs.writeFileSync(path.join(OUT, 'minggu.json'), JSON.stringify(o)), lama = baca(path.join(SIMPAN, 'minggu.json'));
   try {
     const L = baca(path.join(OUT, 'latest.json')); if (!L || L.demo) throw new Error(L ? 'data contoh' : 'latest.json tidak ada'); const hid = require('./jaga.cjs').betulkanSimpanan(baca(path.join(CACHE, 'harga5.json')) || {}), R = baca(path.join(CACHE, 'ringan.json')) || {}, H = {}, id = L.stocks.filter((s) => s.mk === 'id');
-    for (const s of id) { const h = hid[(s.s === 'COIN.JK' ? 'COIN' : s.s) + '.JK']; if (h && h.t && h.t.length) H[s.s] = { t: h.t, c: h.c }; } for (const s of (baca(path.join(OUT, 'lain.json')) || { d: [] }).d) { const h = R[s.s] && R[s.s].cd; if (h && h.t.length) H[s.s] = { t: h.t, c: h.c }; }
+    for (const s of id) { const h = hid[(s.s === 'COIN.JK' ? 'COIN' : s.s) + '.JK']; if (h && h.t && h.t.length) H[s.s] = exports.potong(h); } for (const s of (baca(path.join(OUT, 'lain.json')) || { d: [] }).d) { const h = R[s.s] && R[s.s].cd; if (h && h.t.length) H[s.s] = { t: h.t, c: h.c }; }
     const o = { v: 1, at: Date.now(), h: L.id.day, ...exports.denganIndeks(H, id.filter((s) => !s.tb).map((s) => s.s), hid['^JKSE']) }; if (Object.keys(o.d).length < 100) throw new Error('terlalu sedikit emiten');
     tulis(o); fs.mkdirSync(SIMPAN, { recursive: true }); fs.writeFileSync(path.join(SIMPAN, 'minggu.json'), JSON.stringify(o)); console.log(`minggu: ${Object.keys(o.d).length} emiten, ${o.t.length} minggu, ${((Date.now() - mulai) / 1000).toFixed(1)} detik`);
     tulisUs(baca, OUT, SIMPAN, CACHE, L, hid);

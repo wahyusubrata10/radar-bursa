@@ -16,11 +16,11 @@ const INDH = (() => {
     return { v, s };
   }
 
-  // Ichimoku 9, 26, 52. Senkou A dan B digeser 26 lilin ke depan, jadi deretnya lebih panjang daripada harganya
+  // Ichimoku 9, 26, 52. Senkou A dan B digeser 26 lilin ke depan dengan lilin berjalan ikut dihitung (25 posisi, sama dengan TradingView), jadi deretnya lebih panjang daripada harganya
   function ichimoku(d, a = 9, b = 26, c = 52) {
-    const N = d.c.length, tengah = (n) => { const o = kosong(N); for (let i = n - 1; i < N; i++) { let x = -Infinity, y = Infinity; for (let j = i - n + 1; j <= i; j++) { if (d.h[j] > x) x = d.h[j]; if (d.l[j] < y) y = d.l[j]; } o[i] = (x + y) / 2; } return o; };
-    const te = tengah(a), ki = tengah(b), p = tengah(c), A = kosong(N + b), B = kosong(N + b); for (let i = 0; i < N; i++) { A[i + b] = (te[i] + ki[i]) / 2; B[i + b] = p[i]; }
-    return { te, ki, A, B, ch: d.c.map((_, i) => (i + b < N ? d.c[i + b] : NaN)) };
+    const N = d.c.length, e = b - 1, tengah = (n) => { const o = kosong(N); for (let i = n - 1; i < N; i++) { let x = -Infinity, y = Infinity; for (let j = i - n + 1; j <= i; j++) { if (d.h[j] > x) x = d.h[j]; if (d.l[j] < y) y = d.l[j]; } o[i] = (x + y) / 2; } return o; };
+    const te = tengah(a), ki = tengah(b), p = tengah(c), A = kosong(N + e), B = kosong(N + e); for (let i = 0; i < N; i++) { A[i + e] = (te[i] + ki[i]) / 2; B[i + e] = p[i]; }
+    return { te, ki, A, B, ch: d.c.map((_, i) => (i + e < N ? d.c[i + e] : NaN)) };
   }
 
   // Harga rata-rata tertimbang volume, bergulir n lilin
