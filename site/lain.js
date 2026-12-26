@@ -15,7 +15,7 @@ const LAIN = (() => {
   async function muat() {
     const j = await kecil('lain', 1, (x) => Array.isArray(x.d)); if (!j || j.at === at) return; at = j.at; isi(j.d.filter(utuh)); if (!DATA) return;
     // Yang dipegang atau dipantau perlu digambar ulang; selain itu cukup peta kodenya
-    const perlu = [...W.pos.map((x) => x.s), ...watch, ...(typeof AS === 'object' && AS && AS.tx ? AS.tx.map((x) => x.s) : [])].some((c) => M[c] && !DATA.stocks.some((s) => s.s === c)); if (perlu) use(DATA); else for (const s of L) BY[s.s] ??= s; SKOR.pasang(); STRATEGI.pasang(); POLA.pasang(); if (ui.q.trim()) listStocks(); if (cur && cur.tp && isOpen) openStock(cur.s);
+    const perlu = [...W.pos.map((x) => x.s), ...watch, ...(typeof AS === 'object' && AS && AS.tx ? AS.tx.map((x) => x.s) : [])].some((c) => M[c] && !DATA.stocks.some((s) => s.s === c)); if (perlu) use(DATA); else for (const s of L) BY[s.s] ??= s; SKOR.pasang(); STRATEGI.pasang(); POLA.pasang(); if (ui.q.trim()) listStocks(); if (isOpen) TEMATIK.segar(); if (cur && cur.tp && isOpen) openStock(cur.s);
   }
   return { muat, cocok, judul, kotak, isi, peta: () => M, semua: () => L, jumlah: () => L.filter((s) => !DATA.stocks.some((x) => x.s === s.s)).length };
 })();
