@@ -57,3 +57,8 @@ test('P/L mingguan: harga dari minggu.json, split dikembalikan, titik terakhir s
   const g = R.mingguan(J, b, M, 53); assert.deepEqual(g.map((x) => x[0]), T0.slice(1).length === g.length ? T0.slice(1) : T0); assert.equal(g.at(-1)[1], A.hitung(J, b).t.untung); const w = g.find((x) => x[0] === '2026-12-04'); assert.ok(Math.abs(w[1] - (1000 * 980 * .9975 - 1000 * 1000 * 1.0015)) < 2, w[1]);
   assert.deepEqual(R.mingguan(J, b, null, 5), []); assert.equal(R.mingguan(J, b, { t: M.t, d: {} }, 53).length, 1, 'tanpa riwayat: hanya hari ini');
 });
+
+test('P/L mingguan: pemecahan saham sesudah berkas mingguan dibuat tidak dikalikan ke harga yang belum disesuaikan', () => {
+  const h = (d) => Math.floor(Date.parse(d) / 864e5), M = { h: '2026-12-11', t: ['2026-11-27', '2026-12-04', '2026-12-11'].map(h), d: { A: [0, 1000, 0, 0] } }, B = { hari: '2026-12-23', ihsg: 0, riwayat: null, saham: { A: { s: 'A', p: 200, day: '2026-12-23', pecah: [['2026-12-18', 5]] } } }, j = { v: 1, banding: null, tx: [{ id: 'a', s: 'A', a: 'beli', t: '2026-12-01', q: 200, h: 100000 }] };
+  const l = R.mingguan(j, B, M, 27), m = Object.fromEntries(l); assert.equal(m['2026-12-04'], m['2026-12-11']); assert.ok(Math.abs(m['2026-12-11'] - m['2026-12-23']) < 200, JSON.stringify(l)); // 200 lembar x 1.000 = 1.000 lembar x 200
+});
