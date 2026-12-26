@@ -2,7 +2,7 @@
    Dari simpanan laporan Yahoo yang sudah diambil build.cjs dan ringan.cjs, tanpa permintaan baru.
    Keluaran: data/k/<KODE>.json { v, s, cur, fx, sh, bank, y: [akhir tahun buku], q: [akhir kuartal], h: akhir 12 bulan terakhir, d: { rev: [[tahunan], [kuartal], 12 bulan], ... } }, angka dalam juta mata uang laporan.
    fx: pengali ke mata uang harga. sh: jumlah saham sekarang, sudah termasuk pemecahan yang belum masuk laporan */
-const fs = require('fs'), path = require('path'), F = require('./fund.cjs'), { bank } = require('./rapor.cjs'), HARI = 864e5, ok = Number.isFinite, gap = (a, b) => (Date.parse(a) - Date.parse(b)) / HARI;
+const fs = require('fs'), path = require('path'), F = require('./fund.cjs'), SKOR = require('../site/skor-hitung.js'), { bank } = require('./rapor.cjs'), HARI = 864e5, ok = Number.isFinite, gap = (a, b) => (Date.parse(a) - Date.parse(b)) / HARI;
 // Aliran dijumlah per periode; saldo adalah posisi di tanggal laporan. Nama pertama yang ada yang dipakai, sama seperti rasio di halaman lain
 const ALIR = { rev: ['OperatingRevenue', 'TotalRevenue'], gp: ['GrossProfit'], op: ['OperatingIncome'], ni: ['NetIncomeCommonStockholders', 'NetIncome'], ocf: ['CashFlowsfromusedinOperatingActivitiesDirect', 'OperatingCashFlow'], fcf: ['FreeCashFlow'], dv: ['CommonStockDividendPaid', 'CashDividendsPaid'] };
 const SALDO = { as: ['TotalAssets'], eq: ['StockholdersEquity'], debt: ['TotalDebt'], cash: ['CashAndCashEquivalents'], dep: ['TotalDeposits'], sh: ['OrdinarySharesNumber'] };
@@ -40,14 +40,14 @@ exports.baris = (k) => {
 
 function main() {
   const arg = (k, d) => { const i = process.argv.indexOf(k); return path.resolve(i < 0 ? path.join(__dirname, '..', d) : process.argv[i + 1]); }, OUT = arg('--out', 'site/data'), CACHE = arg('--cache', '.cache'), SIMPAN = arg('--simpan', '.cache'), mulai = Date.now();
-  const baca = (f) => { try { return JSON.parse(fs.readFileSync(f, 'utf8')); } catch (e) { return null; } }, tulis = (o) => { fs.mkdirSync(path.join(OUT, 'k'), { recursive: true }); for (const s in o) fs.writeFileSync(path.join(OUT, 'k', s + '.json'), JSON.stringify(o[s])); };
+  const baca = (f) => { try { return JSON.parse(fs.readFileSync(f, 'utf8')); } catch (e) { return null; } }, tulis = (o) => { fs.mkdirSync(path.join(OUT, 'k'), { recursive: true }); for (const s in o) fs.writeFileSync(path.join(OUT, 'k', s + '.json'), JSON.stringify(o[s])); const d = {}; for (const s in o) if (o[s].f) d[s] = SKOR.ringkas(o[s].f); if (Object.keys(d).length) fs.writeFileSync(path.join(OUT, 'skor.json'), JSON.stringify({ v: 1, d })); };
   try {
     const L = baca(path.join(OUT, 'latest.json')); if (!L || L.demo) throw new Error(L ? 'data contoh' : 'latest.json tidak ada');
     const FU = (baca(path.join(CACHE, 'fund.json')) || {}).v || {}, FR = baca(path.join(CACHE, 'fund-ringan.json')) || {}, lain = (baca(path.join(OUT, 'lain.json')) || { d: [] }).d, o = {};
     for (const s of [...L.stocks, ...lain]) {
       const raw = ((s.tp ? FR[s.s] : FU[s.s]) || {}).v; if (!raw) continue; const us = s.mk === 'us', fx = us ? (raw.cur === 'USD' ? 1 : NaN) : raw.cur === 'IDR' ? 1 : raw.cur === 'USD' ? L.usd : NaN;
       // Market cap di latest.json selalu rupiah. Jumlah saham mengikuti market cap yang tampil di layar, jadi EPS di tab ini cocok dengan PER di tempat lain
-      const k = exports.susun(raw, { hari: s.day, fx, sh: s.f && s.f.mc > 0 && s.p > 0 ? s.f.mc / (us ? L.usd : 1) / s.p : NaN }); if (k) o[s.s] = { s: s.s, ...k };
+      const k = exports.susun(raw, { hari: s.day, fx, sh: s.f && s.f.mc > 0 && s.p > 0 ? s.f.mc / (us ? L.usd : 1) / s.p : NaN }); if (!k) continue; let f = null; try { f = SKOR.nilai(raw, { hari: s.day, bank: bank(raw), keu: s.sec === 'Keuangan', mc: s.f && s.f.mc > 0 && fx > 0 ? s.f.mc / (us ? L.usd : 1) / fx : NaN, splits: s.pecah || [] }); } catch (e) { console.log('skor', s.s, e.message); } /* F-Score, Z-Score, EV/EBIT, ROIC */ o[s.s] = { s: s.s, ...k, ...(f ? { f } : {}) };
     }
     const B = {}; for (const s in o) { const b = exports.baris(o[s]); if (b) B[s] = b; }
     const n = Object.keys(o).length; if (n < 100) throw new Error(`hanya ${n} emiten`); tulis(o); fs.writeFileSync(path.join(OUT, 'laba.json'), JSON.stringify({ v: 1, at: L.at, d: B })); fs.mkdirSync(SIMPAN, { recursive: true }); fs.writeFileSync(path.join(SIMPAN, 'keuangan.json'), JSON.stringify(o)); fs.writeFileSync(path.join(SIMPAN, 'laba.json'), JSON.stringify({ v: 1, at: L.at, d: B }));

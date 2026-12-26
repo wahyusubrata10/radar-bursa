@@ -3,7 +3,7 @@
 'use strict';
 const KEU = (() => {
   const H = KEUH, simpan = new Map(), FV = new Map(); let ke = 0, lap = store.get('keulap', 'laba'), per = store.get('keuper', 'y'), baris = {}, T = null; if (!H.ISI[lap]) lap = 'laba'; if (per !== 'q') per = 'y';
-  const SKN = { bear: 'Bear', base: 'Base', bull: 'Bull' }, wadah = () => '<div id="keu-s"></div><div id="fv-s"></div>';
+  const SKN = { bear: 'Bear', base: 'Base', bull: 'Bull' }, wadah = () => '<div id="keu-s"></div><div id="sk-s"></div><div id="fv-s"></div>';
   // Satu permintaan per saham per data; dipakai bersama oleh tab Analisis. null: berkasnya tidak ada (belum ada laporan), melempar kalau koneksi gagal
   function ambil(s) {
     const a = simpan.get(s.s); if (a && a.at === DATA.at) return a.j; const j = fetch(`data/k/${encodeURIComponent(s.s)}.json`, { signal: batasWaktu(12e3) }).then((r) => { if (r.status === 404) return null; if (!r.ok) throw new Error(r.status); return r.json(); }).then((d) => { if (d && !H.utuh(d)) throw new Error('format'); return d; }); simpan.set(s.s, { at: DATA.at, j }); j.catch(() => { if (simpan.get(s.s)?.j === j) simpan.delete(s.s); }); return j;
@@ -12,7 +12,7 @@ const KEU = (() => {
     const e = $('#keu-s', SB), s = cur; if (!e || !s || e.dataset.siap === String(DATA.at)) return; const no = ++ke; if (!e.innerHTML) e.innerHTML = '<h2>Laporan keuangan</h2><p class="keterangan ku-tunggu">Memuat laporan</p>'; let j;
     const lain = pembanding(s); /* fair value memakai median sektor dan rata-rata PER, jadi menyusul setelah keduanya tiba */
     try { j = await ambil(s); } catch (x) { if (no === ke && cur === s) e.innerHTML = '<h2>Laporan keuangan</h2><p class="keterangan">Laporan belum bisa dimuat.</p><button class="tautan" data-act="keulang">Coba lagi</button>'; return; }
-    if (no !== ke || cur !== s || !e.isConnected) return; e.dataset.siap = DATA.at; e.ku = j; if (!j) { e.innerHTML = '<h2>Laporan keuangan</h2><p class="keterangan">Laporan keuangan belum tersedia di sumber data.</p>'; return; }  gambar(e, s, j); const f = $('#fv-s', SB); if (!f.innerHTML) f.innerHTML = '<h2>Fair value</h2><p class="keterangan">Menghitung</p>';
+    if (no !== ke || cur !== s || !e.isConnected) return; e.dataset.siap = DATA.at; e.ku = j; if (!j) { e.innerHTML = '<h2>Laporan keuangan</h2><p class="keterangan">Laporan keuangan belum tersedia di sumber data.</p>'; return; }  gambar(e, s, j); SKOR.gambar(j); const f = $('#fv-s', SB); if (!f.innerHTML) f.innerHTML = '<h2>Fair value</h2><p class="keterangan">Menghitung</p>';
     const lengkap = await lain; if (no !== ke || cur !== s || !e.isConnected) return; if (lengkap) return fair(s, j); delete e.dataset.siap; /* tanpa pembanding angkanya bisa jauh berbeda: lebih baik tidak ada daripada salah, dan dicoba lagi saat tab dibuka lagi */ $('#fv-s', SB).innerHTML = '<h2>Fair value</h2><p class="keterangan">Data pembanding belum bisa dimuat.</p><button class="tautan" data-act="keulang">Coba lagi</button>';
   }
   // Median sektor (data/r) dan rata-rata PER (data/n). false: ada yang gagal dimuat. Berkas yang memang tidak ada (404) bukan kegagalan

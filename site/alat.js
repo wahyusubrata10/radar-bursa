@@ -4,6 +4,8 @@ const D100 = (t) => `skor min. ${t}`, juta = (x) => (x >= 1e6 ? `Rp${F1.format(x
 // k: nilai saham; a: batas longgar, sedang, ketat; kecil: makin kecil makin ketat; kosong: data kosong tetap lolos
 const SYARAT = {
   rapor: { n: 'Report Card', k: (s) => RAPOR.persen(s), a: [50, 60, 75], t: (v) => `min. ${v}% lulus`, q: 'Kriteria lulus dari 30: valuasi, profitabilitas, growth, kesehatan, dividen, teknikal.' },
+  fskor: { n: 'Piotroski F-Score', k: (s) => (s.sk ? s.sk[0] : null), a: [5, 7, 8], t: (v) => `min. ${v} dari 9`, q: 'Sembilan kriteria laba, neraca, dan efisiensi. Tidak berlaku untuk bank.' },
+  zskor: { n: 'Altman Z-Score', k: (s) => (s.sk ? s.sk[2] : null), a: [1.1, 2.6, 5], t: (v) => `min. ${F1.format(v)}`, q: 'Risiko gagal bayar. Di atas 2,6 aman, tanpa sektor keuangan.' },
   usaha: { n: 'Fundamental', k: (s) => s.rep.usaha, a: [40, 60, 75], t: D100, q: 'Skor profitabilitas, leverage, dan growth, 0–100.' },
   kuat: { n: 'Relative strength (RS)', k: (s) => s.x.rs, a: [40, 60, 85], t: (v) => `RS min. ${v}`, q: 'Peringkat kinerja harga terhadap saham acuan di bursa yang sama, 0–100.' },
   wajar: { n: 'Valuasi', k: (s) => s.rep.wajar, a: [45, 60, 75], t: D100, q: 'Skor PER dan PBV relatif terhadap sektornya. Tinggi berarti murah.' },
