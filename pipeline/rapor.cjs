@@ -3,7 +3,7 @@
    Median sektor dari 147 saham acuan (AS: 35 saham AS), sama dengan pembanding valuasi di skor. Kurang dari 5 saham di sektornya: median seluruh saham acuan */
 const { jk: JK } = require('./emiten.cjs');
 const fs = require('fs'), path = require('path'), F = require('./fund.cjs'), H = require('../site/rapor-hitung.js'), { tanpaDobel } = require('../site/dividen-hitung.js'), B = H.BATAS, ok = Number.isFinite, HARI = 864e5;
-const gap = (a, b) => (Date.parse(a) - Date.parse(b)) / HARI, sig = (x) => (ok(x) ? +x.toPrecision(5) : null), OCF = ['CashFlowsfromusedinOperatingActivitiesDirect', 'OperatingCashFlow'], NI = ['NetIncomeCommonStockholders', 'NetIncome'], REV = ['OperatingRevenue', 'TotalRevenue'], DIV = ['CommonStockDividendPaid', 'CashDividendsPaid'];
+const gap = (a, b) => (Date.parse(a) - Date.parse(b)) / HARI, sig = (x) => (ok(x) ? +x.toPrecision(5) : null), rupa = (x) => +x.toPrecision(9), OCF = ['CashFlowsfromusedinOperatingActivitiesDirect', 'OperatingCashFlow'], NI = ['NetIncomeCommonStockholders', 'NetIncome'], REV = ['OperatingRevenue', 'TotalRevenue'], DIV = ['CommonStockDividendPaid', 'CashDividendsPaid'];
 exports.median = (l) => { const a = l.filter(ok).sort((x, y) => x - y), n = a.length; return n ? (n % 2 ? a[n >> 1] : (a[n / 2 - 1] + a[n / 2]) / 2) : NaN; };
 const bagi = (a, b) => (ok(a) && ok(b) && b > 0 ? a / b : NaN);
 
@@ -12,7 +12,7 @@ exports.angka = (raw, o) => {
   const f = raw && F.derive(raw, o); if (!f) return null; const hari = o.date || new Date().toISOString().slice(0, 10), d = raw.d;
   const deret = (p, ks) => { for (const k of ks) { let a = d[p + k] || []; if (o.date) a = a.filter((x) => gap(o.date, x[0]) >= F.LAG[p]); if (a.length) return a; } return []; }, segar = (x) => x && gap(hari, x[0]) < 560;
   const thn = (ks) => deret('annual', ks), akhir = (ks) => { const q = deret('quarterly', ks).at(-1), y = thn(ks).at(-1), x = !q ? y : !y ? q : q[0] >= y[0] ? q : y; return segar(x) ? x[1] : NaN; };
-  const ttm = (ks) => { const q = deret('quarterly', ks).slice(-4), c = [deret('trailing', ks).at(-1), thn(ks).at(-1), q.length === 4 && gap(q[3][0], q[0][0]) < 290 ? [q[3][0], q.reduce((a, x) => a + x[1], 0)] : null].filter(segar).sort((a, b) => (a[0] < b[0] ? 1 : -1)); return c[0] ? c[0][1] : NaN; };
+  const ttm = (ks) => { const q = deret('quarterly', ks).slice(-4), c = [deret('trailing', ks).at(-1), thn(ks).at(-1), q.length === 4 && gap(q[3][0], q[0][0]) < 290 ? [q[3][0], q.reduce((a, x) => a + x[1], 0)] : null].filter(segar).sort((a, b) => (a[0] < b[0] ? 1 : a[0] > b[0] ? -1 : 0)); return c[0] ? c[0][1] : NaN; };
   // CAGR dari dua laporan tahunan yang benar-benar berjarak 3 tahun
   const cagr = (ks) => { const a = thn(ks), z = a.at(-1), w = z && a.find((x) => Math.abs(gap(z[0], x[0]) - 1096) < 25); if (!segar(z) || !w) return [NaN, 'data']; if (!(z[1] > 0)) return [NaN, '!rugi']; if (!(w[1] > 0)) return [NaN, '+balik']; return [((z[1] / w[1]) ** (1 / 3) - 1) * 100]; };
   // Berapa kali laba setahun naik dalam tiga perbandingan terakhir. Kurang dari empat laporan tahunan berurutan: kosong
@@ -20,7 +20,9 @@ exports.angka = (raw, o) => {
   const laba = ttm(NI), ocf = ttm(OCF), eq = akhir(['StockholdersEquity']), aset = akhir(['TotalAssets']), utang = akhir(['TotalDebt']), op = ttm(['OperatingIncome']), bunga = Math.abs(ttm(['InterestExpense'])), q4 = deret('quarterly', NI).slice(-4);
   // Dividen dan laba dari tahun buku yang sama
   const dy = thn(DIV).at(-1), th = dy && segar(dy) ? dy[0] : null, pada = (ks) => { const x = th && thn(ks).find((y) => y[0] === th); return x ? x[1] : NaN; }, dv = th ? Math.abs(dy[1]) : NaN;
-  return { ...f, laba, kas: laba > 0 ? ocf / laba : NaN, eqAset: bagi(eq, aset) * 100, minus: eq <= 0, der: ok(f.der) ? f.der : ok(eq) && eq > 0 && ok(aset) && !(d.annualTotalDebt || d.quarterlyTotalDebt) ? 0 : NaN, utangKecil: ok(utang) ? ok(aset) && utang < .01 * aset : ok(aset) && !(d.annualTotalDebt || d.quarterlyTotalDebt), icr: ok(op) && bunga > 0 ? op / bunga : NaN,
+  // Tanpa baris utang di laporan berarti tanpa utang, kecuali beban bunganya ada: utangnya tidak diketahui
+  const tanpaBaris = !(d.annualTotalDebt || d.quarterlyTotalDebt), bersih = tanpaBaris && !(bunga > 0);
+  return { ...f, laba, kas: laba > 0 ? ocf / laba : NaN, eqAset: bagi(eq, aset) * 100, minus: eq <= 0, der: ok(f.der) ? f.der : ok(eq) && eq > 0 && ok(aset) && bersih ? 0 : NaN, utangKecil: ok(utang) ? ok(aset) && utang < .01 * aset : ok(aset) && bersih, icr: ok(op) && bunga > 0 ? op / bunga : NaN,
     labaQ: q4.length === 4 && segar(q4[3]) && gap(q4[3][0], q4[0][0]) < 290 ? q4.filter((x) => x[1] > 0).length : NaN, naik: naik(), rev3: cagr(REV), laba3: cagr(NI), payout: dv > 0 ? pada(NI) > 0 ? (dv / pada(NI)) * 100 : Infinity : NaN, tutup: dv > 0 && ok(pada(['FreeCashFlow'])) ? pada(['FreeCashFlow']) / dv : NaN };
 };
 /* Dividen per lembar tiap 12 bulan ke belakang dari hari: [12 bulan terakhir, sebelumnya, sebelumnya lagi]; null bila riwayatnya tidak sejauh itu. dv: [[tanggal, rupiah]] */
@@ -30,7 +32,7 @@ exports.dps = (dv, dari, hari) => [0, 1, 2].map((i) => { const b = Date.parse(ha
    Tiap kriteria: [lulus (1/0/null), nilai, batas, harga lulus, alasan]. Harga lulus: harga yang membuat kriteria ini lulus atau tepat di batasnya, hanya untuk yang bergantung pada harga */
 exports.nilai = (x, M) => {
   const { p, m, l, t = {}, pita = {} } = x, o = {}, keu = x.sec === 'Keuangan', def = Object.fromEntries(H.URUT.map((u, i) => [u[1], H.definisi(i, x.bank)]));
-  const isi = (k, v, b, harga) => { o[k] = ok(v) && ok(b) ? [H.lulus(v, b, def[k].r) ? 1 : 0, sig(v), sig(b), ok(harga) && harga > 0 ? sig(harga) : null] : [null, sig(v), sig(b), null, 'data']; }, alasan = (k, a, v, b) => { o[k] = [a[0] === '!' ? 0 : a[0] === '+' ? 1 : null, sig(v), sig(b), null, a]; };
+  const isi = (k, v, b, harga) => { o[k] = ok(v) && ok(b) ? [H.lulus(v, b, def[k].r) ? 1 : 0, sig(v), sig(b), ok(harga) && harga > 0 ? rupa(harga) : null] : [null, sig(v), sig(b), null, 'data']; }, alasan = (k, a, v, b) => { o[k] = [a[0] === '!' ? 0 : a[0] === '+' ? 1 : null, sig(v), sig(b), null, a]; };
   if (!m) for (const [a, k] of H.URUT) if (a !== 'teknikal' && a !== 'dividen') alasan(k, 'data');
   if (m) {
     const rugi = ok(m.laba) && m.laba <= 0, skala = !ok(m.marketCap) && !rugi;
@@ -76,7 +78,7 @@ function main() {
     const tgl = (t, g) => new Date((t + g) * 1000).toISOString().slice(0, 10), siap = [];
     for (const s of [...L.stocks, ...lain]) {
       const us = s.mk === 'us', tp = !!s.tp, raw = ((tp ? FR[s.s] : FU[s.s]) || {}).v, h = tp ? null : us ? hus[s.s] : hid[JK(s.s)], cur = raw && raw.cur, fx = us ? (cur === 'USD' ? 1 : NaN) : cur === 'IDR' ? 1 : cur === 'USD' ? usd : NaN;
-      const g = us ? 0 : 25200, dv = tp ? (R[s.s] ? R[s.s].dv : s.dv) || [] : h && h.ev ? Object.values(h.ev.dividends || {}).map((x) => [tgl(x.date, g), x.amount]) : s.dv || [], dari = tp ? (!R[s.s] || !R[s.s].cd.t.length ? kini : R[s.s].cd.t.length >= 500 ? new Date(Date.parse(kini) - 4 * 365 * HARI).toISOString().slice(0, 10) : tgl(R[s.s].cd.t[0], g)) : h && h.t && h.t.length ? tgl(h.t[0], g) : kini;
+      const g = us ? 0 : 25200, dv = tp ? (R[s.s] ? R[s.s].dv : s.dv) || [] : h && h.ev ? Object.values(h.ev.dividends || {}).map((x) => [tgl(x.date, g), x.amount]) : s.dv || [], potong = !tp && !(h && h.ev) && dv.length >= 8, dari = potong ? dv.at(-1)[0] : tp ? (!R[s.s] || !R[s.s].cd.t.length ? kini : R[s.s].cd.t.length >= 500 ? new Date(Date.parse(kini) - 4 * 365 * HARI).toISOString().slice(0, 10) : tgl(R[s.s].cd.t[0], g)) : h && h.t && h.t.length ? tgl(h.t[0], g) : kini;
       // Pemecahan saham yang belum masuk ke jumlah saham di laporan
       const pc = tp || us ? s.pecah || [] : Object.values((h && h.ev && h.ev.splits) || {}).filter((q) => q.numerator > 0 && q.denominator > 0).map((q) => [tgl(q.date, g), q.numerator / q.denominator]), kali = raw && pc.length ? belumPecah(s.s, raw.d, pc, lihat) : 1;
       const o = { price: s.p, fx, noVal: s.s === 'BRK-B' || s.s === 'TSM' }, m = exports.angka(raw, o); if (m && kali !== 1) { m.marketCap *= kali; m.pe *= kali; m.pb *= kali; m.fcfYield /= kali; }

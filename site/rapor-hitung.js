@@ -27,5 +27,7 @@
   // Persen lulus dari yang bisa dinilai. Kurang dari separuh kriteria terisi: tidak diperingkat, supaya data bolong tidak tampak unggul
   const persen = (k) => { if (!utuh(k)) return null; const h = hitung(k); return h.dari >= N / 2 ? Math.round((h.lulus / h.dari) * 100) : null; };
   const definisi = (i, bank) => { const [a, k, n, s, r, b] = URUT[i], z = bank && BANK[k]; return z ? { a, k, n: z[0], s: z[1], r: z[2], b: z[3] } : { a, k, n, s, r, b }; };
-  return { ASPEK, URUT, N, BATAS, ALASAN, BANK, ada, lulus, kode, hitung, utuh, persen, definisi };
+  // Harga batas ke fraksi harga BEI (AS: sen). Batas atas dibulatkan ke bawah, batas bawah ke atas, jadi di harga yang tertulis kriterianya benar-benar lulus
+  const fraksi = (p, mk, naik) => { if (!(p > 0)) return 0; const t = mk === 'us' ? .01 : p < 200 ? 1 : p < 500 ? 2 : p < 2000 ? 5 : p < 5000 ? 10 : 25, x = p / t; return Math.round((naik ? Math.ceil(x - 1e-7) : Math.floor(x + 1e-7)) * t * 100) / 100; };
+  return { ASPEK, URUT, N, BATAS, ALASAN, BANK, ada, lulus, kode, hitung, utuh, persen, definisi, fraksi };
 });
