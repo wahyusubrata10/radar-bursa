@@ -143,15 +143,15 @@ const KALIMAT = (() => {
   const dekat = (w, kata) => { const maks = w.length >= 8 ? 2 : w.length >= 4 ? 1 : 0; if (!maks) return null; let m = null, d = maks + 1; for (const k of kata) { if (k.length < 4 || (w.length < 6 && k[0] !== w[0] && k[1] !== w[0])) continue; const x = beda(w, k, maks); if (x < d || (x === d && m && Math.abs(k.length - w.length) < Math.abs(m.length - w.length))) { d = x; m = k; } } return d <= maks ? m : null; };
   let simpanN = null; // kamus nama saham, dibuat sekali untuk satu daftar saham
   const namaKamus = (stocks) => { if (simpanN && simpanN.stocks === stocks) return simpanN; const l = stocks.map((s) => ({ s, c: s.s.toLowerCase(), n: potong(s.n).map((x) => x.t), k: potong(s.k || '').map((x) => x.t) })), kata = new Set(); for (const x of l) { kata.add(x.c); for (const w of [...x.n, ...x.k]) kata.add(w); } return (simpanN = { stocks, l, kata, lama: l.map((x) => rapi(`${x.s.s} ${x.s.n} ${x.s.k || ''} ${x.s.sec}`)) }); };
-  const BIASA = set('low now net app spot target strategy so se all key cost coin shop cat mar arm global data home union general american realty property simon booking');
+  const LAWAN = /^(vs|versus|lawan)$/, BIASA = set('se so ma mo pm low now net app spot target strategy so se all key cost coin shop cat mar arm global data home union general american realty property simon booking');
   // Saham yang cocok dengan satu kata, yang paling tepat dulu. bebas: kotak hanya berisi satu kata, jadi potongan kata pun dicari
   const cariNama = (K, w, bebas) => { const o = []; K.l.forEach((x, i) => { const v = x.c === w ? 5 : x.k.includes(w) || x.n.includes(w) ? 4 : (w.length >= 3 || bebas) && x.c.startsWith(w) ? 3 : (w.length >= 3 || bebas) && [...x.n, ...x.k].some((y) => y.startsWith(w)) ? 2 : bebas && K.lama[i].includes(w) ? 1 : 0; if (v) o.push([x.s, v]); }); return o.sort((a, b) => b[1] - a[1] || b[0].sc - a[0].sc); };
 
   /* ---------- membaca kalimat ---------- */
   function urai(teks, ctx) {
     const K = namaKamus(ctx.stocks), tk = potong(teks), n = tk.length, X = [], koreksi = [], satuKata = n === 1, ketik = !/\s$/.test(teks);
-    // Kode saham US yang juga kata biasa atau hanya satu dua huruf: di dalam kalimat baru dibaca sebagai saham bila huruf besar atau diawali $
-    const samar = (s, i) => !satuKata && s.mk === 'us' && (s.s.length < 3 || BIASA.has(s.s.toLowerCase())) && T0[i - 1] !== '$' && !(/^[A-Z]+$/.test(tk[i].asli) && teks !== teks.toUpperCase()), T0 = tk.map((x) => x.t);
+    // Kode saham US yang juga kata biasa atau hanya satu huruf: di dalam kalimat baru dibaca sebagai saham bila huruf besar, diawali $, di ujung "saham ...", atau dibandingkan dengan vs
+    const samar = (s, i) => !satuKata && s.mk === 'us' && (s.s.length < 2 || BIASA.has(s.s.toLowerCase())) && T0[i - 1] !== '$' && !(/^(saham|kode|beli)$/.test(T0[i - 1]) && i === T0.length - 1) && !LAWAN.test(T0[i - 1] || '') && !LAWAN.test(T0[i + 1] || '') && !(/^[A-Z]+$/.test(tk[i].asli) && teks !== teks.toUpperCase()), T0 = tk.map((x) => x.t);
     const kode = (i) => { const x = K.l.find((x) => x.c === tk[i].t || x.c.replace('-', '') === tk[i].t); return x && !samar(x.s, i) ? x : null; };
     // Kata yang tidak dikenal: buang akhiran, lalu coba tebak salah ketiknya
     tk.forEach((x, i) => { if (!/^[a-z]/.test(x.t) || VOC.has(x.t) || LEX.has(x.t) || K.kata.has(x.t) || SATUAN[x.t]) return; const p = x.t.replace(/(nya|lah|kah)$/, ''); if (p !== x.t && p.length > 2 && (VOC.has(p) || K.kata.has(p))) { x.t = p; return; } if (/^\d/.test(tk[i - 1]?.t || '') && x.t.length < 3) return;

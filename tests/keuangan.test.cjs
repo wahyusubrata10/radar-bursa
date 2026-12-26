@@ -40,3 +40,7 @@ test('jumlah saham yang turun mendadak tidak dipakai untuk PER, PBV, dan market 
 });
 test('exit PER awal tidak melewati batas slider 50x', () => { for (const s of H.skenario({ eps: 1, p: 59, laba3: 10, per: { m: 55, sd: .2 }, med: 20, us: true })) eq.ok(s.pe <= 50, s.k); });
 test('selisih angka 12 bulan sumber dan jumlah empat kuartal', () => { const j = (t) => ({ q: ['a', 'b', 'c', 'd'], h: 'd', d: { rev: [[1], [10, 10, 10, 10], t], ni: [[1], [1, 1, 1, null], 9] } }); eq.equal(H.bedaTtm(j(40)), false); eq.equal(H.bedaTtm(j(43)), true); eq.equal(H.bedaTtm({ ...j(43), h: 'c' }), false); });
+test('tahun buku kembar dari sumber dibuang, yang angkanya berbeda tetap ada', () => {
+  const S = (l) => l.map(([t, v]) => [t, v]), raw = (ni) => ({ cur: 'IDR', d: { annualTotalRevenue: S([['2023-12-31', 9e8], ['2024-03-31', 1e9], ['2024-12-31', 1e9]]), annualNetIncome: S([['2023-12-31', 1e8], ['2024-03-31', ni], ['2024-12-31', 2e8]]) } });
+  eq.deepEqual(P.susun(raw(2e8), { hari: '2025-06-01' }).y, ['2023-12-31', '2024-12-31']); eq.equal(P.susun(raw(3e8), { hari: '2025-06-01' }).y.length, 3);
+});

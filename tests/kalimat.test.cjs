@@ -41,7 +41,8 @@ test('money flow dan intensity dikenali, dan tidak merebut arti kata lain', () =
   eq.equal(keping('akumulasi'), 'Akumulasi'); eq.equal(keping('uang 100rb'), 'Harga per lot maksimal Rp100 ribu'); eq.equal(keping('volume 2 kali biasanya'), 'RVOL minimal 2x');
 });
 test('kode US yang juga kata biasa tidak merebut kalimat', () => {
-  const us = [['LOW', "Lowe's"], ['NOW', 'ServiceNow'], ['SE', 'Sea Limited'], ['TGT', 'Target'], ['CRM', 'Salesforce']].map(([s, n]) => ({ ...L[0], s, n, k: '', mk: 'us', sec: 'Ritel' })), c = { ...C, stocks: [...L, ...us] }, j = (t) => K.jalan(t, c).l.map((s) => s.s);
-  for (const t of ['saham low risk', 'target tinggi', 'yang bagus now', 'perusahaan se indonesia']) eq.ok(!j(t).some((s) => us.some((x) => x.s === s)), t);
+  const us = [['LOW', "Lowe's"], ['NOW', 'ServiceNow'], ['SE', 'Sea Limited'], ['TGT', 'Target'], ['CRM', 'Salesforce'], ['PEP', 'PepsiCo'], ['COST', 'Costco'], ['MO', 'Altria']].map(([s, n]) => ({ ...L[0], s, n, k: '', mk: 'us', sec: 'Ritel' })), c = { ...C, stocks: [...L, ...us] }, j = (t) => K.jalan(t, c).l.map((s) => s.s);
+  for (const t of ['saham low risk', 'target tinggi', 'yang bagus now', 'perusahaan se indonesia', 'mo beli bank murah']) eq.ok(!j(t).some((s) => us.some((x) => x.s === s)), t);
+  eq.deepEqual(j('ko vs pep').sort(), ['KO', 'PEP']); eq.deepEqual(j('saham cost'), ['COST']); eq.deepEqual(j('saham low'), ['LOW']); eq.ok(j('per ko').includes('KO') && j('per ko').length === 1);
   eq.deepEqual(j('low').slice(0, 1), ['LOW']); eq.deepEqual(j('target'), ['TGT']); eq.deepEqual(j('NOW dan CRM').sort(), ['CRM', 'NOW']); eq.deepEqual(j('$low dan crm').sort(), ['CRM', 'LOW']);
 });
