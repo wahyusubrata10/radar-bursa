@@ -2,7 +2,7 @@
    Bobot di tiap rebalancing hanya memakai return 36 bulan SEBELUM tanggal itu, jadi backtest tidak mengintip masa depan. Return bulanan tanpa dividen, sama dengan IHSG dan S&P 500 */
 (function (akar, buat) { const m = buat(); if (typeof module === 'object' && module.exports) module.exports = m; else akar.RAKITH = m; })(this, () => {
   'use strict';
-  const MAKS = 12, LIHAT = 36, MINL = 24, MINU = 12, FEE = { b: .0015, s: .0025 }, BEBAS = .03, SUSUT = .3, ada = Number.isFinite, jml = (l) => l.reduce((a, x) => a + x, 0);
+  const MAKS = 12, LIHAT = 36, MINL = 24, MINU = 12, FEE = { b: .0015, s: .0025 }, BEBAS = { id: .05, us: .03 }, SUSUT = .3, ada = Number.isFinite, jml = (l) => l.reduce((a, x) => a + x, 0);
   const CARA = { rata: ['Equal weight', 'Bobot sama untuk semua saham.', 'Equal'], risiko: ['Risk parity', 'Tiap saham menyumbang risiko yang sama.'], minvar: ['Min variance', 'Kombinasi dengan volatilitas terendah.', 'Min var'], manual: ['Manual', 'Bobot diatur sendiri.'] };
 
   /* Berkas data/bulan.json: { v, at, e: bulan terakhir, d: { KODE: [bulan pertama, [return 0,1%, null bila kosong]] } }, bulan = tahun x 12 + bulan. Semua deret berakhir di e */
@@ -33,31 +33,34 @@
     const N = R[0].length, V = [1]; let h = null; for (let i = a; i < N; i++) { if ((i - a) % 12 === 0) { const w = bobot(cara, R, i, manual), v = h ? jml(h) : 1; let f = 0; w.forEach((x, j) => { const d = x * v - (h ? h[j] : 0); f += d > 0 ? d * FEE.b : -d * FEE.s; }); h = w.map((x) => x * (v - f)); } h = h.map((x, j) => x * (1 + R[j][i])); V.push(jml(h)); } return V;
   }
   const indeks = (ix, a) => { const V = [1]; for (let i = a; i < ix.length; i++) V.push(V.at(-1) * (1 + ix[i])); return V; };
-  function metrik(V) {
+  function metrik(V, bebas = BEBAS.id) {
     const n = V.length - 1, r = V.slice(1).map((v, i) => v / V[i] - 1), mu = jml(r) / n, vol = Math.sqrt(jml(r.map((x) => (x - mu) ** 2)) / Math.max(1, n - 1)) * Math.sqrt(12), cagr = V[n] ** (12 / n) - 1; let puncak = 1, dd = 0, b12 = Infinity, a12 = -Infinity; const D = V.map((v) => { puncak = Math.max(puncak, v); dd = Math.min(dd, v / puncak - 1); return v / puncak - 1; }); for (let i = 12; i <= n; i++) { const x = V[i] / V[i - 12] - 1; b12 = Math.min(b12, x); a12 = Math.max(a12, x); }
-    return { cagr, vol, dd, sharpe: vol > 0 ? (cagr - BEBAS) / vol : null, total: V[n] - 1, b12: ada(b12) ? b12 : null, a12: ada(a12) ? a12 : null, naik: r.filter((x) => x > 0).length / n, D };
+    return { cagr, vol, dd, sharpe: vol > 0 ? (cagr - bebas) / vol : null, total: V[n] - 1, b12: ada(b12) ? b12 : null, a12: ada(a12) ? a12 : null, naik: r.filter((x) => x > 0).length / n, D };
   }
   // Selisih return bulanan terhadap pembanding: t di atas 2 baru disebut signifikan
   function selisih(V, B) { const d = V.slice(1).map((v, i) => v / V[i] - B[i + 1] / B[i]), n = d.length, mu = jml(d) / n, s = Math.sqrt(jml(d.map((x) => (x - mu) ** 2)) / Math.max(1, n - 1) / n); return s > 0 ? mu / s : 0; }
   /* Awal backtest: minimal 24 bulan untuk menghitung bobot pertama, dan minimal 12 bulan untuk diuji */
   const awal = (N, tahun) => { const a = Math.max(MINL, tahun ? N - tahun * 12 : 0); return N - a >= MINU ? a : null; };
-  function uji(P, cara, { tahun = 0, manual } = {}) {
-    const N = P.ix.length, a = awal(N, tahun); if (a == null || !P.R.length) return null; const V = jalankan(P.R, cara, a, manual), B = indeks(P.ix, a); return { a, b: P.b0 + a, V, B, m: metrik(V), mb: metrik(B), t: selisih(V, B) };
+  function uji(P, cara, { tahun = 0, manual, bebas } = {}) {
+    const N = P.ix.length, a = awal(N, tahun); if (a == null || !P.R.length) return null; const V = jalankan(P.R, cara, a, manual), B = indeks(P.ix, a); return { a, b: P.b0 + a, V, B, m: metrik(V, bebas), mb: metrik(B, bebas) };
   }
   // Kontribusi risiko tiap saham dari 36 bulan terakhir, volatilitas portofolio, dan rata-rata volatilitas sahamnya
   function risiko(R, w) { const N = R[0].length, C = kovarian(R, Math.max(0, N - LIHAT), N), g = kali(C, w), v = jml(g.map((x, i) => x * w[i])), sd = C.map((r, i) => Math.sqrt(r[i] * 12)); let k = null; if (R.length > 1) { let mx = -2, s = 0, c = 0; for (let a = 0; a < R.length; a++) for (let b = a + 1; b < R.length; b++) { const r = korelasi(R[a], R[b], Math.max(0, N - LIHAT), N); s += r; c++; if (r > mx) { mx = r; k = { a, b, r }; } } k.rata = s / c; } return { porsi: g.map((x, i) => (x * w[i]) / v), vol: Math.sqrt(v * 12), sd, rata: jml(sd.map((x, i) => x * w[i])), kor: k }; }
   function korelasi(x, y, i0, i1) { const n = i1 - i0; let a = 0, b = 0; for (let i = i0; i < i1; i++) { a += x[i]; b += y[i]; } a /= n; b /= n; let p = 0, q = 0, r = 0; for (let i = i0; i < i1; i++) { p += (x[i] - a) * (y[i] - b); q += (x[i] - a) ** 2; r += (y[i] - b) ** 2; } return q > 0 && r > 0 ? p / Math.sqrt(q * r) : 0; }
-  /* Portofolio acak: jumlah saham sama, equal weight, jendela sama. pool: kode yang boleh dipilih. Hasil: CAGR terurut naik */
-  function acak(J, ix, pool, n, bulan, kali_ = 500, benih = 7) {
-    const S = pool.filter((k) => deretOk(J.d[k], J.e) && J.d[k][1].length >= bulan).map((k) => J.d[k][1].slice(-bulan).map((r) => (r == null ? 0 : r / 1000))); if (S.length < Math.max(30, n * 3)) return null; let x = benih; const r = () => (x = (x * 48271) % 2147483647) / 2147483647, o = [];
-    for (let z = 0; z < kali_; z++) { const p = new Set(); while (p.size < n) p.add(Math.floor(r() * S.length)); const V = jalankan([...p].map((i) => S[i]), 'rata', 0); o.push(V.at(-1) ** (12 / bulan) - 1); } return o.sort((a, b) => a - b);
+  /* Pembanding yang setara: saham dari pool dengan syarat riwayat yang sama dengan backtest (jendela ditambah 24 bulan untuk bobot pertama). Tanpa syarat itu saham yang baru IPO dan bertahan membuat pembandingnya terlalu tinggi.
+     Hasil: { c: CAGR 500 portofolio acak equal weight terurut naik, v: volatilitasnya terurut naik, B: nilai rata-rata semua saham di pool, n: isi pool }. B dipakai untuk uji t: indeks berbobot market cap dan memuat saham yang sudah hilang, jadi hampir semua susunan equal weight tampak mengalahkannya */
+  function acak(J, pool, n, bulan, kali_ = 500, benih = 7) {
+    const S = pool.filter((k) => deretOk(J.d[k], J.e) && J.d[k][1].length >= bulan + MINL).map((k) => J.d[k][1].slice(-bulan).map((r) => (r == null ? 0 : r / 1000))); if (S.length < Math.max(30, n * 3)) return null; const B = [1]; for (let i = 0; i < bulan; i++) B.push(B[i] * (1 + jml(S.map((r) => r[i])) / S.length)); let x = benih; const r = () => (x = (x * 48271) % 2147483647) / 2147483647, o = [], vol = [];
+    for (let z = 0; z < kali_; z++) { const p = new Set(); while (p.size < n) p.add(Math.floor(r() * S.length)); const V = jalankan([...p].map((i) => S[i]), 'rata', 0); const m = metrik(V); o.push(m.cagr); vol.push(m.vol); } const urut = (l) => l.sort((a, b) => a - b); return { c: urut(o), v: urut(vol), B, n: S.length };
   }
   const persentil = (l, v) => (l ? Math.round((l.filter((x) => x < v).length / l.length) * 100) : null);
+  // Saham yang jarang bergerak: seperempat dari 36 bulan terakhir return-nya 0, jadi volatilitasnya tampak terlalu rendah
+  const beku = (r) => { const l = r.slice(-LIHAT); return l.filter((x) => x === 0).length >= l.length / 4; };
   /* Modal ke lot: dibulatkan ke bawah, lalu sisa uang dipakai untuk saham yang paling jauh di bawah bobotnya. L: [{ w, p: harga per lembar dalam rupiah, lot: isi satu lot }] */
   function bagi(L, modal, fee = FEE.b) {
     const h = L.map((x) => x.p * x.lot * (1 + fee)), q = L.map((x, i) => (x.w > 0 ? Math.floor((x.w * modal) / h[i] + 1e-9) : 0)); let kas = modal - jml(q.map((n, i) => n * h[i]));
     for (let z = 0; z < 5000; z++) { let j = -1, m = 0; L.forEach((x, i) => { const kurang = x.w * modal - q[i] * h[i]; if (x.w > 0 && h[i] <= kas + 1e-6 && kurang >= h[i] * .5 && kurang / h[i] > m) { m = kurang / h[i]; j = i; } }); if (j < 0) break; q[j]++; kas -= h[j]; }
     const nilai = q.map((n, i) => n * L[i].p * L[i].lot), tot = jml(nilai); return { q, nilai, kas, bobot: nilai.map((x) => (tot ? x / tot : 0)), nol: L.filter((x, i) => x.w > 0 && !q[i]).length, min: Math.max(0, ...L.map((x, i) => (x.w > 0 ? h[i] / x.w : 0))) };
   }
-  return { MAKS, LIHAT, MINL, MINU, FEE, BEBAS, CARA, utuh, siapkan, kovarian, ragam, setara, minimum, proyeksi, batasBobot, bobot, jalankan, indeks, metrik, selisih, uji, risiko, korelasi, acak, persentil, bagi };
+  return { MAKS, LIHAT, MINL, MINU, FEE, BEBAS, CARA, utuh, siapkan, kovarian, ragam, setara, minimum, proyeksi, batasBobot, bobot, jalankan, indeks, metrik, selisih, uji, risiko, korelasi, acak, persentil, beku, bagi };
 });
