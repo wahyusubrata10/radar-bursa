@@ -4,7 +4,7 @@
 const INDIKATOR = (() => {
   // [kunci, nama, keterangan, warna]
   const GRUP = [
-    ['Tren', [['m20', 'MA20', 'Simple moving average 20', 'matahari'], ['m50', 'MA50', 'Simple moving average 50', 'air'], ['m200', 'MA200', 'Simple moving average 200', 'ungu'], ['strend', 'SuperTrend', 'ATR 10, pengali 3', 'naik'], ['ichi', 'Ichimoku Cloud', '9, 26, 52', 'turun'], ['adx', 'ADX dan DMI', 'Kekuatan tren, 14']]],
+    ['Tren', [['m20', 'MA20', 'Simple moving average 20', 'matahari'], ['m50', 'MA50', 'Simple moving average 50', 'air'], ['m200', 'MA200', 'Simple moving average 200', 'ungu'], ['strend', 'SuperTrend', 'ATR 10, pengali 3', 'naik'], ['ichi', 'Ichimoku Cloud', '9, 26, 52', 'air'], ['adx', 'ADX dan DMI', 'Kekuatan tren, 14']]],
     ['Momentum', [['rsi', 'RSI', 'Relative strength index 14'], ['macd', 'MACD', '12, 26, 9'], ['stoch', 'Stochastic', '14, 3, 3']]],
     ['Volatilitas', [['bb', 'Bollinger', '20, 2 standar deviasi', 'redup']]],
     ['Volume', [['ramai', 'Volume', 'Volume per bar'], ['vwap', 'VWAP 20', 'Harga rata-rata tertimbang volume', 'teks'], ['profil', 'Volume profile', 'Volume per level harga', 'ungu'], ['mfi', 'MFI', 'Money flow index 14'], ['obv', 'OBV', 'On-balance volume']]],
@@ -47,7 +47,7 @@ const INDIKATOR = (() => {
     const o = {}; if (!G || !G.S.d || G.S.kosong) return o; const [d, r, x] = G.bacaan(), n = d.c.length - 1, q = d.q, sat = { D: 'hari', W: 'minggu', M: 'bulan' }[G.S.tf], tanpa = cur.sb ? (G.S.tf === 'D' ? +hist?.open || 0 : 1) : 0;
     for (const [k, a, v] of TK.baca(d, undefined, r, tanpa)) { if (!I[k]) continue; const [w, t] = AR[a]; o[k] = [w, /^m\d/.test(k) ? pct(v) : k === 'macd' || k === 'obv' ? t : k === 'bb' ? (v > 100 ? 'Di atas upper band' : v < 0 ? 'Di bawah lower band' : t) : `${F0.format(v)}, ${k === 'adx' ? (v < 20 ? 'tanpa tren' : t.toLowerCase()) : k === 'rsi' ? (v >= 70 ? 'overbought' : v <= 30 ? 'oversold' : t.toLowerCase()) : v >= 80 ? 'overbought' : v <= 20 ? 'oversold' : t.toLowerCase()}`]; }
     const st = INDH.baca('strend', d, x), ic = INDH.baca('ichi', d, x), vw = INDH.baca('vwap', d, x, n - tanpa), ha = INDH.baca('heikin', d, x);
-    if (st) o.strend = [AR[st[0]][0], `${st[0] > 0 ? 'Buy' : 'Sell'} ${n - st[2] + 1} ${sat}`]; if (ic) o.ichi = [AR[ic[0]][0], ic[0] > 0 ? 'Di atas cloud' : ic[0] < 0 ? 'Di bawah cloud' : 'Di dalam cloud']; if (vw) o.vwap = [AR[vw[0]][0], harga(vw[1], q)]; if (ha && ha[0]) o.heikin = [AR[ha[0]][0], `${ha[1]} ${sat} ${ha[0] > 0 ? 'hijau' : 'merah'}`];
+    if (st) o.strend = [AR[st[0]][0], `${st[0] > 0 ? 'Uptrend' : 'Downtrend'} ${n - st[2] + 1} ${sat}`]; if (ic) o.ichi = [AR[ic[0]][0], ic[0] > 0 ? 'Di atas cloud' : ic[0] < 0 ? 'Di bawah cloud' : 'Di dalam cloud']; if (vw) o.vwap = [AR[vw[0]][0], harga(vw[1], q)]; if (ha && ha[0]) o.heikin = [AR[ha[0]][0], `${ha[1]} ${sat} ${ha[0] > 0 ? 'hijau' : 'merah'}`];
     return o;
   }
   const baris = ([k, n, t, w], b) => `<button class="in-b" role="switch" aria-checked="${!!G.S.layer[k]}" data-lapis="${k}"><span><b>${kotak(w)}${n}</b><small>${t}</small></span>${b ? `<em class="${b[0]}">${b[1]}</em>` : '<em></em>'}<i class="in-s" aria-hidden="true"></i></button>`;

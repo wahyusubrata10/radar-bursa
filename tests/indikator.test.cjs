@@ -11,13 +11,13 @@ test('SuperTrend: garis di bawah harga saat naik, di atas saat turun, dan pindah
 test('SuperTrend: tren lurus tidak pernah berpindah sisi', () => { const a = H.superTrend(buat(200, () => .01)), b = H.superTrend(buat(200, () => -.01)); eq.ok(a.s.slice(30).every((x) => x === 1)); eq.ok(b.s.slice(30).every((x) => x === -1)); });
 test('Ichimoku: contoh dihitung tangan, awan 26 lilin di depan harga', () => {
   const n = 60, d = { t: [], o: [], h: [], l: [], c: [], vol: [] }; for (let i = 0; i < n; i++) { d.t.push(i); d.h.push(i + 10); d.l.push(i); d.o.push(i + 5); d.c.push(i + 6); d.vol.push(1); }
-  const r = H.ichimoku(d); eq.equal(r.te[59], (69 + 51) / 2); eq.equal(r.ki[59], (69 + 34) / 2); eq.equal(r.A.length, 86); eq.equal(r.A[85], (60 + 51.5) / 2); eq.equal(r.B[85], (69 + 8) / 2); eq.ok(Number.isNaN(r.B[76])); eq.equal(r.ch[0], d.c[26]); eq.ok(Number.isNaN(r.ch[34]));
+  const r = H.ichimoku(d); eq.equal(r.te[59], (69 + 51) / 2); eq.equal(r.ki[59], (69 + 34) / 2); eq.equal(r.A.length, 85); eq.equal(r.A[84], (60 + 51.5) / 2); eq.equal(r.B[84], (69 + 8) / 2); eq.ok(Number.isNaN(r.B[75])); eq.ok(!Number.isNaN(r.B[76])); eq.equal(r.ch[0], d.c[25]); eq.equal(r.ch[34], d.c[59]); eq.ok(Number.isNaN(r.ch[35]));
 });
 test('VWAP: harga rata tertimbang volume, dan kosong bila tidak ada transaksi', () => { const d = buat(60); let s = 0, v = 0; for (let i = 40; i < 60; i++) { s += ((d.h[i] + d.l[i] + d.c[i]) / 3) * d.vol[i]; v += d.vol[i]; } sama(H.vwap(d)[59], s / v); eq.ok(Number.isNaN(H.vwap(d)[18])); eq.ok(H.vwap({ ...d, vol: d.vol.map(() => 0) }).every(Number.isNaN)); });
 test('Heikin Ashi: badan di dalam sumbu, tren lurus satu warna', () => { const d = buat(200, () => .01), r = H.heikin(d); for (let i = 0; i < 200; i++) eq.ok(r.h[i] >= Math.max(r.o[i], r.c[i]) && r.l[i] <= Math.min(r.o[i], r.c[i])); eq.ok(r.c.slice(5).every((x, i) => x > r.o[i + 5])); });
 test('tidak ada indikator yang memakai lilin sesudahnya', () => {
   const d = buat(300), e = potong(d, 200), a = H.deret(d), b = H.deret(e);
-  for (let i = 0; i < 200; i++) { sama(a.st.v[i], b.st.v[i]); eq.equal(a.st.s[i], b.st.s[i]); sama(a.vw[i], b.vw[i]); sama(a.ha.o[i], b.ha.o[i]); sama(a.ic.te[i], b.ic.te[i]); sama(a.ic.ki[i], b.ic.ki[i]); sama(a.ic.A[i + 26], b.ic.A[i + 26]); sama(a.ic.B[i + 26], b.ic.B[i + 26]); }
+  for (let i = 0; i < 200; i++) { sama(a.st.v[i], b.st.v[i]); eq.equal(a.st.s[i], b.st.s[i]); sama(a.vw[i], b.vw[i]); sama(a.ha.o[i], b.ha.o[i]); sama(a.ic.te[i], b.ic.te[i]); sama(a.ic.ki[i], b.ic.ki[i]); sama(a.ic.A[i + 25], b.ic.A[i + 25]); sama(a.ic.B[i + 25], b.ic.B[i + 25]); }
 });
 test('bacaan: arah, dan kosong bila riwayat pendek', () => {
   const d = buat(200, () => .01), r = H.deret(d); for (const k of ['strend', 'ichi', 'vwap', 'heikin']) eq.equal(H.baca(k, d, r)[0], 1, k); const s = H.baca('strend', d, r); eq.ok(s[2] < 30);
