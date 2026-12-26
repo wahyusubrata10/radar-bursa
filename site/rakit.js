@@ -78,5 +78,7 @@ const RAKIT = (() => {
   document.addEventListener('input', (e) => { if (e.target.id === 'pf-q') { cari = e.target.value; daftarP(); } else if (e.target.id === 'pf-m') { X.modal = e.target.value.slice(0, 20); catat(); lot(); } });
   document.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.id === 'pf-n') tulisS(); });
   Object.assign(ACT, { rakit: () => layar(), rakitulang: () => { gagal = false; isi(); muat().then(isi); }, rakittambah: pemilih, rakitselesai: () => history.back(), rakitporto: () => { const jalan = () => { layar(); dariPorto(); }; if ($('#pf-isi', SB)) dariPorto(); else muat().then(jalan); }, rakitpantau: dariPantau, rakitsimpan: simpanS, rakittulis: tulisS });
-  return { layar };
+  /* Dipakai layar lain: berkas return bulanan yang sama, dan membuka Builder dengan daftar saham tertentu */
+  const susun = (kode) => muat().then(() => { if (!J) return layar(); const l = kode.map((c) => BY[c]).filter((s) => s && punya(s.s)).sort((a, b) => b.f.mc - a.f.mc).slice(0, H.MAKS); if (l.length < 2) return toast('Butuh minimal 2 saham dengan riwayat 3 tahun'); isiDari(l.map((s) => s.s)); layar(); });
+  return { layar, susun, data: () => muat().then(() => J) };
 })();

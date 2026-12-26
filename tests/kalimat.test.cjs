@@ -33,7 +33,7 @@ test('data bolong tidak membuat galat atau tulisan NaN', () => { const b = { ...
 test('cepat: seratus kalimat jauh di bawah satu detik', () => { const t = Date.now(); for (let i = 0; i < 100; i++) J(KASUS[i % KASUS.length][0] + ' xyzzy' + i); eq.ok(Date.now() - t < 1000, `${Date.now() - t} ms`); });
 test('"jangan", "tidak", dan ukuran yang menempel ke angka tidak terbalik artinya', () => {
   for (const [t, k] of [['jangan yang utangnya banyak', 'DER maksimal 0,5x'], ['jangan banyak utang', 'DER maksimal 0,5x'], ['tanpa utang', 'DER maksimal 0,1x'], ['besar dividennya', 'Dividend yield minimal 5%'], ['jangan yang dividennya kecil', 'Dividend yield minimal 5%'], ['bukan di bawah 500', 'Harga minimal Rp500'], ['dividen tidak di atas 5%', 'Dividend yield maksimal 5%'], ['top 5 dividen', '5 teratas | High dividend'], ['10 dividen terbesar', '10 teratas | Dividend yield terbesar'], ['laba naik di atas 20%', 'EPS growth minimal 20%'], ['laba turun 20%', 'EPS growth maksimal −20%']]) eq.equal(keping(t), k, t);
-  eq.ok(J('saham punya prajogo').abai.some((x) => /pemilik/.test(x.q))); eq.ok(!/NaN/.test(keping('5 constructor')));
+  eq.ok(J('saham punya aguan').abai.some((x) => /pemilik/.test(x.q))); eq.ok(J('saham punya prajogo').paham.some((x) => x.n === 'Grup Barito')); eq.ok(!/NaN/.test(keping('5 constructor')));
 });
 test('money flow dan intensity dikenali, dan tidak merebut arti kata lain', () => {
   const l = L.map((s, i) => (s.s === 'BBRI' ? { ...s, sg: ['arus'], mf: [.31, .7, 2, 4] } : s.s === 'WIFI' ? { ...s, sg: ['intens'], mf: [-.4, 3.4, 5, 2] } : s.s === 'BRIS' ? { ...s, mf: [-.2, 2.2, 1, 6] } : s)), c = { ...C, stocks: l }, j = (t) => { const r = K.jalan(t, c); return [r.paham.map((x) => x.n).join(' | '), r.l.map((s) => s.s).join(' ')]; };
