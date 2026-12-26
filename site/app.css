@@ -530,3 +530,9 @@ textarea{width:100%;border:0;background:var(--naung);border-radius:var(--r);padd
 /* Pindah ke saham sebelah */
 .saham-atas{touch-action:pan-y}.harga #pc{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.harga .sbl{display:flex;flex:none;margin:-.35rem -.6rem -.35rem auto;min-height:44px}.sbl .ikon{background:none;width:44px;height:44px}.sbl .ikon+.ikon{margin-left:0}.sbl :disabled{opacity:.28}
 @media (max-width:21.5rem){.harga .sbl{display:none}}
+/* Rincian kejadian di grafik penuh */
+.ac-k{position:absolute;bottom:calc(22px + 2.1rem);z-index:3;width:min(19rem,calc(100% - 16px));max-height:min(15rem,60%);overflow-y:auto;overscroll-behavior:contain;background:var(--dasar);border-radius:var(--r);box-shadow:0 0 0 1px var(--garis),0 8px 24px rgba(5,20,18,.18);animation:ac .16s ease-out}
+:root[data-gelap] .ac-k{background:var(--naung);box-shadow:0 0 0 1px var(--garis),0 8px 28px rgba(0,0,0,.5)}
+.ac-k>*{display:flex;align-items:center;gap:.7rem;width:100%;min-height:52px;padding:.5rem .8rem;text-align:left;background:none}.ac-k>*+*{border-top:1px solid var(--garis)}.ac-k span{min-width:0;flex:1}.ac-k b{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:var(--f-kecil,.875rem);font-weight:640;line-height:1.35}.ac-k small{display:block;color:var(--redup);font-size:var(--f-label);margin-top:.1rem}
+.ac-t{flex:none;display:grid;place-items:center;width:1.4rem;height:1.4rem;border-radius:5px;font-style:normal;font-weight:720;font-size:.75rem;color:#fff;background:var(--redup)}:root[data-gelap] .ac-t{color:#0D0F11}.ac-t.ac-D{background:var(--matahari);color:var(--di-matahari)}.ac-S{background:var(--ungu)}.ac-N{background:var(--air)}.ac-B{background:var(--naik)}.ac-J{background:var(--turun)}
+@keyframes ac{from{opacity:0;transform:translateY(6px)}}@media (prefers-reduced-motion:reduce){.ac-k{animation:none}}
