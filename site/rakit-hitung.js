@@ -6,7 +6,7 @@
   const CARA = { rata: ['Equal weight', 'Bobot sama untuk semua saham.', 'Equal'], risiko: ['Risk parity', 'Tiap saham menyumbang risiko yang sama.'], minvar: ['Min variance', 'Kombinasi dengan volatilitas terendah.', 'Min var'], manual: ['Manual', 'Bobot diatur sendiri.'] };
 
   /* Berkas data/bulan.json: { v, at, e: bulan terakhir, d: { KODE: [bulan pertama, [return 0,1%, null bila kosong]] } }, bulan = tahun x 12 + bulan. Semua deret berakhir di e */
-  const utuh = (j) => !!j && ada(j.e) && !!j.d && typeof j.d === 'object', deretOk = (x, e) => Array.isArray(x) && ada(x[0]) && Array.isArray(x[1]) && x[0] + x[1].length - 1 === e;
+  const deretOk = (x, e) => Array.isArray(x) && ada(x[0]) && Array.isArray(x[1]) && x[0] + x[1].length - 1 === e && x[1].every((r) => r === null || ada(r)), utuh = (j) => !!j && ada(j.e) && !!j.d && typeof j.d === 'object' && deretOk(j.d.IHSG, j.e);
   /* Return semua saham di jendela yang dimiliki bersama. Bulan tanpa transaksi dihitung 0. Hasil: { R: [[return]], ix: [return], b0, pendek: kode yang membatasi awalnya, hilang: [kode tanpa data] } */
   function siapkan(J, kode, ix) {
     const x = J.d[ix]; if (!deretOk(x, J.e)) return null; const hilang = kode.filter((k) => !deretOk(J.d[k], J.e) || J.d[k][1].slice(-6).every((r) => r == null)), l = kode.filter((k) => !hilang.includes(k)); if (!l.length) return { R: [], kode: [], hilang };
