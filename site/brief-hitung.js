@@ -8,8 +8,8 @@ const BRIEFH = (() => {
   /* Apa yang berubah dari potret lalu. nama: nama 30 kriteria menurut urutannya. Hanya lulus <-> gagal; dari atau ke "tanpa data" bukan perubahan.
      Hasil: [{ s, dari, ke, naik: [nama], turun: [nama] }], perubahan putusan lebih dulu, lalu yang paling banyak kriterianya */
   function berubah(P, nama) {
-    if (!P || !P.lalu) return []; const o = [];
-    for (const [s, [v, k]] of Object.entries(P.kini.s)) { const l = P.lalu.s[s]; if (!l) continue; const naik = [], turun = []; if (typeof k === 'string' && typeof l[1] === 'string' && k.length === l[1].length) for (let i = 0; i < k.length; i++) if (k[i] !== l[1][i]) { if (k[i] === '1' && l[1][i] === '0') naik.push(nama[i]); else if (k[i] === '0' && l[1][i] === '1') turun.push(nama[i]); } if (v !== l[0] || naik.length || turun.length) o.push({ s, dari: l[0], ke: v, ubah: v !== l[0], naik, turun }); }
+    const utuh = (x) => !!x && !!x.s && typeof x.s === 'object'; if (!P || !utuh(P.kini) || !utuh(P.lalu)) return []; const o = [];
+    for (const [s, q] of Object.entries(P.kini.s)) { const l = P.lalu.s[s]; if (!Array.isArray(l) || !Array.isArray(q)) continue; const [v, k] = q; const naik = [], turun = []; if (typeof k === 'string' && typeof l[1] === 'string' && k.length === l[1].length) for (let i = 0; i < k.length; i++) if (k[i] !== l[1][i]) { if (k[i] === '1' && l[1][i] === '0') naik.push(nama[i]); else if (k[i] === '0' && l[1][i] === '1') turun.push(nama[i]); } if (v !== l[0] || naik.length || turun.length) o.push({ s, dari: l[0], ke: v, ubah: v !== l[0], naik, turun }); }
     return o.sort((a, b) => b.ubah - a.ubah || b.naik.length + b.turun.length - a.naik.length - a.turun.length || (a.s < b.s ? -1 : 1));
   }
   /* Saham yang paling pantas dijelaskan: bergerak minimal 2% dan minimal separuh ATR-nya, lebih dari satu fraksi harga (tik), penyumbang rupiah terbesar lebih dulu. L: [{s, d: persen hari ini, at: ATR persen, u: rupiah}] */

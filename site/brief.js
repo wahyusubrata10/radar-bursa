@@ -4,11 +4,13 @@
 const BRIEF = (() => {
   const H = BRIEFH, NAMA = RAPORH.URUT.map((u) => u[2]); let i = 0, n = 0;
   // Hanya setelah harga closing final. Selama sesi angkanya masih bergerak
-  const boleh = () => !!DATA && !DATA.demo && !DATA.jalan && DATA.at >= Date.parse(hariData() + 'T09:20:00Z') && missed(hariData()) === 0 && !(asliAda() && kurangRiwayat());
+  // Hari bursa yang sudah buka tetapi datanya masih kemarin: isinya sudah lewat
+  const lewat = () => { const w = new Date(Date.now() + 7 * 36e5), h = w.toISOString().slice(0, 10); return hariBursa(Date.parse(h)) && w.getUTCHours() >= 9 && hariData() < h; };
+  const boleh = () => !!DATA && !DATA.demo && !DATA.jalan && DATA.at >= Date.parse(hariData() + 'T09:20:00Z') && missed(hariData()) === 0 && !lewat() && !(asliAda() && kurangRiwayat());
   // Riil didahulukan; simulasi hanya bila tidak ada posisi riil
   const milik = () => { const r = pegangRiil(); return r.length ? { riil: true, l: r.map((x) => ({ s: x.s, cut: x.sl ? x.sl.h / 100 : 0, ubah: x.sl && x.sl.ubah })) } : { riil: false, l: W.pos.filter((x) => BY[x.s]).map((x) => ({ s: x.s, cut: x.plan ? x.plan.cut : 0, t1: x.plan ? x.plan.t1 : 0 })) }; };
   const semua = () => [...new Set([...pegangRiil().map((x) => x.s), ...W.pos.map((x) => x.s), ...watch])].filter((s) => BY[s]);
-  function potret() { if (!boleh() || !RAPOR.siap()) return; const l = store.get('brief', {}) || {}, s = Object.fromEntries(semua().map((c) => [c, [BY[c].v, RAPOR.kode(BY[c])]])); const p = H.potret(l.p, hariData(), s); if (JSON.stringify(p) !== JSON.stringify(l.p)) store.set('brief', { ...l, p }); }
+  function potret() { if (!boleh() || !RAPOR.siap()) return; const l = store.get('brief', {}) || {}, s = Object.fromEntries(semua().map((c) => [c, [BY[c].v, RAPOR.kode(BY[c])]])); const p = H.potret(l.p, hariData(), s); if (JSON.stringify(p) === JSON.stringify(l.p)) return false; store.set('brief', { ...l, p }); return berarti().length > 0; }
   const dibaca = () => (store.get('brief', {}) || {}).b === hariData();
 
   // Perubahan 1 hari dari dua closing terakhir, bukan dari persen yang sudah dibulatkan, supaya rupiahnya sama dengan beranda
@@ -16,10 +18,10 @@ const BRIEF = (() => {
   const hitung = (M) => { const X = kontribusi((s) => sebelum(BY[s]), sehari); return M.riil ? X.R : X.M; };
 
   /* ---------- isi kartu: [judul, isi] atau null ---------- */
-  const sebelum = (s) => { if (s.mk === 'id') return bursaSebelum(s.day); let t = Date.parse(s.day) - 864e5; while ([0, 6].includes(new Date(t).getUTCDay())) t -= 864e5; return new Date(t).toISOString().slice(0, 10); };
+  const sebelum = (s) => { if (s.mk === 'id') return bursaSebelum(hariData()); /* bukan hari terakhir saham itu bertransaksi */ let t = Date.parse(s.day) - 864e5; while ([0, 6].includes(new Date(t).getUTCDay())) t -= 864e5; return new Date(t).toISOString().slice(0, 10); };
   const batang = (l, f) => { const m = Math.max(...l.map((x) => Math.abs(x.u)), 1e-9); return l.map((x) => `<button class="xr-b" data-open="${x.s}"><b>${x.s}</b><i aria-hidden="true"><u class="${x.u < 0 ? 'min' : ''}" style="width:${((Math.abs(x.u) / m) * 50).toFixed(1)}%"></u></i>${f(x)}</button>`).join(''); };
   function porto(K, M) {
-    if (M.l.length && K.baris.length) { const b = K.baris.slice().sort((x, y) => Math.abs(y.u) - Math.abs(x.u)), l = b.slice(0, 6), beda = K.pct - DATA.id.ix.d; return [M.riil ? 'Portofolio riil' : 'Portofolio simulasi', `<p class="br-ang"><b class="${warnaUang(Math.round(K.u))}">${plus(K.u)}</b><span class="${kls(K.pct)}">${pct(K.pct)}</span></p><p class="keterangan">${Math.abs(beda) < .05 ? 'Setara IHSG' : `${beda > 0 ? 'Outperform' : 'Underperform'} IHSG ${F1.format(Math.abs(beda))} poin`} (${pct(DATA.id.ix.d)}).</p><h3>Kontribusi per saham</h3><div class="xr-s">${batang(l, (x) => `<span class="${warnaUang(x.u)}">${plus(x.u)}<small>${pct(x.p)}${x.habis ? ', dijual' : x.baru ? ' dari harga beli' : ''}</small></span>`)}</div>${b.length > l.length ? `<p class="keterangan kecil">${b.length - l.length} saham lain ${plus(b.slice(6).reduce((a, x) => a + x.u, 0))}.</p>` : ''}${l.some((x) => BY[x.s].mk === 'us') ? '<p class="halus">Saham AS: sesi terakhir, tanpa efek kurs.</p>' : ''}`]; }
+    if (K.baris.length) { const b = K.baris.slice().sort((x, y) => Math.abs(y.u) - Math.abs(x.u)), l = b.slice(0, 6), beda = K.pct - DATA.id.ix.d; return [M.riil ? 'Portofolio riil' : 'Portofolio simulasi', `<p class="br-ang"><b class="${warnaUang(Math.round(K.u))}">${plus(K.u)}</b><span class="${kls(K.pct)}">${pct(K.pct)}</span></p><p class="keterangan">${Math.abs(beda) < .05 ? 'Setara IHSG' : `${beda > 0 ? 'Outperform' : 'Underperform'} IHSG ${F1.format(Math.abs(beda))} poin`} (${pct(DATA.id.ix.d)}).</p><h3>Kontribusi per saham</h3><div class="xr-s">${batang(l, (x) => `<span class="${warnaUang(x.u)}">${plus(x.u)}<small>${pct(x.p)}${x.habis ? ', dijual' : x.baru ? ' dari harga beli' : ''}</small></span>`)}</div>${b.length > l.length ? `<p class="keterangan kecil">${b.length - l.length} saham lain ${plus(b.slice(6).reduce((a, x) => a + x.u, 0))}.</p>` : ''}${l.some((x) => BY[x.s].mk === 'us') ? '<p class="halus">Saham AS: sesi terakhir, tanpa efek kurs.</p>' : ''}`]; }
     const w = watch.map((c) => BY[c]).filter((s) => s && !s.old && s.d != null).sort((a, b) => b.d - a.d); if (!w.length) return null; const l = w.length > 6 ? [...w.slice(0, 3), ...w.slice(-3)] : w;
     return ['Watchlist', `<p class="keterangan">${w.filter((s) => s.d > 0).length} dari ${w.length} saham naik. IHSG ${pct(DATA.id.ix.d)}.</p><div class="xr-s">${batang(l.map((s) => ({ s: s.s, u: s.d })), (x) => `<span class="${kls(x.u)}">${pct(x.u)}<small>${money(BY[x.s].p, BY[x.s].mk)}</small></span>`)}</div>`];
   }
@@ -36,9 +38,9 @@ const BRIEF = (() => {
   }
   // Putusan yang disebut hanya yang punya arti sama di halaman saham: lolos kriteria dan Hindari
   const putus = (x) => (!x.ubah ? '' : x.ke === 'menarik' ? 'Lolos kriteria entry' : x.ke === 'hindari' ? 'Masuk status Hindari' : x.dari === 'menarik' ? 'Tidak lagi lolos kriteria entry' : x.dari === 'hindari' ? 'Keluar dari status Hindari' : '');
-  const berubah = () => H.berubah((store.get('brief', {}) || {}).p, NAMA).filter((x) => BY[x.s] && (putus(x) || x.naik.length || x.turun.length));
+  const berubah = () => { const p = (store.get('brief', {}) || {}).p; return p && p.kini && p.kini.h === hariData() ? H.berubah(p, NAMA) : []; }, berarti = () => berubah().filter((x) => BY[x.s] && (putus(x) || x.naik.length || x.turun.length));
   function status() {
-    const P = (store.get('brief', {}) || {}).p, l = berubah(); if (!l.length) return null; const kr = (a, k) => (a.length ? `<small>${k}: ${a.slice(0, 3).join(', ')}${a.length > 3 ? `, +${a.length - 3}` : ''}</small>` : '');
+    const P = (store.get('brief', {}) || {}).p, l = berarti(); if (!l.length) return null; const kr = (a, k) => (a.length ? `<small>${k}: ${a.slice(0, 3).join(', ')}${a.length > 3 ? `, +${a.length - 3}` : ''}</small>` : '');
     return ['Perubahan status', `<p class="keterangan">Dibanding closing ${day(P.lalu.h)}, saham di portofolio dan watchlist.</p><div class="br-l">${l.slice(0, 5).map((x) => `<button data-open="${x.s}"><b>${x.s}</b><span>${putus(x) ? `<strong>${putus(x)}</strong>` : ''}${kr(x.naik, 'Lulus')}${kr(x.turun, 'Tidak lulus')}</span></button>`).join('')}</div>${lain(l, 5)}`];
   }
   function pasar() {
@@ -64,8 +66,8 @@ const BRIEF = (() => {
   document.addEventListener('click', (e) => { const b = e.target.closest?.('[data-br]'); if (!b) return; const k = i + +b.dataset.br, g = $('.br-g', SB); if (k >= n) { closeSheet(); home(); return; } g.scrollTo({ left: k * g.clientWidth, behavior: hemat.matches ? 'auto' : 'smooth' }); });
   // Di beranda: menonjol sampai dibaca, sesudah itu menjadi satu baris di bawah
   const ringkas = () => {
-    const M = milik(), n = berubah().length, K = M.l.length ? hitung(M) : null, kena = M.l.filter((x) => x.cut > 0 && !BY[x.s].old && BY[x.s].p < x.cut).length;
-    return [K && K.pct != null ? `${M.riil ? 'Portofolio' : 'Simulasi'} ${pct(K.pct)}, IHSG ${pct(DATA.id.ix.d)}.` : `IHSG ${pct(DATA.id.ix.d)}.`, kena ? `${kena} posisi di bawah stop loss.` : '', n ? `${n} saham berubah status.` : ''].filter(Boolean).join(' ');
+    const M = milik(), n = berarti().length, K = hitung(M), kena = M.l.filter((x) => x.cut > 0 && !BY[x.s].old && BY[x.s].p < x.cut).length;
+    return [K.baris.length && K.pct != null ? `${M.riil ? 'Portofolio' : 'Simulasi'} ${pct(K.pct)}, IHSG ${pct(DATA.id.ix.d)}.` : `IHSG ${pct(DATA.id.ix.d)}.`, kena ? `${kena} posisi di bawah stop loss.` : '', n ? `${n} saham berubah status.` : ''].filter(Boolean).join(' ');
   };
   const kosong = () => !W.pos.length && !watch.length && !pegangRiil().length, menonjol = () => boleh() && !dibaca() && !kosong();
   const pintu = () => (menonjol() ? `<section class="bagian"><button class="baru" data-act="brief"><span><b>Daily Brief, ${day(hariData())}</b>${ringkas()}</span><i>Buka</i></button></section>` : ''), baris = () => (boleh() && !menonjol() ? lanjut('Daily Brief', `Closing ${day(hariData())}`, 'brief') : '');

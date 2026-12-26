@@ -65,5 +65,7 @@ const STUDIO = (() => {
   document.addEventListener('click', (e) => { const b = e.target.closest?.('button'); if (!b || !cur) return; const d = b.dataset, sg = b.parentNode?.dataset?.seg; if (d.studio) pakai(d.studio); else if (d.sttambah) tambah(d.sttambah); else if (d.stbuang) { B = B.filter((x) => x.s !== d.stbuang); buzz(4); pasangB(); } else if (R && sg === 'stlaju') { R.laju = +d.v; if (R.jam) putar(); } else if (R && sg === 'stmulai') mulaiR(+d.v); });
   document.addEventListener('input', (e) => { if (e.target.id !== 'st-q') return; cariB = e.target.value; const k = $('#st-k', SB); if (k) k.innerHTML = kepingB(); });
   document.addEventListener('keydown', (e) => { if (e.target.id !== 'st-q' || e.key !== 'Enter') return; const c = saran()[0]; if (cariB.trim() && c) tambah(c); e.target.blur(); });
-  return { saat, baca, aktif: () => mode };
+  // Lembar ditutup dengan usapan atau diganti isinya: grafiknya sudah dibuang, jadi cukup keadaannya yang dikembalikan
+  function lepas() { jeda(); R = null; mode = null; B = []; cariB = ''; tombol(); }
+  return { saat, lepas, baca, aktif: () => mode };
 })();

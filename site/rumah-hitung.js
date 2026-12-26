@@ -20,10 +20,11 @@ const RUMAH = (() => {
     for (const s of kode) { const x = B.saham[s]; if (x) P[s] = riwayat(x, T, A.faktaDari(B, s), B.riwayat && B.riwayat.d[s]); }
     return jalur(j, B, T, P, n);
   }
-  /* Garis yang sama per minggu, dari data/minggu.json: M: { t: [nomor hari], d: { KODE: [minggu pertama, harga, selisih, ...] } }. Titik terakhir tetap hari data */
+  /* Garis yang sama per minggu, dari data/minggu.json: M: { t: [nomor hari], d: { KODE: [minggu pertama, harga, selisih, ...] } }. Titik terakhir tetap hari data.
+     Harganya dibagi menurut pemecahan sampai M.h; pemecahan sesudah berkas itu dibuat belum terhitung di dalamnya */
   function mingguan(j, B, M, n) {
     if (!j.tx.length || !M) return []; const P = {}, T = M.t.map((d) => new Date(d * HARI).toISOString().slice(0, 10)).filter((t) => t < B.hari); T.push(B.hari);
-    for (const s of new Set(j.tx.map((x) => x.s))) { const x = B.saham[s], k = M.d[s]; if (!x) continue; if (!k) { P[s] = () => null; continue; } let p = 0; const c = k.slice(1).map((v) => (p = Math.round((p + v) * 100) / 100)), h = { t0: M.t[k[0]], dt: c.slice(1).map((_, i) => M.t[k[0] + i + 1] - M.t[k[0] + i]), c, q: 1 }, F = { p: A.faktaDari(B, s).pecah, r: (B.riwayat && B.riwayat.d[s] && B.riwayat.d[s].r) || [] }; P[s] = (t) => { const z = A.hargaHari(h, t, F); return z ? z.p : null; }; }
+    for (const s of new Set(j.tx.map((x) => x.s))) { const x = B.saham[s], k = M.d[s]; if (!x) continue; if (!k) { P[s] = () => null; continue; } let p = 0; const c = k.slice(1).map((v) => (p = Math.round((p + v) * 100) / 100)), h = { t0: M.t[k[0]], dt: c.slice(1).map((_, i) => M.t[k[0] + i + 1] - M.t[k[0] + i]), c, q: 1 }, F = { p: A.faktaDari(B, s).pecah.filter(([w]) => !(w > (M.h || B.hari))), r: (B.riwayat && B.riwayat.d[s] && B.riwayat.d[s].r) || [] }; P[s] = (t) => { const z = A.hargaHari(h, t, F); return z ? z.p : null; }; }
     return jalur(j, B, T, P, n);
   }
   // T: tanggal naik, P: { KODE: (tanggal) -> harga rupiah hari itu atau null }, n: titik paling banyak

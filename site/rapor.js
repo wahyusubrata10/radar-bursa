@@ -37,7 +37,7 @@ const RAPOR = (() => {
     catch (z) { const t = $('.rc-t', SB); if (no === ke && t) t.textContent = 'Angka belum bisa dimuat. Periksa koneksi.'; } finally { if (no === ke && w) w.style.minHeight = ''; }
   }
   document.addEventListener('click', (e) => { const b = e.target.closest?.('[data-aspek]'); if (!b || !cur) return; const a = b.dataset.aspek, y = b.getBoundingClientRect().top; buka1 = buka1 === a ? null : a; buzz(4); gambar(cur); const n = $(`[data-aspek="${a}"]`, SB); if (n) { SB.scrollTop += n.getBoundingClientRect().top - y; n.focus({ preventScroll: true }); } if (buka1) buka(); });
-  async function muat() { const j = await kecil('rapor', 1, (x) => x.d && typeof x.d === 'object' && Object.values(x.d).every(H.utuh)); if (!j || j.at === at) return; const awal = !at, e = $('#rapor-s', SB); at = j.at; K = j.d; simpan.clear(); try { BRIEF.potret(); } catch (z) { console.error(z); }
+  async function muat() { const j = await kecil('rapor', 1, (x) => x.d && typeof x.d === 'object' && Object.values(x.d).every(H.utuh)); if (!j || j.at === at) return; const awal = !at, e = $('#rapor-s', SB); at = j.at; K = j.d; simpan.clear(); try { if (BRIEF.potret() && !isOpen && tab === 'home') home(); } catch (z) { console.error(z); }
     // Halaman yang dibuka sebelum berkas ini tiba (tautan langsung, notifikasi) disusun ulang; selain itu cukup isinya
     if (awal && isOpen && cur && kode(cur) && !LB.classList.contains('besar') && !/^(mod|srt)$/.test(document.activeElement?.id)) return openStock(cur.s);
     if (cur && kode(cur) && e && (e.innerHTML || SB.dataset.bag === 'usaha')) { e.style.minHeight = e.offsetHeight + 'px'; buka(); } const b = cur && $('#rc-baris', SB); if (b) b.innerHTML = isiPintu(cur); }
