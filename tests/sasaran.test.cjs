@@ -16,7 +16,14 @@ test('inflasi 3% per tahun', () => { dekat(H.nominal(1e9, 10, true), 1e9 * 1.03 
 const K = Date.UTC(2026, 11, 26), R0 = { n: 'Rumah', target: 3e8, awal: 0, setor: 3e6, th: 10, inflasi: true, at: K };
 test('rencana tersimpan yang rusak dibuang, bukan diganti rencana bawaan', () => { for (const x of [1, null, 'a', { n: 'X' }, { ...R0, target: null }, { ...R0, target: -5 }, { ...R0, target: 0 }, { ...R0, setor: 'x' }, { ...R0, awal: 1e20 }, { ...R0, th: 2.5 }, { ...R0, th: 99 }, { ...R0, n: ' ' }]) eq.equal(H.sah(x, K), null, JSON.stringify(x)); eq.deepEqual(H.sah(R0, K), { at: K, sd: Date.UTC(2036, 11, 26) }); eq.equal(H.sah({ ...R0, at: 9e15 }, K).at, K); eq.equal(H.sah({ ...R0, sd: 9e15 }, K).sd, Date.UTC(2036, 11, 26)); });
 test('tenggat rencana tidak mundur saat dibuka tahun berikutnya', () => {
-  const s = (t) => H.lanjut({ ...R0, ...H.sah(R0, K) }, t); eq.deepEqual(s(Date.UTC(2027, 0, 2)), { th: 10, lama: false, habis: false, target: 3e8 });
+  const s = (t) => H.lanjut({ ...R0, ...H.sah(R0, K) }, t); eq.deepEqual(s(Date.UTC(2027, 0, 2)), { th: 10, lama: false, habis: false, dekat: false, bulan: 120, target: 3e8 });
   const b = s(Date.UTC(2029, 11, 26)); eq.equal(b.th, 7); eq.equal(b.lama, true); dekat(H.nominal(b.target, 7, true), H.nominal(3e8, 10, true), 1e-3); eq.equal(s(Date.UTC(2037, 0, 1)).habis, true); eq.equal(H.lanjut({ ...R0, inflasi: false, ...H.sah(R0, K) }, Date.UTC(2029, 11, 26)).target, 3e8);
 });
 test('persen dibulatkan ke bawah', () => { eq.equal(H.persen(.799), 79); eq.equal(H.persen(.8), 80); eq.equal(H.persen(.29), 29); eq.equal(H.persen(.57), 57); });
+test('isian uang: hapus di samping titik ribuan menghapus angkanya, kursor tetap', () => {
+  const T = (n) => new Intl.NumberFormat('id-ID').format(n), k = (v, jenis, lalu) => { const i = v.indexOf('|'), r = H.ketik({ v: v.replace('|', ''), i, jenis, lalu }, T); return r.v.slice(0, r.i) + '|' + r.v.slice(r.i); };
+  eq.equal(k('12.345|678', 'deleteContentBackward', 12345678), '1.234|.678'); eq.equal(k('1.234|678', 'deleteContentBackward', 1234678), '123|.678'); eq.equal(k('3|000.000', 'deleteContentBackward', 3e6), '|'); eq.equal(k('12.345|678', 'deleteContentForward', 12345678), '1.234.5|78');
+  eq.equal(k('5000000|', 'insertText', 500000), '5.000.000|'); eq.equal(k('15|.000.000', 'insertText', 1e6), '15|.000.000'); eq.equal(k('|', 'deleteContentBackward', 5), '|'); eq.equal(H.ketik({ v: '99999999999999999999', i: 20 }, T).n, 9999999999999);
+});
+test('tempelan: desimal dan satuan', () => { const n = (v) => H.ketik({ v, i: v.length, jenis: 'insertFromPaste' }, String).n; for (const [v, x] of [['300.000.000,00', 3e8], ['300,000,000.00', 3e8], ['Rp300.000.000', 3e8], ['300 juta', 3e8], ['1,5 miliar', 1.5e9], ['2.500 jt', 2.5e9], ['3000000', 3e6], ['abc', 0]]) eq.equal(n(v), x, v); });
+test('mendekati tenggat bukan jatuh tempo', () => { const x = { ...R0, ...H.sah(R0, K) }, a = H.lanjut(x, Date.UTC(2036, 7, 1)); eq.equal(a.habis, false); eq.equal(a.dekat, true); eq.equal(a.bulan, 5); eq.equal(H.lanjut(x, x.sd + 1).habis, true); });

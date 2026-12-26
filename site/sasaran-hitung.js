@@ -41,9 +41,21 @@
     const at = ada(x.at) && x.at > 1.7e12 && x.at < kini + 2 * 864e5 ? x.at : kini, habis = tambah(at, x.th); return { at, sd: ada(x.sd) && Math.abs(x.sd - habis) < TAHUN ? x.sd : habis };
   }
   /* Keadaan rencana hari ini: tenggatnya tetap, jadi sisa waktunya berkurang dan target dalam uang hari ini ikut naik. lama: sudah berjalan setengah tahun, dana awalnya perlu diperbarui */
-  function lanjut(x, kini) { const th = Math.round((x.sd - kini) / TAHUN), lama = th < x.th; return { th, lama, habis: th < 1, target: lama && x.inflasi ? Math.round(nominal(x.target, x.th - th, true) / 1e5) * 1e5 : x.target }; }
+  function lanjut(x, kini) { const th = Math.round((x.sd - kini) / TAHUN), lama = th < x.th; return { th, lama, habis: kini >= x.sd, dekat: kini < x.sd && th < 1, bulan: Math.max(1, Math.round((x.sd - kini) / TAHUN * 12)), target: lama && x.inflasi ? Math.round(nominal(x.target, x.th - th, true) / 1e5) * 1e5 : x.target }; }
+  /* Isian uang selagi diketik: titik ribuan dipasang, kursor tetap di angka yang sama. w: { v: isi kolom sekarang, i: kursor, jenis: inputType, lalu: angka sebelumnya }.
+     Hapus di samping titik ribuan menghapus angkanya, bukan titiknya. Tempelan boleh memuat desimal atau satuan */
+  const KALI = { ribu: 1e3, rb: 1e3, juta: 1e6, jt: 1e6, miliar: 1e9, milyar: 1e9, m: 1e9, triliun: 1e12, t: 1e12 };
+  function tempel(t) {
+    const m = /([\d.,]+)\s*(ribu|rb|juta|jt|miliar|milyar|m|triliun|t)\b/i.exec(t); if (m) { const a = m[1].replace(/\.(?=\d{3}(\D|$))/g, '').replace(',', '.'); return ada(+a) ? String(Math.round(+a * KALI[m[2].toLowerCase()])) : ''; }
+    return t.trim().replace(/[.,]\d{1,2}$/, '').replace(/\D/g, '');
+  }
+  function ketik({ v, i, jenis = '', lalu = 0 }, tulis) {
+    const kiri = v.slice(0, i).replace(/\D/g, '').length; let d = v.replace(/\D/g, ''), kanan = d.length - kiri;
+    if (jenis === 'insertFromPaste') { d = tempel(v); kanan = Math.min(kanan, d.length); } else if (d && +d === lalu && jenis === 'deleteContentBackward' && kiri) d = d.slice(0, kiri - 1) + d.slice(kiri); else if (d && +d === lalu && jenis === 'deleteContentForward' && kanan) { d = d.slice(0, kiri) + d.slice(kiri + 1); kanan--; }
+    d = d.slice(0, 13); const n = +d || 0, o = n ? tulis(n) : ''; let p = o.length, c = 0; while (p > 0 && c < kanan) if (/\d/.test(o[--p])) c++; if (o[p - 1] === '.') p--; return { n, v: o, i: p };
+  }
   // Persen dibulatkan ke bawah: 79,9% belum 80%
   const persen = (p) => Math.floor(p * 100 + 1e-9);
   const status = (p) => (p >= YAKIN ? 'cukup' : p >= .5 ? 'tipis' : 'kurang');
-  return { JALUR, MAKS, MIN, YAKIN, ASUMSI, PASAR, bahan, jalur, kipas, nominal, peluang, perluSetor, perluWaktu, cukupTarget, bulat, sah, lanjut, tambah, persen, BATAS, status, kuantil, nilai };
+  return { JALUR, MAKS, MIN, YAKIN, ASUMSI, PASAR, bahan, jalur, kipas, nominal, peluang, perluSetor, perluWaktu, cukupTarget, bulat, sah, lanjut, ketik, tambah, persen, BATAS, status, kuantil, nilai };
 });
