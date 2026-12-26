@@ -30,7 +30,7 @@ const RAPOR = (() => {
     <p class="halus rc-kaki">${t ? `${t.t ? `Laporan sampai ${bulanT(t.t)}. ` : ''}Pembanding: ${t.luas ? 'seluruh saham acuan' : `${t.n} saham acuan ${esc(s.sec)}`}. ` : ''}${BUKTI}</p>`;
     if (fk) $(`[data-aspek="${fk}"]`, e)?.focus({ preventScroll: true });
   }
-  const BUKTI = 'Backtest 2023–2026, 147 saham acuan: jumlah kriteria lulus tidak terbukti memprediksi return. Drawdown ≥30% lebih jarang pada kelompok teratas.';
+  const BUKTI = 'Backtest 2023–2026, 147 saham acuan BEI: jumlah kriteria lulus tidak terbukti memprediksi return. Drawdown ≥30% lebih jarang pada kelompok teratas.';
   // Angka satu emiten; dipakai juga oleh tab Analisis dan Keuangan, jadi permintaan yang sama tidak dikirim dua kali
   const jalan = new Map();
   function ambil(s) {
