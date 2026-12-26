@@ -79,6 +79,10 @@ jobs:
       - run: node pipeline/musim.cjs
         continue-on-error: true
         timeout-minutes: 3
+      # Penutupan mingguan semua emiten BEI untuk grafik P/L portofolio, dari simpanan harga di atas. Kalau gagal, hasil sebelumnya dipakai
+      - run: node pipeline/minggu.cjs
+        continue-on-error: true
+        timeout-minutes: 1
       # Bahan Dompet Asli: riwayat IHSG, dividen, dan pemecahan saham lima tahun. Kalau gagal, yang lama tetap dipakai
       - run: node pipeline/asli.cjs
         continue-on-error: true

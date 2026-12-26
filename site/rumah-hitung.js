@@ -16,8 +16,19 @@ const RUMAH = (() => {
   /* P/L total (berjalan, terealisasi, dan dividen, setelah fee) di tiap hari bursa. Garis nol = modal. Setoran dan pembelian baru tidak menaikkan garis;
      split dan dividen ditangani ASLI.hitung. Titik terakhir selalu sama dengan P/L di layar. Hari yang harganya tidak ada memotong garis di sebelah kirinya. */
   function garis(j, B, th, n = 22) {
-    if (!j.tx.length) return []; const T = tanggal(B.riwayat && B.riwayat.ihsg, th, B.hari), kode = [...new Set(j.tx.map((x) => x.s))], awal = j.tx.reduce((a, x) => (x.t < a ? x.t : a), '9'), P = {}, S = { v: 1, banding: null };
+    if (!j.tx.length) return []; const T = tanggal(B.riwayat && B.riwayat.ihsg, th, B.hari), kode = [...new Set(j.tx.map((x) => x.s))], P = {};
     for (const s of kode) { const x = B.saham[s]; if (x) P[s] = riwayat(x, T, A.faktaDari(B, s), B.riwayat && B.riwayat.d[s]); }
+    return jalur(j, B, T, P, n);
+  }
+  /* Garis yang sama per minggu, dari data/minggu.json: M: { t: [nomor hari], d: { KODE: [minggu pertama, harga, selisih, ...] } }. Titik terakhir tetap hari data */
+  function mingguan(j, B, M, n) {
+    if (!j.tx.length || !M) return []; const P = {}, T = M.t.map((d) => new Date(d * HARI).toISOString().slice(0, 10)).filter((t) => t < B.hari); T.push(B.hari);
+    for (const s of new Set(j.tx.map((x) => x.s))) { const x = B.saham[s], k = M.d[s]; if (!x) continue; if (!k) { P[s] = () => null; continue; } let p = 0; const c = k.slice(1).map((v) => (p = Math.round((p + v) * 100) / 100)), h = { t0: M.t[k[0]], dt: c.slice(1).map((_, i) => M.t[k[0] + i + 1] - M.t[k[0] + i]), c, q: 1 }, F = { p: A.faktaDari(B, s).pecah, r: (B.riwayat && B.riwayat.d[s] && B.riwayat.d[s].r) || [] }; P[s] = (t) => { const z = A.hargaHari(h, t, F); return z ? z.p : null; }; }
+    return jalur(j, B, T, P, n);
+  }
+  // T: tanggal naik, P: { KODE: (tanggal) -> harga rupiah hari itu atau null }, n: titik paling banyak
+  function jalur(j, B, T, P, n) {
+    const kode = [...new Set(j.tx.map((x) => x.s))], awal = j.tx.reduce((a, x) => (x.t < a ? x.t : a), '9'), S = { v: 1, banding: null };
     const o = []; let i = T.length - 1; for (; i >= 0 && o.length < n; i--) {
       const t = T[i], akhir = t === B.hari, saham = {}; for (const s of kode) if (P[s]) saham[s] = { ...B.saham[s], p: akhir ? B.saham[s].p : P[s](t) };
       const h = A.hitung({ ...S, tx: akhir ? j.tx : j.tx.filter((x) => x.t <= t) }, { ...B, hari: t, saham }); if (h.l.some((x) => x.q > 0 && !x.adaHarga && P[x.s])) break;
@@ -54,6 +65,6 @@ const RUMAH = (() => {
   }
   // Agenda posisi: ex-date saham yang dipegang (q > 0) dari hari ini sampai n hari lagi. l: keluaran CEK.kalender
   const agenda = (l, hari, n = 7) => l.filter((x) => { const j = ke(x.t) - ke(hari); return x.j === 'dividen' && x.q > 0 && j >= 0 && j <= n; }).sort((a, b) => (a.t < b.t ? -1 : a.t > b.t ? 1 : 0));
-  return { tanggal, riwayat, garis, status, tunda, lama, urut, agenda };
+  return { tanggal, riwayat, garis, mingguan, status, tunda, lama, urut, agenda };
 })();
 if (typeof module === 'object') module.exports = RUMAH;
