@@ -1,0 +1,39 @@
+/* Goal planner: hitungan tanpa layar. Return bulanan 20 tahun IHSG dan S&P 500 (data/m/IHSG.json, data/m/SPX.json) diacak per blok 12 bulan menjadi seribu jalur.
+   Dana di satu jalur = dana awal x G + setoran x F, jadi setoran yang dibutuhkan bisa dihitung langsung untuk tiap jalur tanpa mencoba-coba.
+   Setoran masuk di awal bulan. Porsi saham dan deposito dikembalikan ke porsinya tiap bulan */
+(function (akar, buat) { const m = buat(); if (typeof module === 'object' && module.exports) module.exports = m; else akar.SASARANH = m; })(this, () => {
+  'use strict';
+  const JALUR = 1000, BLOK = 12, MAKS = 40, MIN = 120, YAKIN = .8, ada = Number.isFinite;
+  /* Asumsi per tahun yang tidak ada di data harga, semuanya setelah pajak. Dividen IHSG sama dengan Simulasi DCA */
+  const ASUMSI = { divId: .035 * .9, divUs: .013 * .85, deposito: .03, inflasi: .03 };
+  const PASAR = { id: 'IHSG', us: 'S&P 500', dua: 'Keduanya' }, bulanan = (r) => (1 + r) ** (1 / 12) - 1;
+  const acak = (s) => () => { s = (s + 0x6D2B79F5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  /* Return bulanan sahamnya: dua indeks disejajarkan di bulan yang sama, supaya krisis 2008 terjadi di keduanya. Hasil null bila riwayatnya di bawah 10 tahun */
+  function bahan(id, us, pasar) {
+    const pakai = pasar === 'dua' ? [[id, ASUMSI.divId], [us, ASUMSI.divUs]] : [pasar === 'us' ? [us, ASUMSI.divUs] : [id, ASUMSI.divId]]; if (pakai.some(([j]) => !j)) return null;
+    const a = Math.max(...pakai.map(([j]) => j.b0)), z = Math.min(...pakai.map(([j]) => j.b0 + j.r.length)), r = []; for (let b = a; b < z; b++) { const v = pakai.map(([j, d]) => (ada(j.r[b - j.b0]) ? j.r[b - j.b0] / 1000 + bulanan(d) : null)); r.push(v.some((x) => x == null) ? 0 : v.reduce((p, q) => p + q, 0) / v.length); }
+    return r.length >= MIN ? { r, b0: a, cagr: r.reduce((p, x) => p * (1 + x), 1) ** (12 / r.length) - 1 } : null;
+  }
+  /* Seribu jalur sampai 40 tahun, dicatat tiap akhir tahun. G[t][j]: pertumbuhan dana awal, F[t][j]: nilai dari setoran 1 per bulan. saham: porsi 0 sampai 1 */
+  function jalur(r, saham, { n = JALUR, benih = 11 } = {}) {
+    const u = acak(benih), N = r.length, aman = bulanan(ASUMSI.deposito), G = Array.from({ length: MAKS + 1 }, () => new Float64Array(n)), F = Array.from({ length: MAKS + 1 }, () => new Float64Array(n)); G[0].fill(1);
+    for (let j = 0; j < n; j++) { let g = 1, f = 0; for (let t = 1; t <= MAKS; t++) { const k = Math.floor(u() * N); for (let i = 0; i < BLOK; i++) { const x = 1 + saham * r[(k + i) % N] + (1 - saham) * aman; g *= x; f = (f + 1) * x; } G[t][j] = g; F[t][j] = f; } }
+    return { G, F, n };
+  }
+  const kuantil = (l, p) => { const i = (l.length - 1) * p, a = Math.floor(i); return l[a] + (l[Math.min(l.length - 1, a + 1)] - l[a]) * (i - a); }, urut = (l) => Float64Array.from(l).sort();
+  const nilai = (P, t, awal, setor) => { const o = new Float64Array(P.n); for (let j = 0; j < P.n; j++) o[j] = awal * P.G[t][j] + setor * P.F[t][j]; return o; };
+  const nominal = (target, th, inflasi) => target * (inflasi ? (1 + ASUMSI.inflasi) ** th : 1);
+  const peluang = (P, x) => { const T = nominal(x.target, x.th, x.inflasi), W = nilai(P, x.th, x.awal, x.setor); let n = 0; for (const w of W) if (w >= T * (1 - 1e-9)) n++; return n / P.n; };
+  // Kipas per tahun: 10%, 50%, 90% jalur, bersama total uang yang disetor
+  function kipas(P, x) { const o = []; for (let t = 0; t <= x.th; t++) { const W = urut(nilai(P, t, x.awal, x.setor)); o.push({ t, lo: kuantil(W, .1), md: kuantil(W, .5), hi: kuantil(W, .9), modal: x.awal + x.setor * 12 * t }); } return o; }
+  // Setoran per bulan supaya p dari semua jalur mencapai target. 0 berarti dana awal saja sudah cukup
+  function perluSetor(P, x, p = YAKIN) { const T = nominal(x.target, x.th, x.inflasi), l = new Float64Array(P.n); for (let j = 0; j < P.n; j++) l[j] = Math.max(0, (T - x.awal * P.G[x.th][j]) / P.F[x.th][j]); return kuantil(l.sort(), p); }
+  // Jangka waktu terpendek yang peluangnya p; null bila 40 tahun pun belum cukup
+  function perluWaktu(P, x, p = YAKIN) { for (let t = 1; t <= MAKS; t++) if (peluang(P, { ...x, th: t }) >= p) return t; return null; }
+  // Target tertinggi dengan peluang p, dalam nilai uang yang sama dengan isian target
+  const cukupTarget = (P, x, p = YAKIN) => kuantil(urut(nilai(P, x.th, x.awal, x.setor)), 1 - p) / nominal(1, x.th, x.inflasi);
+  // Pembulatan yang enak dibaca: setoran ke atas, target ke bawah, dua angka penting
+  const bulat = (v, arah = 1) => { if (!(v > 0)) return 0; const s = 10 ** Math.max(3, Math.floor(Math.log10(v)) - 1); return (arah > 0 ? Math.ceil(v / s - 1e-9) : Math.floor(v / s + 1e-9)) * s; };
+  const status = (p) => (p >= YAKIN ? 'cukup' : p >= .5 ? 'tipis' : 'kurang');
+  return { JALUR, MAKS, MIN, YAKIN, ASUMSI, PASAR, bahan, jalur, kipas, nominal, peluang, perluSetor, perluWaktu, cukupTarget, bulat, status, kuantil, nilai };
+});
