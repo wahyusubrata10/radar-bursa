@@ -67,5 +67,5 @@ const STUDIO = (() => {
   document.addEventListener('keydown', (e) => { if (e.target.id !== 'st-q' || e.key !== 'Enter') return; const c = saran()[0]; if (cariB.trim() && c) tambah(c); e.target.blur(); });
   // Lembar ditutup dengan usapan atau diganti isinya: grafiknya sudah dibuang, jadi cukup keadaannya yang dikembalikan
   function lepas() { jeda(); R = null; mode = null; B = []; cariB = ''; tombol(); }
-  return { saat, lepas, baca, aktif: () => mode };
+  return { saat, lepas, garis: () => (R && G === R.g ? R.garis : null), /* daftar asli selama Replay */ baca, aktif: () => mode };
 })();
