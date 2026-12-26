@@ -2,7 +2,7 @@
 'use strict';
 const COMPARE = (() => {
   const H = COMPAREH, WARNA = ['ink', 'air', 'matahari', 'ungu'], RG = [[31, '1 bln'], [92, '3 bln'], [183, '6 bln'], [366, '1 thn']], simpan = new Map(); let L = [], rg = 366, D = null, no = 0, noW = 0, tambahan = false;
-  const TULIS = { pct: (v) => pct(v, Math.abs(v) >= 100 ? 0 : 1), x: (v) => `${(v >= 100 ? F0 : F1).format(v)}x`, p: (v) => `${v < 0 ? '−' : ''}${(Math.abs(v) >= 100 ? F0 : F1).format(Math.abs(v))}%`, n: (v) => F0.format(v), uang: (v) => { const [b, u] = v >= 1e12 ? [1e12, ' T'] : v >= 1e9 ? [1e9, ' M'] : [1e6, ' jt'], x = v / b; return (x >= 100 ? F0 : F1).format(x) + u; } };
+  const TULIS = { pct: (v) => pct(v, Math.abs(v) >= 100 ? 0 : 1), x: (v) => `${(v >= 100 ? F0 : F1).format(v)}x`, p: (v) => `${v < 0 ? '−' : ''}${(Math.abs(v) >= 100 ? F0 : F1).format(Math.abs(v))}%`, n: (v) => F0.format(v), d: (v) => (v < 0 ? '−' : '') + F1.format(Math.abs(v)), uang: (v) => { const [b, u] = v >= 1e12 ? [1e12, ' T'] : v >= 1e9 ? [1e9, ' M'] : [1e6, ' jt'], x = v / b; return (x >= 100 ? F0 : F1).format(x) + u; } };
   const saham = () => L.map((c) => BY[c]).filter(Boolean), kotak = (i) => `<i class="kotakwarna" style="--w:var(--${WARNA[i]})"></i>`;
 
   /* ---------- memilih saham ---------- */

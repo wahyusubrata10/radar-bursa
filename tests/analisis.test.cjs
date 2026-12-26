@@ -28,3 +28,7 @@ test('pertanyaan bebas dibaca ke topik yang tepat', () => {
   for (const [t, k] of [['apakah dividennya aman', 'dividen'], ['Dividen aman gak?', 'dividen'], ['utangnya besar?', 'utang'], ['hutang', 'utang'], ['mahal atau murah', 'valuasi'], ['harga wajar berapa', 'valuasi'], ['kenapa turun hari ini?', 'gerak'], ['laba tumbuh?', 'tumbuh'], ['labanya naik?', 'tumbuh'], ['kapan entry', 'tren'], ['apa risikonya', 'risiko'], ['valuasinya gimana', 'valuasi'], ['arus kas', 'kas'], ['cuaca besok', null]]) eq.equal(H.topik(t), k, t);
 });
 test('topik dengan ejaan sehari-hari', () => { for (const [t, k] of [['resikonya apa', 'risiko'], ['stoploss di mana', 'tren'], ['turunnya karena apa', 'gerak'], ['cum date kapan', 'dividen']]) eq.equal(H.topik(t), k, t); });
+test('skor fundamental menjadi alasan hanya di ujungnya', () => {
+  const u = (f, s = {}) => { const { bull, bear } = H.kasus(X({ s, k: { f } })); return [kk(bull).includes('fscore'), kk(bear).includes('fscore'), kk(bear).includes('zscore')]; };
+  eq.deepEqual(u({ F: 8, n: 9, z: 3 }), [true, false, false]); eq.deepEqual(u({ F: 8, n: 9, z: 3, rugi: 1 }), [false, false, false], 'membaik tetapi masih rugi'); eq.deepEqual(u({ F: 5, n: 9, z: 1.1 }), [false, false, false]); eq.deepEqual(u({ F: 3, n: 9, z: -1 }), [false, true, true]); eq.deepEqual(u({ F: 3, n: 9, z: -1 }, { mk: 'us' }), [false, true, false]); eq.deepEqual(u(undefined), [false, false, false]);
+});

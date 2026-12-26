@@ -7,6 +7,7 @@
     ['Momentum', [['Dari 52W high', (s) => (s.hi > 0 ? (s.p / s.hi - 1) * 100 : null), 'pct', 1], ['Relative strength', (s) => s.x.rs, 'n', 1]]],
     ['Valuasi', [['PER', (s) => s.f.pe, 'x', -1, plus], ['PBV', (s) => s.f.pb, 'x', -1, plus], ['Dividend yield', (s) => s.f.div, 'p', 1]]],
     ['Kinerja', [['ROE', (s) => s.f.roe, 'p', 1], ['Net margin', (s) => s.f.nm, 'p', 1], ['Growth EPS', (s) => s.f.eps, 'pct', 1], ['Growth revenue', (s) => s.f.rev, 'pct', 1], ['DER', (s) => (keu(s) ? null : s.f.der), 'p', -1, (v) => v >= 0]]],
+    ['Skor fundamental', [['F-Score', (s) => s.sk && s.sk[0], 'n', 1], ['Z-Score', (s) => s.sk && s.sk[2], 'd', 1], ['EV/EBIT', (s) => s.sk && s.sk[3], 'x', -1, plus], ['ROIC', (s) => s.sk && s.sk[4], 'p', 1]]],
     ['Risiko dan likuiditas', [['ATR harian', (s) => s.x.at, 'p', -1], ['Transaksi per hari', (s) => s.val, 'uang', 1], ['Market cap', (s) => s.f.mc, 'uang', 0]]]];
   // Return dari data saham, angka yang sama dengan halaman saham dan watchlist. Tidak dihitung ke jumlah unggul
   const RETURN = ['Return', [['1 hari', (s) => s.d, 'pct', 1], ['1 mgg', (s) => s.w, 'pct', 1], ['1 bln', (s) => s.m, 'pct', 1], ['3 bln', (s) => s.x && s.x.m3, 'pct', 1], ['1 thn', (s) => s.y, 'pct', 1]]];
