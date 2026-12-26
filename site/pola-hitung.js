@@ -87,7 +87,7 @@
     let rv = null; if (r.x != null && r.x >= 20) { let s = 0; for (let i = r.x - 20; i < r.x; i++) s += d.vol[i] || 0; rv = s > 0 ? +((d.vol[r.x] * 20) / s).toFixed(1) : null; }
     return [r.j, r.s, r.x == null ? 0 : t(r.x), R3(r.batas / q), R3(r.target / q), r.inv == null ? null : R3(r.inv / q), rv, r.titik.map(T), G];
   }
-  const utuh = (x) => Array.isArray(x) && x.length === 9 && !!JENIS[x[0]] && [-1, 0, 1].includes(x[1]) && x[3] > 0 && x[4] > 0 && ada(x[2]) && Array.isArray(x[7]) && x[7].every((p) => Array.isArray(p) && p.every(ada)) && Array.isArray(x[8]) && x[8].every((g) => Array.isArray(g) && g.length === 2 && g.every((p) => Array.isArray(p) && p.every(ada)));
+  const titik = (p) => Array.isArray(p) && p.length === 2 && p.every(ada), utuh = (x) => Array.isArray(x) && x.length === 9 && !!JENIS[x[0]] && [-1, 0, 1].includes(x[1]) && x[3] > 0 && x[4] > 0 && ada(x[2]) && (x[6] == null || ada(x[6])) && Array.isArray(x[7]) && x[7].length > 1 && x[7].every(titik) && Array.isArray(x[8]) && x[8].length > 0 && x[8].every((g) => Array.isArray(g) && g.length === 2 && g.every(titik));
 
   /* ---------- rekam jejak: tiap breakout, return 20 hari sesudahnya dibanding rata-rata saham lain di hari yang sama ----------
      semua: [{ d, bagi: dividen per lembar per hari, cair(i): layak ditransaksikan di hari itu }]. t dari rata-rata per blok 20 hari bursa, batasnya sama dengan arus-hitung.js */

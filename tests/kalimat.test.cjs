@@ -50,3 +50,7 @@ test('kode US yang juga kata biasa tidak merebut kalimat', () => {
 test('strategi investor di pencarian: lolos semua atau kurang satu, data kosong tidak ikut', () => {
   const g = (a, n) => [a, n, n, ...Array(15).fill(0)], l = [{ ...L[0], guru: g(6, 8) }, { ...L[1], guru: g(7, 8) }, { ...L[2], guru: g(0, 0) }, { ...L[3] }, { ...L[4], guru: g(8, 8) }], r = K.jalan('saham ala graham', { ...C, stocks: l }); eq.deepEqual(r.l.map((s) => s.s), [l[4].s, l[1].s]); eq.equal(r.paham[0].n, 'Strategi Graham'); eq.equal(kode('warren buffett'), 'BRK-B');
 });
+test('chart pattern di pencarian: "bull flag" bukan saham BULL, "pola double bottom" bukan saham POLA', () => {
+  const S = [{ ...L[0], s: 'BULL', n: 'Buana Lintas Lautan', pola: null }, { ...L[1], s: 'POLA', n: 'Pool Advista', pola: null }, { ...L[2], pola: 'flag' }, { ...L[3], pola: 'db' }, { ...L[4], pola: 'rect' }], j = (q) => { const r = K.jalan(q, { ...C, stocks: S }); return r && r.l.map((s) => s.s); };
+  for (const q of ['bull flag', 'flag', 'pola bull flag']) eq.deepEqual(j(q), [S[2].s], q); for (const q of ['double bottom', 'pola double bottom', 'dobel bottom']) eq.deepEqual(j(q), [S[3].s], q); eq.deepEqual(j('rectangle'), [S[4].s]); for (const q of ['bull', 'BULL', 'BULL flag']) eq.equal(j(q)[0], 'BULL', q); eq.equal(j('POLA')[0], 'POLA');
+});

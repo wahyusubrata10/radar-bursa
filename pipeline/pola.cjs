@@ -16,9 +16,10 @@ function main() {
   const lama = baca(path.join(SIMPAN, 'pola-rk.json')) || {}, rk = {}; try {
     const h = require('./jaga.cjs').betulkanSimpanan(baca(path.join(CACHE, 'harga5.json')) || {}), u = baca(path.join(CACHE, 'hargaus5.json')) || {};
     for (const mk of ['id', 'us']) { const us = mk === 'us', r = P.rekam(L.stocks.filter((s) => s.mk === mk && !s.tb).map((s) => (us ? u[s.s] : h[JK(s.s)])).filter((x) => x && Array.isArray(x.t)).map((x) => exports.bahan(x, us, us ? L.usd : 1)).filter(Boolean)); if (r && r.saham >= 60 && utuhRk(r)) rk[mk] = r; }
-    if (rk.id) { fs.mkdirSync(SIMPAN, { recursive: true }); fs.writeFileSync(path.join(SIMPAN, 'pola-rk.json'), JSON.stringify(rk)); }
   } catch (e) { console.log('pola, rekam jejak:', e.message); }
   for (const mk of ['id', 'us']) if (!rk[mk] && utuhRk(lama[mk])) rk[mk] = lama[mk];
+  // Disimpan sesudah digabung: bila riwayat satu pasar rusak dua putaran berturut-turut, rekam jejaknya tetap ada
+  if (rk.id || rk.us) try { fs.mkdirSync(SIMPAN, { recursive: true }); fs.writeFileSync(path.join(SIMPAN, 'pola-rk.json'), JSON.stringify(rk)); } catch (e) { console.log('pola, simpanan:', e.message); }
   fs.writeFileSync(path.join(OUT, 'pola.json'), JSON.stringify({ v: 1, at: L.at, d, rk })); console.log(`pola: ${Object.keys(d).length} dari ${dibaca} emiten, rekam jejak ${rk.id ? rk.id.n : 0} dan ${rk.us ? rk.us.n : 0} breakout, ${galat} galat, ${((Date.now() - mulai) / 1000).toFixed(1)} detik`);
 }
 if (require.main === module) main();
