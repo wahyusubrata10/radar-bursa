@@ -4,14 +4,8 @@ let LAPOR = null; const laporUtuh = (j) => j.d && typeof j.d === 'object' && Obj
 const bulanT = (t) => new Date(t + 'T00:00:00Z').toLocaleDateString('id-ID', { month: 'long', year: 'numeric', timeZone: 'UTC' });
 function laporan(s) {
   const r = LAPOR && LAPOR.d[s.s]; if (!r) return ''; const aw = r.b.filter((x) => x[1]), ok = r.b.filter((x) => !x[1]), butir = (x) => `<div class="periksa ${x[1] ? 'awas' : ''}"><b>${esc(x[2])}</b><span>${esc(x[3])}</span></div>`;
-  return `<h2>Analisis laporan keuangan</h2><p class="keterangan">${aw.length ? `${aw.length} red flag dari ${r.b.length} pemeriksaan` : `${r.b.length} pemeriksaan, tanpa red flag`}. Laporan sampai ${bulanT(r.t)}.</p>${labaKas(r.d)}${aw.map(butir).join('')}${ok.length ? `<details class="lipat"><summary><b>Normal</b><span>${ok.length}</span></summary>${ok.map(butir).join('')}</details>` : ''}<p class="halus" style="margin-top:.6rem">Red flag perlu ditelaah lebih lanjut, bukan tuduhan, dan belum terbukti memprediksi harga.</p>`;
+  return `<h2>Analisis laporan keuangan</h2><p class="keterangan">${aw.length ? `${aw.length} red flag dari ${r.b.length} pemeriksaan` : `${r.b.length} pemeriksaan, tanpa red flag`}. Laporan sampai ${bulanT(r.t)}.</p>${aw.map(butir).join('')}${ok.length ? `<details class="lipat"><summary><b>Normal</b><span>${ok.length}</span></summary>${ok.map(butir).join('')}</details>` : ''}<p class="halus" style="margin-top:.6rem">Red flag perlu ditelaah lebih lanjut, bukan tuduhan, dan belum terbukti memprediksi harga.</p>`;
 }
-// Laba dan uang kas tiap tahun, berdampingan di satu garis nol
-function labaKas(d) {
-  if (!d || d[1].filter((x) => x != null).length < 2) return ''; const [th, lb, ks] = d, m = Math.max(...lb, ...ks.map((x) => x ?? 0), 0), n = Math.min(...lb, ...ks.map((x) => x ?? 0), 0), H = 96, z = (m / (m - n || 1)) * H, bt = (v, c) => (v == null ? '<i></i>' : `<i style="--t:${(v >= 0 ? z - (v / (m - n)) * H : z).toFixed(1)}px;--g:${Math.max(1.5, (Math.abs(v) / (m - n || 1)) * H).toFixed(1)}px;--w:var(--${c})"></i>`), ada = ks.some((x) => x != null);
-  return `<div class="batang" role="img" aria-label="Laba dan arus kas tiap tahun">${th.map((t, i) => `<div><span class="kol" style="--z:${z.toFixed(1)}px">${bt(lb[i], 'ink')}${ada ? bt(ks[i], 'air') : ''}</span><small>${t}</small></div>`).join('')}</div><div class="duaket"><span><i class="kw" style="background:var(--ink)"></i>Laba bersih <b>${lb.at(-1) == null ? '–' : big(lb.at(-1) * 1e9 * (cur && cur.mk === 'us' ? DATA.usd : 1))}</b></span>${ada ? `<span><i class="kw" style="background:var(--air)"></i>Arus kas operasi <b>${ks.at(-1) == null ? '–' : big(ks.at(-1) * 1e9 * (cur && cur.mk === 'us' ? DATA.usd : 1))}</b></span>` : ''}</div>`;
-}
-
 /* ---------- jeda: satu dua kalimat sebelum tombol beli, tombolnya tetap bisa ditekan ---------- */
 const isiDompet = () => W.cash + W.pos.reduce((a, x) => a + val(x), 0);
 function gambarJeda(c) {

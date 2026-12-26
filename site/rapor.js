@@ -31,9 +31,16 @@ const RAPOR = (() => {
     if (fk) $(`[data-aspek="${fk}"]`, e)?.focus({ preventScroll: true });
   }
   const BUKTI = 'Backtest 2023–2026, 147 saham acuan: jumlah kriteria lulus tidak terbukti memprediksi return. Drawdown ≥30% lebih jarang pada kelompok teratas.';
+  // Angka satu emiten; dipakai juga oleh tab Analisis dan Keuangan, jadi permintaan yang sama tidak dikirim dua kali
+  const jalan = new Map();
+  function ambil(s) {
+    const r = simpan.get(s.s); if (r && r.at === DATA.at) return Promise.resolve(r.d); if (!kode(s)) return Promise.resolve(null); if (jalan.has(s.s)) return jalan.get(s.s); const at0 = DATA.at;
+    const p = (async () => { const x = await fetch(`data/r/${encodeURIComponent(s.s)}.json`, { signal: batasWaktu(12e3) }); if (!x.ok) throw new Error(x.status); const d = await x.json(); if (d.v !== 1 || !Array.isArray(d.c) || d.c.length !== H.N || !d.c.every(Array.isArray)) throw new Error('format'); simpan.set(s.s, { at: at0, d }); return d; })().finally(() => jalan.delete(s.s)); jalan.set(s.s, p); return p;
+  }
+  const angka = (s) => { const r = simpan.get(s.s); return r && r.at === DATA.at ? Object.fromEntries(H.URUT.map((u, i) => [u[1], r.d.c[i]])) : null; };
   async function buka(s = cur) {
     if (!s || !kode(s)) return; gambar(s); const r = simpan.get(s.s); if (r && r.at === DATA.at) return; const no = ++ke, w = $('#rapor-s', SB);
-    try { const x = await fetch(`data/r/${encodeURIComponent(s.s)}.json`, { signal: batasWaktu(12e3) }); if (!x.ok) throw new Error(x.status); const d = await x.json(); if (d.v !== 1 || !Array.isArray(d.c) || d.c.length !== H.N || !d.c.every(Array.isArray)) throw new Error('format'); simpan.set(s.s, { at: DATA.at, d }); if (no === ke && cur === s) gambar(s); }
+    try { await ambil(s); if (no === ke && cur === s) gambar(s); }
     catch (z) { const t = $('.rc-t', SB); if (no === ke && t) t.textContent = 'Angka belum bisa dimuat. Periksa koneksi.'; } finally { if (no === ke && w) w.style.minHeight = ''; }
   }
   document.addEventListener('click', (e) => { const b = e.target.closest?.('[data-aspek]'); if (!b || !cur) return; const a = b.dataset.aspek, y = b.getBoundingClientRect().top; buka1 = buka1 === a ? null : a; buzz(4); gambar(cur); const n = $(`[data-aspek="${a}"]`, SB); if (n) { SB.scrollTop += n.getBoundingClientRect().top - y; n.focus({ preventScroll: true }); } if (buka1) buka(); });
@@ -45,5 +52,5 @@ const RAPOR = (() => {
   const isiPintu = (s) => { const h = ringkas(s); return h ? `<button class="rc-p" data-loncat="usaha"><b>Report Card</b><span>${h.lulus}/${h.dari} lulus</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg><span class="rc-6">${H.ASPEK.map(([a, n], i) => { const u = urut(kode(s), i), [y, j] = h.aspek[a]; return `<span><small>${n}</small><em>${j ? `${y}/${j}` : '–'}</em><i aria-hidden="true">${[...u].sort((p, q) => '10-'.indexOf(p) - '10-'.indexOf(q)).map((v) => `<u class="${v === '1' ? 'ya' : v === '0' ? 'tdk' : ''}"></u>`).join('')}</i></span>`; }).join('')}</span></button>` : ''; }, pintu = (s) => `<div id="rc-baris">${isiPintu(s)}</div>`;
   // Dua emiten berdampingan, di lembar Bandingkan
   const adu = (a, b) => { const x = ringkas(a), y = ringkas(b); if (!x || !y) return ''; const pa = persen(a), pb = persen(b), beda = pa == null || pb == null ? 0 : pa - pb, n = (h, k) => (h.aspek[k][1] ? `${h.aspek[k][0]}/${h.aspek[k][1]}` : '–'), p = (h, k) => (h.aspek[k][1] ? h.aspek[k][0] / h.aspek[k][1] : -1); return `<h2>Report Card</h2><div class="kupu angka2">${H.ASPEK.map(([k, t]) => { const u = p(x, k), v = p(y, k), w = u < 0 || v < 0 ? 0 : u - v; return `<div><span class="${w > 0 ? 'menang' : ''}">${n(x, k)}</span><small>${t}</small><span class="${w < 0 ? 'menang' : ''}">${n(y, k)}</span></div>`; }).join('')}<div><span class="${beda > 0 ? 'menang' : ''}">${x.lulus}/${x.dari}</span><small>Total</small><span class="${beda < 0 ? 'menang' : ''}">${y.lulus}/${y.dari}</span></div></div>`; };
-  return { muat, siap: () => at > 0, kode, buka, wadah, pintu, adu, persen, ringkas, ada: (s) => !!kode(s), aspek: (s, k) => { const h = ringkas(s); return h && h.aspek[k] && h.aspek[k][1] >= 3 ? Math.round((h.aspek[k][0] / h.aspek[k][1]) * 100) : null; }, NAMA };
+  return { muat, siap: () => at > 0, kode, ambil, angka, buka, wadah, pintu, adu, persen, ringkas, ada: (s) => !!kode(s), aspek: (s, k) => { const h = ringkas(s); return h && h.aspek[k] && h.aspek[k][1] >= 3 ? Math.round((h.aspek[k][0] / h.aspek[k][1]) * 100) : null; }, NAMA };
 })();

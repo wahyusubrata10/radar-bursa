@@ -86,8 +86,9 @@ function gambarUji() {
 function pilihBagian(k, diam) {
   const b = $$('.loncat [data-loncat]', SB), l = b.map((x) => x.dataset.loncat), dari = l.indexOf(SB.dataset.bag), ke = l.indexOf(k); if (ke < 0) return; SB.dataset.bag = k; if (cur) { BAG[cur.s] = k; BAG._ = { k, at: Date.now() }; }
   b.forEach((x, i) => { x.setAttribute('aria-selected', i === ke); x.tabIndex = i === ke ? 0 : -1; }); for (const e of SB.children) if (e.dataset.p) { e.hidden = e.dataset.p !== k; if (!diam && !e.hidden && !hemat.matches) { e.classList.remove('masuk'); void e.offsetWidth; e.style.setProperty('--arah', ke < dari ? -1 : 1); e.classList.add('masuk'); } }
+  if (k === 'usaha') { RAPOR.buka(); ANALISIS.buka(); } if (k === 'keuangan') { KEU.buka(); BAND.buka(); } // sebelum menggulir, supaya tinggi halamannya sudah cukup
   if (!diam) { const n = $('.loncat', SB), y = n.previousElementSibling.offsetTop + n.previousElementSibling.offsetHeight + parseFloat(getComputedStyle(n).marginTop) - 44; SB.scrollTo({ top: k === 'grafik' ? 0 : y, behavior: hemat.matches ? 'auto' : 'smooth' }); } // grafik tetap di atas; bagian lain naik sampai barisnya menempel
-  if (k === 'rencana') uang(); if (k === 'usaha') { RAPOR.buka(); BAND.buka(); } isiLajur(); gagangPos(); gambarAksi();
+  if (k === 'rencana') uang(); isiLajur(); gagangPos(); gambarAksi();
 }
 SB.addEventListener('keydown', (e) => { if (e.target.getAttribute('role') !== 'tab' || !/^Arrow(Left|Right)$/.test(e.key)) return; const b = $$('.loncat [data-loncat]', SB), i = (b.indexOf(e.target) + (e.key === 'ArrowRight' ? 1 : -1) + b.length) % b.length; pilihBagian(b[i].dataset.loncat); b[i].focus(); });
 

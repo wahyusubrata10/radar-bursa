@@ -22,9 +22,16 @@ const BAND = (() => {
   const wadah = () => (DATA.demo ? '' : '<div id="band-s"></div>'), tf = (o) => new Intl.DateTimeFormat('id-ID', { month: 'short', year: 'numeric', timeZone: 'UTC', ...o }), FH = tf({ day: 'numeric' }), FB = tf(), tglB = (d) => FH.format(d * 864e5), bln = (t) => FB.format(Date.parse(t));
 
   /* Dipanggil saat tab Fundamental dibuka: hanya saham yang sedang dilihat yang diminta */
+  // Berkas satu saham; dipakai juga oleh fair value dan tab Analisis. Yang sedang diminta tidak diminta dua kali
+  const jalan = new Map();
+  function ambil(s) {
+    const j = simpan.get(s.s); if (j && j.at === DATA.at) return Promise.resolve(j.d); if (jalan.has(s.s)) return jalan.get(s.s); const at = DATA.at;
+    const p = (async () => { const r = await fetch(`data/n/${encodeURIComponent(s.s)}.json`, { signal: batasWaktu(15e3) }); if (!r.ok) throw new Error(r.status); const d = await r.json(); if (!BANDH.utuh(d)) throw new Error('format'); simpan.set(s.s, { at, d }); return d; })().finally(() => jalan.delete(s.s)); jalan.set(s.s, p); return p;
+  }
+  const pita = (s, k = 'pe') => { const j = simpan.get(s.s), p = j && j.at === DATA.at && j.d[k]; return p && p.m > 0 && p.sd > 0 ? { m: p.m, sd: p.sd } : null; };
   async function buka() {
     const e = $('#band-s', SB), s = cur; if (!e || !s) return; if (e.dataset.siap) return K && K.minta(); const no = ++ke; e.dataset.siap = 1; m = store.get('band', 'pe') === 'pb' ? 'pb' : 'pe'; let j = simpan.get(s.s); if (!j || j.at !== DATA.at) { e.innerHTML = '<h2>Valuation band 3 tahun</h2><p class="keterangan vb-tunggu">Memuat riwayat valuasi</p>';
-      try { const r = await fetch(`data/n/${encodeURIComponent(s.s)}.json`); if (!r.ok) throw new Error(r.status); const d = await r.json(); if (!BANDH.utuh(d)) throw new Error('format'); j = { at: DATA.at, d }; simpan.set(s.s, j); } catch (x) { if (no === ke && e.isConnected) { delete e.dataset.siap; e.innerHTML = '<h2>Valuation band 3 tahun</h2><p class="keterangan">Riwayat valuasi belum bisa dimuat.</p><button class="tautan" data-act="bandulang">Coba lagi</button>'; } return; } }
+      try { j = { at: DATA.at, d: await ambil(s) }; } catch (x) { if (no === ke && e.isConnected) { delete e.dataset.siap; e.innerHTML = '<h2>Valuation band 3 tahun</h2><p class="keterangan">Riwayat valuasi belum bisa dimuat.</p><button class="tautan" data-act="bandulang">Coba lagi</button>'; } return; } }
     if (no !== ke || cur !== s || !e.isConnected) return; U = BANDH.urai(j.d, { p: s.p, day: s.day, usd: DATA.usd }); gambar(e, s);
   }
   function gambar(e, s) {
@@ -70,5 +77,5 @@ const BAND = (() => {
     const i = titik < 0 ? n - 1 : titik; if (titik >= 0) garis(X(i), atas, X(i), H - bw, w.ink, 1); if (z[i] != null && tb > .98) { g.fillStyle = w.dasar; g.fillRect(X(i) - 6, Y(z[i]) - 6, 12, 12); g.fillStyle = w.ink; g.fillRect(X(i) - 4, Y(z[i]) - 4, 8, 8); }
   }
   document.addEventListener('click', (e) => { const b = e.target.closest('[data-seg=bandm] button'); if (!b || !U || b.dataset.v === m || !$('#vb-isi', SB)) return; const ada = U[m].ada; m = b.dataset.v; store.set('band', m); titik = -1; pasang(ada); });
-  Object.assign(ACT, { bandulang: buka }); return { wadah, buka };
+  Object.assign(ACT, { bandulang: buka }); return { wadah, buka, ambil, pita };
 })();

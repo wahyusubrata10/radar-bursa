@@ -95,6 +95,10 @@ jobs:
       - run: node pipeline/rapor.cjs
         continue-on-error: true
         timeout-minutes: 1
+      # Laporan keuangan per emiten untuk tab Keuangan dan Analisis, dari simpanan laporan di atas. Kalau gagal, hasil sebelumnya dipakai
+      - run: node pipeline/keuangan.cjs
+        continue-on-error: true
+        timeout-minutes: 1
       # Komoditas mana yang benar-benar menggerakkan saham mana, dihitung sekali sehari
       - run: node pipeline/ikut.cjs
         continue-on-error: true
