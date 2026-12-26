@@ -8,3 +8,7 @@ test('buku Replay: fee dua sisi, hasil berantai, pembanding ditahan', () => {
   const fee = { b: .0015, s: .0025 }; let b = S.buku(fee); eq.equal(S.jual(b, 1, 100), b); b = S.beli(b, 0, 100); eq.equal(S.beli(b, 1, 50), b); dekat(S.hasil(b, 100, 100).terbuka, ((.9975 / 1.0015) - 1) * 100); b = S.jual(b, 5, 110); b = S.jual(S.beli(b, 6, 100), 9, 90); const h = S.hasil(b, 90, 100), k = .9975 / 1.0015; dekat(h.total, (1.1 * k * .9 * k - 1) * 100); eq.deepEqual([h.n, h.menang, h.terbuka], [2, 1, null]); dekat(h.tahan, (.9 * k - 1) * 100);
 });
 test('potongan Replay tidak membawa apa pun dari masa depan', () => { const d = { t: [1, 2, 3], o: [1, 2, 3], h: [1, 2, 3], l: [1, 2, 3], c: [1, 2, 3], vol: [1, 2, 3], z: [{ lo: 3 }], open: 1, q: 1 }, p = S.potong(d, 2); eq.deepEqual([p.c, p.z, p.open], [[1, 2], null, 0]); eq.equal(d.c.length, 3); });
+test('Compare di 1W dan 1M: pembanding memakai harga di hari terakhir batang itu, bukan periode sesudahnya', () => {
+  const TK = require('../site/teknikal.js'), t = [], c = []; for (let d = 20000; d < 20200; d++) if (![6, 0].includes(new Date(d * 864e5).getUTCDay())) { t.push(d); c.push(d); }
+  const o = { t, o: c, h: c, l: c, c, vol: c.map(() => 1), q: 1 }; for (const tf of ['D', 'W', 'M']) { const l = TK.lipat(o, tf); eq.ok(l.t.length > 5); eq.deepEqual(S.selaras(l.t, { t, c }), l.c); }
+});
