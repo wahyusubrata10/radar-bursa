@@ -264,6 +264,7 @@ if (typeof document !== 'undefined') (() => {
   const CONTOH = ['bank PBV di bawah 1', 'dividen di atas 5% ROE di atas 15%', 'tambang uptrend', 'RSI di bawah 30', 'breakout', 'blue chip dekat support', 'small cap likuid', 'amerika teknologi'];
   let R = null, ketuk = false, hitungC = null; // R: hasil terakhir; ketuk: kotak kosong sedang diketuk
   const konteks = () => { const kabar = (n) => new Set(BERITA ? BERITA.items.flatMap((x) => x.s.filter((q) => q[1] === n).map((q) => q[0])) : []); return { stocks: DATA.stocks, usd: DATA.usd || 1, mk: ui.mk, milik: new Set(W.pos.map((x) => x.s)), pantau: new Set(watch), baik: kabar(1), buruk: kabar(-1) }; };
+  KALIMAT.coba = (t) => { const r = KALIMAT.jalan(t, konteks()); return r.paham.length && !r.paham.every((x) => x.j === 'nama') && !r.lepas ? { n: r.total, arti: r.paham.map((x) => x.n), l: r.l.slice(0, 5) } : null; }; // dipakai pencarian universal
   const wadah = () => { let e = $('#paham'); if (!e) { e = document.createElement('div'); e.id = 'paham'; $('#cnt').before(e); $('#cnt').setAttribute('role', 'status'); $('#q').maxLength = 120; } return e; };
   const dulu = () => (store.get('caridulu', []) || []).filter?.((x) => typeof x === 'string').slice(0, 3) || [];
   const catatDulu = () => { const t = ui.q.trim().slice(0, 80); if (!R || R.tk.length < 2 || !R.l.length) return; store.set('caridulu', [t, ...dulu().filter((x) => x.toLowerCase() !== t.toLowerCase())].slice(0, 3)); };
