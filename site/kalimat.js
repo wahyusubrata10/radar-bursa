@@ -19,7 +19,7 @@ const KALIMAT = (() => {
     pbv: { n: 'PBV', v: (s) => (s.f.pb > 0 ? s.f.pb : null), t: (x) => n1(x) + 'x', baku: '<', b: 3, k: 1, r: (v) => `PBV ${n2(v)}x` },
     margin: { n: 'Net margin', v: (s) => s.f.nm, t: persen, baku: '>', b: 15, k: 5, r: (v) => `net margin ${persen(v)}` },
     fskor: { n: 'F-Score', v: (s) => (s.sk ? s.sk[0] : null), t: (x) => String(x), baku: '>', b: 7, k: 3, r: (v) => `F-Score ${v}` },
-    zskor: { n: 'Z-Score', v: (s) => (s.sk ? s.sk[2] : null), t: n1, baku: '>', b: 2.6, k: 1.1, r: (v) => `Z-Score ${n1(v)}` },
+    zskor: { n: 'Z-Score', v: (s) => (s.sk ? s.sk[2] : null), t: n1, baku: '>', b: 2.6, k: 1.1, r: (v) => `Z-Score ${n1(v).replace('-', '−')}` },
     roic: { n: 'ROIC', v: (s) => (s.sk ? s.sk[4] : null), t: persen, baku: '>', b: 15, k: 5, r: (v) => `ROIC ${persen(v)}` },
     ev: { n: 'EV/EBIT', v: (s) => (s.sk ? s.sk[3] : null), t: (x) => n1(x) + 'x', baku: '<', b: 20, k: 8, r: (v) => `EV/EBIT ${n1(v)}x` },
     roe: { n: 'ROE', v: (s) => s.f.roe, t: persen, baku: '>', b: 15, k: 5, r: (v) => `ROE ${persen(v)}` },
@@ -35,7 +35,10 @@ const KALIMAT = (() => {
   };
   const sg = (k) => (s) => (s.sg || []).includes(k), rv = (s) => (s.x.rv ? `RVOL ${n1(s.x.rv)}x` : '');
   // Sifat tanpa angka. q: artinya, ditulis apa adanya di layar; u: [nilai, 1 besar dulu / -1 kecil dulu, tulisan]
+  // Strategi investor: [lulus, ada data, berlaku] dari data/strategi.json, urutannya sama dengan STRATEGIH.KUNCI
+  const STR = (n, i) => ({ n: `Strategi ${n}`, q: 'lolos semua kriteria atau kurang 1', f: (s) => !!s.guru && s.guru[i * 3 + 2] > 0 && s.guru[i * 3 + 2] - s.guru[i * 3] <= 1, u: [(s) => s.guru[i * 3] / s.guru[i * 3 + 2], 1, `kriteria ${n} terbanyak`], r: (s) => (s.guru ? `${n} ${s.guru[i * 3]}/${s.guru[i * 3 + 2]}` : '') });
   const SIFAT = {
+    graham: STR('Graham', 0), buffett: STR('Buffett', 1), lynch: STR('Lynch', 2), canslim: STR('CANSLIM', 3), minervini: STR('Minervini', 4),
     murah: { n: 'Undervalued', q: 'skor valuasi min. 60', f: (s) => s.rep.wajar >= 60, u: [(s) => s.rep.wajar, 1, 'valuasi termurah'], r: (s) => `valuasi ${s.rep.wajar}` },
     mahal: { n: 'Overvalued', q: 'skor valuasi di bawah 40', f: (s) => s.rep.wajar != null && s.rep.wajar < 40, u: [(s) => s.rep.wajar, -1, 'valuasi termahal'], r: (s) => `valuasi ${s.rep.wajar}` },
     sehat: { n: 'Fundamental kuat', q: 'skor fundamental min. 60', f: (s) => s.rep.usaha >= 60, u: [(s) => s.rep.usaha, 1, 'fundamental terkuat'], r: (s) => `fundamental ${s.rep.usaha}` },
@@ -117,6 +120,7 @@ const KALIMAT = (() => {
   })) P('angka', k, t);
   P('rata', '', 'rata rata|ratarata|rata 2|rata2|ma|sma|moving average|rerata|garis rata rata|mean');
   for (const [k, t] of Object.entries({
+    graham: 'graham|benjamin graham|strategi graham|ala graham|gaya graham|kriteria graham', buffett: 'buffett|buffet|strategi buffett|ala buffett|gaya buffett|kriteria buffett', lynch: 'lynch|peter lynch|garp|strategi lynch|ala lynch|gaya lynch|kriteria lynch', canslim: 'canslim|can slim|oneil|o neil|strategi canslim|kriteria canslim', minervini: 'minervini|mark minervini|trend template|strategi minervini|kriteria minervini|stage 2',
     murah: 'murah|undervalued|undervalue|harga murah|harga wajar|murah meriah|salah harga|kemurahan|valuasi murah|valuasi rendah|murmer', mahal: 'mahal|overvalued|harga mahal|kemahalan|valuasi mahal|premium', sehat: 'sehat|usaha sehat|fundamental bagus|fundamental kuat|fundamental sehat|fundamental|fundamentalnya bagus|keuangan sehat|laporan keuangan bagus|usahanya bagus|usaha bagus|bisnis bagus|kinerja bagus|sehat keuangannya|usaha',
     bagidividen: 'rajin bagi dividen|rajin dividen|bagi dividen|bagi untung|rajin bagi untung|bagi bagi dividen|dividen rutin|rutin dividen|rajin bagi|pembagi dividen|dividen rajin', datar: 'datar|sideways|sideway|jalan di tempat|diam|diam di tempat|stagnan|konsol', kuat: 'kuat|perkasa|strong|mengalahkan pasar|kuat dari pasar|outperform|lebih kuat', lemah: 'lemah|loyo|lesu|letoy|underperform|payah', ramai: 'ramai|rame|likuid|laris|aktif|banyak transaksi|gampang dijual|mudah dijual|transaksi ramai|ramai diperdagangkan|gampang dijual lagi', sepi: 'sepi|tidak likuid|jarang transaksi|transaksi sepi|gak likuid',
     kecil: 'small cap|smallcap|saham kecil|perusahaan kecil|lapis tiga|third liner|lapis 3|kapitalisasi kecil|saham mini', besar: 'big cap|bigcap|blue chip|bluechip|blue chips|saham besar|perusahaan besar|lapis satu|unggulan|big caps|lapis 1|kapitalisasi besar|saham raksasa|saham gede', tenang: 'tenang|stabil|kalem|adem|defensif|anteng|geraknya tenang|tidak liar|low risk|santai', aman: 'aman|risiko kecil|minim risiko|risiko rendah|resiko kecil|resiko rendah', liar: 'liar|volatil|volatile|bergejolak|geraknya liar|kencang|berisiko|risiko tinggi|resiko tinggi|spekulatif', gorengan: 'gorengan|saham gorengan|saham goreng',
@@ -259,7 +263,7 @@ const KALIMAT = (() => {
     // Tidak ada hasil: keping mana yang paling berguna kalau dilepas
     let longgar = null; if (!l.length && P.paham.length > 1) P.paham.forEach((x, i) => { if (x.j === 'batas' || x.j === 'urut') return; const n = saring(P, P.paham.filter((y) => y !== x)).l.length; if (n && (!longgar || n < longgar.n)) longgar = { i, n, t: x.n }; });
     const mk2 = mk && !P.paham.some((x) => x.j === 'pasar' || x.mk) ? (mk === 'id' ? 'us' : 'id') : ''; const lain = mk2 ? saring({ ...P, ctx: { ...P.ctx, mk: mk2 } }).l.length : 0;
-    return { ...P, l, mk, lepas, total, ket, awas, longgar, lain: lain ? { mk: mk2, n: lain } : null, urutN: u && l.length > 1 && !(nm.length && !P.paham.some((x) => x.j !== 'nama')) ? (dv && usul && u.arah > 0 ? 'dividen rutin, lalu yield tertinggi' : kecilkan(u.n)) : !u && l.length > 1 && !nm.length ? 'skor tertinggi' : '' };
+    return { ...P, l, mk, lepas, total, ket, awas, longgar, lain: lain ? { mk: mk2, n: lain } : null, urutN: u && l.length > 1 && !(nm.length && !P.paham.some((x) => x.j !== 'nama')) ? (dv && usul && u.arah > 0 ? 'dividen rutin, lalu yield tertinggi' : /^[FZ]-Score/.test(u.n) ? u.n : kecilkan(u.n)) : !u && l.length > 1 && !nm.length ? 'skor tertinggi' : '' };
   }
   // Menghapus satu keping berarti menghapus katanya dari kalimat, jadi kotak dan kepingnya tidak pernah beda isi
   const hapus = (P, kata) => { const k = new Set(kata), sela = /^(dan|atau|yang|yg|&|,|\/|\+|dengan|tapi|di|ke|dari|lagi|sedang|masih|sudah|saham)$/; let sisa = P.tk.filter((_, i) => !k.has(i)), o = '', akhir = -1; while (sisa.length && sela.test(sisa.at(-1).t)) sisa.pop(); while (sisa.length && /^(dan|atau|&|,|\/|\+)$/.test(sisa[0].t)) sisa.shift(); sisa = sisa.filter((x, i) => !(/^(dan|atau|,|&)$/.test(x.t) && i && /^(dan|atau|,|&)$/.test(sisa[i - 1].t))); if (sisa.every((x) => sela.test(x.t))) return ''; for (const x of sisa) { o += (akhir < 0 ? '' : akhir === x.a ? '' : ' ') + x.asli; akhir = x.b; } return o.trim(); };

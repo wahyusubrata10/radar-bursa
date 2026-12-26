@@ -38,7 +38,7 @@
     return selesai(r);
   }
   // Butir ringkas untuk daftar: [F, n, Z, EV/EBIT, ROIC, 1 bila tahun buku terakhir rugi]
-  const ringkas = (r) => [r.F ?? null, r.n ?? null, r.z ?? null, r.ev ?? null, r.ic ?? null, r.rugi || 0], utuh = (b) => Array.isArray(b) && b.length === 6 && b.every((x) => x === null || ada(x));
+  const ringkas = (r) => [r.F ?? null, r.n ?? null, r.z ?? null, r.ev ?? null, r.ic ?? null, r.rugi || 0], utuh = (b) => Array.isArray(b) && b.length === 6 && b.every((x) => x === null || ada(x)) && [b[0], b[1]].every((x) => x === null || (x >= 0 && x <= 9));
   // Greenblatt: jumlah dua peringkat, yang termurah dan yang paling menguntungkan. l: [{ s, ev, ic }]
   function greenblatt(l) {
     const a = l.filter((x) => x.ev > 0 && x.ic != null), urut = (k, arah) => { const m = new Map(); [...a].sort((x, y) => arah * (x[k] - y[k])).forEach((x, i, z) => m.set(x, i && z[i - 1][k] === x[k] ? m.get(z[i - 1]) : i + 1)); return m; }, E = urut('ev', 1), R = urut('ic', -1);

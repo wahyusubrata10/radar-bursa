@@ -4,9 +4,12 @@
 const SKOR = (() => {
   const H = SKORH, KZ = { aman: ['Zona aman', 'naik'], abu: ['Zona abu-abu', 'diam'], bahaya: ['Zona distress', 'turun'] }; let D = null, at = 0, sedang = null, gagal = false, buka1 = null, st = { mk: 'id', j: 'f', f: null, cair: true }, n = 30;
   const x1 = (v) => `${v < 0 ? '−' : ''}${(Math.abs(v) >= 100 ? F0 : F1).format(Math.abs(v))}`, x2 = (v) => `${v < 0 ? '−' : ''}${F2.format(Math.abs(v))}`;
+  // Objek saham dibuat ulang tiap data dimuat; skor yang sudah ada langsung ditempel lagi
+  const pasang = () => { if (D) for (const s of [...DATA.stocks, ...LAIN.semua()]) if (D[s.s]) s.sk = D[s.s]; };
+  const segarkan = () => { if (ui.q.trim()) listStocks(); if (isOpen && $('#jml')) hitung(); };
   function muat() {
     if (D && at === DATA.at) return Promise.resolve(); if (sedang) return sedang; const t = DATA.at; gagal = false;
-    return (sedang = kecil('skor', 1, (x) => x.d && typeof x.d === 'object' && Object.values(x.d).every(H.utuh)).then((j) => { sedang = null; if (!j) { gagal = !D; return; } at = t; D = j.d; for (const s of [...DATA.stocks, ...LAIN.semua()]) if (D[s.s]) s.sk = D[s.s]; }));
+    return (sedang = kecil('skor', 1, (x) => x.d && typeof x.d === 'object').then((j) => { sedang = null; if (!j) { gagal = !D; segarkan(); return; } at = t; D = Object.fromEntries(Object.entries(j.d).filter((x) => H.utuh(x[1]))); pasang(); segarkan(); }));
   }
 
   /* ---------- bagian di tab Keuangan ---------- */
@@ -16,7 +19,7 @@ const SKOR = (() => {
   const isiZ = (f) => `<dl class="rinci">${[['Modal kerja / aset', 6.56], ['Laba ditahan / aset', 3.26], ['EBIT / aset', 6.72], ['Ekuitas / liabilitas', 1.05]].map(([t, b], i) => `<dt>${t}<small>${x2(f.x[i])} × ${F2.format(b)}</small></dt><dd>${x2(f.x[i] * b)}</dd>`).join('')}</dl><p class="halus">Z''-Score untuk perusahaan non-manufaktur. Di atas ${F1.format(H.ZONA[0])} aman, di bawah ${F1.format(H.ZONA[1])} zona distress. Buyback besar, utilitas, dan akumulasi rugi lama menurunkan skor.</p>`;
   const posisi = (z) => Math.max(1.5, Math.min(98.5, ((z + 2) / 9) * 100)); // skala −2 sampai 7
   function bagian(j) {
-    const f = j && j.f; if (j && (j.bank || BY[j.s]?.sec === 'Keuangan')) return '<h2>Skor fundamental</h2><p class="keterangan">F-Score dan Z-Score tidak dirancang untuk sektor keuangan. Gunakan Report Card.</p>'; if (!f) return ''; const z = H.zona(f.z), b = (k, isi, d) => `<button class="sk-b" data-sk="${k}" aria-expanded="${buka1 === k}">${isi}</button>${buka1 === k ? `<div class="sk-d">${d()}</div>` : ''}`;
+    const f = j && j.f && Array.isArray(j.f.f) && j.f.f.length === H.F.length ? j.f : null; if (j && (j.bank || BY[j.s]?.sec === 'Keuangan')) return '<h2>Skor fundamental</h2><p class="keterangan">F-Score dan Z-Score tidak dirancang untuk sektor keuangan. Gunakan Report Card.</p>'; if (!f) return ''; const z = H.zona(f.z), b = (k, isi, d) => `<button class="sk-b" data-sk="${k}" aria-expanded="${buka1 === k}">${isi}</button>${buka1 === k ? `<div class="sk-d">${d()}</div>` : ''}`;
     return `<h2>Skor fundamental</h2><div class="sk">${f.F == null ? '' : b('f', `<span><b>Piotroski F-Score</b><small>${f.F >= 7 && f.rugi ? 'Membaik, masih rugi' : f.F >= 7 ? 'Kuat' : f.F >= 4 ? 'Sedang' : 'Lemah'}${f.n < 9 ? `, ${f.n} kriteria ada datanya` : ''}</small></span><em>${f.F}<small>/${f.n}</small></em><i class="sk-9" aria-hidden="true">${f.f.map((x) => `<u class="${x[0] === 1 ? 'ya' : x[0] === 0 ? 'tdk' : ''}"></u>`).join('')}</i>`, () => isiF(f))}
     ${f.z == null ? '' : b('z', `<span><b>Altman Z-Score</b><small class="${KZ[z][1]}">${KZ[z][0]}</small></span><em>${x2(f.z)}</em><i class="sk-z" aria-hidden="true"><u></u><u></u><u></u><s style="left:${posisi(f.z).toFixed(1)}%"></s></i>`, () => isiZ(f))}</div>
     ${f.nci ? '<p class="halus" style="margin-top:.7rem">Kepentingan non-pengendali besar dan nilainya tidak tersedia, jadi EV/EBIT dan ROIC tidak dihitung.</p>' : f.ev == null && f.ic == null && !f.en ? '' : `<dl class="rinci"><dt>EV/EBIT<small>${f.en ? 'Kas melebihi market cap dan utang' : 'Market cap, utang, dan NCI (nilai buku), dikurangi kas'}</small></dt><dd>${f.ev == null ? 'n/a' : x1(f.ev) + 'x'}</dd><dt>ROIC sebelum pajak<small>EBIT terhadap ekuitas, utang, dan NCI, tanpa kas</small></dt><dd>${f.ic == null ? 'n/a' : x1(f.ic) + '%'}</dd></dl>`}<button class="tautan" data-act="skor">Peringkat semua emiten</button>`;
@@ -47,6 +50,6 @@ const SKOR = (() => {
     if (!$('#sk-i', SB)) return; const ganti = (o) => { Object.assign(st, o); n = 30; buzz(4); isi(); };
     if (g === 'skpas') ganti({ mk: d.v, f: null }); else if (g === 'skj') { ganti({ j: d.v }); $(`[data-seg=skj] [data-v=${d.v}]`, SB)?.focus({ preventScroll: true }); } else if (d.skf != null) ganti({ f: st.f === +d.skf ? null : +d.skf }); else if (d.skc) ganti({ cair: !st.cair }); else if (d.skb) { BAG[d.skb] = 'keuangan'; BAG._ = { k: 'keuangan', at: Date.now() }; SEBELAH.isi(daftar(semesta()).map((x) => x.s.s), d.skb); openStock(d.skb); }
   });
-  Object.assign(ACT, { skor: () => layar(cur ? { mk: cur.mk } : null), skorulang: () => { isi(); muat().then(isi); }, skorlagi: () => { n += 30; isi(); } });
-  return { muat, gambar, layar };
+  Object.assign(ACT, { skor: () => layar(cur ? { mk: cur.mk } : null), skormuat: () => { muat().then(segarkan); segarkan(); }, skorulang: () => { isi(); muat().then(isi); }, skorlagi: () => { n += 30; isi(); } });
+  return { muat, gambar, layar, pasang, x1, siap: () => !!D, gagal: () => gagal };
 })();

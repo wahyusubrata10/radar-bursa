@@ -25,3 +25,7 @@ test('kepentingan non-pengendali masuk ke EV, modal, dan liabilitas', () => {
 test('laba operasi yang dihentikan dikeluarkan, dan perusahaan rugi ditandai', () => {
   const r = N({ NetIncomeDiscontinuousOperations: [null, null, 60] }); eq.deepEqual(r.f[0], [1, 4, 5]); eq.equal(r.f[2][0], 0); const l = N({ NetIncome: [-90, -80, -10] }); eq.deepEqual([l.F, l.rugi, H.ringkas(l)[5]], [8, 1, 1]); eq.equal(H.ringkas(N())[5], 0); eq.equal(N({}, { mc: -200 }).en, 1);
 });
+test('setiap filter punya kata ringkas untuk daftar hasil', () => {
+  const j = require('fs').readFileSync(require('path').join(__dirname, '../site/alat.js'), 'utf8'), a = j.slice(j.indexOf('const SYARAT = {'), j.indexOf('\n};', j.indexOf('const SYARAT = {'))), b = j.match(/const RINGKAS = \{(.*)\};/)[1], k = [...a.matchAll(/^  (\w+): \{ n: /gm)].map((x) => x[1]); eq.ok(k.length >= 15, k.length); for (const x of k) eq.match(b, new RegExp(`(^|[ ,])${x}: \\(`), x);
+});
+test('baris skor yang rusak ditolak', () => { eq.ok(H.utuh([9, 9, 3, null, 5, 0])); eq.ok(!H.utuh([12, 9, 3, null, 5, 0])); eq.ok(!H.utuh([1, 2])); });

@@ -46,3 +46,7 @@ test('kode US yang juga kata biasa tidak merebut kalimat', () => {
   eq.deepEqual(j('ko vs pep').sort(), ['KO', 'PEP']); eq.deepEqual(j('saham cost'), ['COST']); eq.deepEqual(j('saham low'), ['LOW']); eq.ok(j('per ko').includes('KO') && j('per ko').length === 1);
   eq.deepEqual(j('low').slice(0, 1), ['LOW']); eq.deepEqual(j('target'), ['TGT']); eq.deepEqual(j('NOW dan CRM').sort(), ['CRM', 'NOW']); eq.deepEqual(j('$low dan crm').sort(), ['CRM', 'LOW']);
 });
+
+test('strategi investor di pencarian: lolos semua atau kurang satu, data kosong tidak ikut', () => {
+  const g = (a, n) => [a, n, n, ...Array(15).fill(0)], l = [{ ...L[0], guru: g(6, 8) }, { ...L[1], guru: g(7, 8) }, { ...L[2], guru: g(0, 0) }, { ...L[3] }, { ...L[4], guru: g(8, 8) }], r = K.jalan('saham ala graham', { ...C, stocks: l }); eq.deepEqual(r.l.map((s) => s.s), [l[4].s, l[1].s]); eq.equal(r.paham[0].n, 'Strategi Graham'); eq.equal(kode('warren buffett'), 'BRK-B');
+});
