@@ -10,7 +10,7 @@
   const alih = (l, id, c) => l.map((x) => (x.id !== id ? x : { ...x, s: x.s.includes(c) ? x.s.filter((y) => y !== c) : [...x.s, c].slice(-ISI) }));
   const isi = (d, watch) => (d ? watch.filter((c) => d.s.includes(c)) : watch);
   // Ringkasan harian: rata-rata sederhana dan selisihnya dari indeks
-  function ringkas(saham, ix) { const g = saham.filter((s) => !s.old && Number.isFinite(s.d)), r = g.length ? g.reduce((a, s) => a + s.d, 0) / g.length : null; return { n: saham.length, naik: g.filter((s) => s.d >= .05).length, turun: g.filter((s) => s.d <= -.05).length, rata: r, beda: r == null || !Number.isFinite(ix) ? null : r - ix }; }
+  function ringkas(saham, ix) { const g = saham.filter((s) => !s.old && Number.isFinite(s.d)), b = g.filter((s) => s.mk !== 'us') /* IHSG hanya untuk saham BEI */, r = g.length ? g.reduce((a, s) => a + s.d, 0) / g.length : null; return { n: saham.length, naik: g.filter((s) => s.d >= .05).length, turun: g.filter((s) => s.d <= -.05).length, rata: r, beda: !b.length || !Number.isFinite(ix) ? null : b.reduce((a, s) => a + s.d, 0) / b.length - ix, us: b.length < g.length }; }
   // Kosong selalu di bawah, apa pun arah urutannya
   const urut = (l, f, arah) => l.slice().sort((a, b) => { const x = f(a), y = f(b); return (x == null) - (y == null) || (typeof x === 'string' ? arah * (x < y ? -1 : x > y ? 1 : 0) : arah * (x - y)) || 0; });
   return { MAKS, nama, bersih, bisa, buat, alih, isi, ringkas, urut };

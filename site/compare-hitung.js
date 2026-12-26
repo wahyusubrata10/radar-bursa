@@ -8,6 +8,8 @@
     ['Valuasi', [['PER', (s) => s.f.pe, 'x', -1, plus], ['PBV', (s) => s.f.pb, 'x', -1, plus], ['Dividend yield', (s) => s.f.div, 'p', 1]]],
     ['Kinerja', [['ROE', (s) => s.f.roe, 'p', 1], ['Net margin', (s) => s.f.nm, 'p', 1], ['Growth EPS', (s) => s.f.eps, 'pct', 1], ['Growth revenue', (s) => s.f.rev, 'pct', 1], ['DER', (s) => (keu(s) ? null : s.f.der), 'p', -1, (v) => v >= 0]]],
     ['Risiko dan likuiditas', [['ATR harian', (s) => s.x.at, 'p', -1], ['Transaksi per hari', (s) => s.val, 'uang', 1], ['Market cap', (s) => s.f.mc, 'uang', 0]]]];
+  // Return dari data saham, angka yang sama dengan halaman saham dan watchlist. Tidak dihitung ke jumlah unggul
+  const RETURN = ['Return', [['1 hari', (s) => s.d, 'pct', 1], ['1 mgg', (s) => s.w, 'pct', 1], ['1 bln', (s) => s.m, 'pct', 1], ['3 bln', (s) => s.x && s.x.m3, 'pct', 1], ['1 thn', (s) => s.y, 'pct', 1]]];
   // Indeks yang terbaik. Kosong bila arahnya tidak dinilai, kurang dari dua nilai, atau semuanya tertulis sama
   function unggul(v, arah, sah = () => true, tulis = (x) => x) { const l = v.map((x, i) => [x, i]).filter(([x]) => ada(x) && sah(x)); if (!arah || l.length < 2 || new Set(l.map(([x]) => String(tulis(x)))).size < 2) return []; const b = l.reduce((a, x) => (arah * (x[0] - a[0]) > 0 ? x : a)), t = String(tulis(b[0])); return l.filter(([x]) => String(tulis(x)) === t).map((x) => x[1]); }
   // Return persen dari hari bersama pertama. l: [{ t: [hari], c: [harga] }], n: jumlah hari kalender ke belakang. Bursa berbeda: hari yang bolong memakai harga terakhir
@@ -19,5 +21,5 @@
   // Garis bantu yang bulat di antara dua nilai, paling banyak lima
   function kisi(lo, hi) { const L = [1, 2, 5, 10, 20, 25, 50, 100, 200, 500, 1000, 2000, 5000], s = L.find((x) => (hi - lo) / x <= 4) || (hi - lo) / 4, o = []; for (let i = Math.ceil(lo / s); i * s <= hi; i++) o.push(i * s + 0); return o; }
   const kode = (l) => [...new Set(l)].slice(0, MAKS);
-  return { KELOMPOK, MAKS, unggul, deret, kisi, kode };
+  return { KELOMPOK, RETURN, MAKS, unggul, deret, kisi, kode };
 });

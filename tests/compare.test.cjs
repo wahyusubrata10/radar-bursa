@@ -6,3 +6,4 @@ test('hari libur yang berbeda memakai harga terakhir; titik dibatasi dan hari te
 test('data kurang tidak digambar', () => { eq.equal(H.deret([], 31), null); eq.equal(H.deret([d(0, 50, () => 1), d(60, 50, () => 1)], 31), null); eq.equal(H.deret([d(0, 3, () => 1), d(0, 50, () => 1)], 31), null); });
 test('paling banyak empat kode, tanpa kembar', () => eq.deepEqual(H.kode(['A', 'B', 'A', 'C', 'D', 'E']), ['A', 'B', 'C', 'D']));
 test('garis bantu bulat dan memuat nol', () => { eq.deepEqual(H.kisi(-28, 21), [-20, 0, 20]); eq.deepEqual(H.kisi(0, 3), [0, 1, 2, 3]); eq.ok(H.kisi(-90, 1400).length <= 5); eq.deepEqual(H.kisi(0, 0), [0]); });
+test('return di tabel sama dengan angka data saham', () => { const s = { d: 1, w: 2, m: 3, x: { m3: 4 }, y: 5 }; eq.deepEqual(H.RETURN[1].map(([, f]) => f(s)), [1, 2, 3, 4, 5]); });

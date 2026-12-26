@@ -9,3 +9,4 @@ test('ringkasan harian dan urutan', () => {
   const r = H.ringkas([{ d: 2 }, { d: -1 }, { d: 0 }, { d: null }, { d: 9, old: 1 }], .5); eq.equal(r.n, 5); eq.equal(r.naik, 1); eq.equal(r.turun, 1); eq.ok(Math.abs(r.rata - 1 / 3) < 1e-9 && Math.abs(r.beda + 1 / 6) < 1e-9); eq.equal(H.ringkas([], 1).rata, null);
   const l = [{ s: 'B', v: null }, { s: 'A', v: 2 }, { s: 'C', v: 5 }]; eq.deepEqual(H.urut(l, (x) => x.v, -1).map((x) => x.s), ['C', 'A', 'B']); eq.deepEqual(H.urut(l, (x) => x.v, 1).map((x) => x.s), ['A', 'C', 'B']); eq.deepEqual(H.urut(l, (x) => x.s, 1).map((x) => x.s), ['A', 'B', 'C']);
 });
+test('selisih dari IHSG hanya memakai saham BEI', () => { const r = H.ringkas([{ mk: 'id', d: 2 }, { mk: 'us', d: -4 }], .5); eq.equal(r.rata, -1); eq.equal(r.beda, 1.5); eq.equal(r.us, true); eq.equal(H.ringkas([{ mk: 'us', d: 1 }], .5).beda, null); });
