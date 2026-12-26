@@ -4,7 +4,7 @@ const STUDIO = (() => {
   const H = STUDIOH, WARNA = ['air', 'matahari', 'ungu'], MULAI = [[66, '3 bln'], [130, '6 bln'], [250, '1 thn'], [500, '2 thn']], LAJU = [[600, '1x'], [250, '2x'], [90, '4x']];
   let mode = null, B = [], cariB = '', R = null, no = 0; const el = () => $('#studio', SB), simpan = new Map();
   // Selama ada Fibonacci, trading plan dan S/R disembunyikan supaya levelnya terbaca. Pilihan lapisan yang tersimpan tidak berubah
-  const lapisFib = () => { if (!G) return; const f = G.S.gambar.some((x) => x.j === 'f'); for (const k of ['rencana', 'lantai']) { G.S.layer[k] = !f && !!LP[k]; $(`[data-lapis=${k}]`, SB)?.setAttribute('aria-pressed', G.S.layer[k]); } G.minta(); };
+  const lapisFib = () => { if (!G) return; const f = G.S.gambar.some((x) => x.j === 'f'); for (const k of ['rencana', 'lantai']) { G.S.layer[k] = !f && !G.S.fokus && !!LP[k]; $(`[data-lapis=${k}]`, SB)?.setAttribute('aria-pressed', G.S.layer[k]); } G.minta(); };
   const tombol = () => { for (const k of ['banding', 'ulang']) $(`[data-studio="${k}"]`, SB)?.setAttribute('aria-pressed', mode === k); LB.classList.toggle('ulang', mode === 'ulang'); LB.classList.toggle('bandingkan', mode === 'banding'); };
 
   /* ---------- Compare ---------- */
