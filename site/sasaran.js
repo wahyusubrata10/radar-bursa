@@ -24,7 +24,7 @@ const SASARAN = (() => {
   function layar() { openSheet(`<div class="sb-kpl"><h2>Goal planner</h2><button class="tautan" data-act="sasaransimpan" id="sr-sv" hidden>Simpan</button></div><div id="sr-isi"></div>`, { label: 'Goal planner', ulang: layar }); isi(); if (!J.id || J.at !== DATA.at) muat().then(isi); }
   function isi() {
     const e = $('#sr-isi', SB); if (!e) return; $('#sr-sv', SB).hidden = !J.id; if (!J.id) { e.innerHTML = gagal ? '<p class="keterangan" style="margin-top:.6rem">Riwayat indeks belum bisa dimuat.</p><button class="tautan" data-act="sasaranulang">Coba lagi</button>' : '<p class="keterangan er-tunggu">Memuat riwayat 20 tahun</p>'; return; }
-    const p = porto(), fokus = document.activeElement?.id?.startsWith('sr-') ? [document.activeElement.id, document.activeElement.selectionStart] : null, y = SB.scrollTop;
+    const p = porto(), fokus = document.activeElement?.id?.startsWith('sr-') ? [document.activeElement.id, document.activeElement.selectionStart, document.activeElement.selectionEnd] : null, y = SB.scrollTop;
     e.innerHTML = `<div class="geser sr-n" role="group" aria-label="Tujuan">${[...new Set([...NAMA, X.n])].map((n) => `<button class="keping" data-srn="${esc(n)}" aria-pressed="${X.n === n}">${esc(n)}</button>`).join('')}</div>
     <div id="sr-h" aria-live="polite"></div><div id="sr-g"></div>
     <h2>Rencana</h2>${kolom('sr-target', 'Target', X.target)}<div class="al-syarat ${X.inflasi ? 'on' : ''} sr-inf"><button role="switch" aria-checked="${X.inflasi}" data-act="sasaraninflasi"><span><b>Sesuaikan inflasi</b><small id="sr-nom"></small></span><i aria-hidden="true"></i></button></div>
@@ -33,14 +33,14 @@ const SASARAN = (() => {
     <h2>Alokasi</h2><p class="keterangan kecil" id="sr-al"></p>${seg('srs', PORSI.map((v) => [v, `${v * 100}%`]), X.saham)}${pasar().length > 1 ? `<div id="sr-ps" style="margin-top:.6rem">${seg('srp', pasar(), efektif(X).pasar)}</div>` : ''}
     <div id="sr-s"></div><div id="sr-l"></div>
     <p class="halus">1.000 simulasi dari return bulanan ${tahunData()} tahun, diacak per 12 bulan. Asumsi setelah pajak: dividen IHSG 3,2% dan S&P 500 1,1%, deposito 3%, inflasi 3% per tahun. Setoran tetap, tidak naik mengikuti inflasi. Tanpa fee, kurs, dan pajak penjualan. Pasar bisa lebih buruk dari 20 tahun terakhir.</p>`;
-    if (fokus) { const f = $('#' + fokus[0], SB); if (f) { f.focus({ preventScroll: true }); if (fokus[1] != null) f.setSelectionRange(fokus[1], fokus[1]); } SB.scrollTop = y; } hitung();
+    if (fokus) { const f = $('#' + fokus[0], SB); if (f) { f.focus({ preventScroll: true }); if (fokus[1] != null) f.setSelectionRange(fokus[1], fokus[2]); } } hitung(); SB.scrollTop = y;
   }
   const tahunData = () => { const s = siap(X); return s ? Math.round(s.n1 / 12) : 20; };
   function hitung() {
     const h = $('#sr-h', SB); if (!h) return; P = siap(X); const g = $('#sr-g', SB), s = $('#sr-s', SB), t = $('#sr-th', SB); $('#sr-tt', SB).textContent = `${X.th} tahun, ${bln(sd())}`; t.style.setProperty('--n', `${((Math.min(30, X.th) - 1) / 29) * 100}%`);
     $('#sr-nom', SB).textContent = X.target ? `${rp(X.target)} hari ini setara ${jt(H.nominal(X.target, X.th, true))} di ${bln(sd())}` : 'Inflasi 3% per tahun'; const ps = efektif(X).pasar;
     $('#sr-al', SB).textContent = X.saham ? `Saham ${X.saham * 100}%${X.saham < 1 ? `, deposito ${100 - X.saham * 100}%` : ''}. ${H.PASAR[ps] === 'Keduanya' ? 'IHSG dan S&P 500' : H.PASAR[ps]} ${pct(P.cagr * 100).replace('+', '')} per tahun, termasuk dividen.` : 'Seluruhnya deposito, tanpa risiko pasar.'; const q = $('#sr-ps', SB); if (q) q.hidden = !X.saham;
-    const q2 = $('#sr-lama', SB); q2.hidden = !buka; if (buka) q2.textContent = `Rencana dari ${bln(buka.at)}. Isi dana awal dengan saldo sekarang${buka.inflasi && buka.target !== X.target ? `; target ${jt(buka.target)} sudah disesuaikan inflasi` : ''}.`;
+    const q2 = $('#sr-lama', SB); q2.hidden = !buka; if (buka) q2.textContent = `Rencana dari ${bln(buka.at)}. Isi dana awal dengan saldo sekarang${buka.inflasi && buka.target !== X.target ? `; target ${jt(buka.target)} sudah disesuaikan inflasi` : ''}${SD || X.th !== 1 ? '' : `. Tenggat lama ${bln(buka.sd)}, yang baru ${bln(sd())}`}.`;
     if (!X.target) { h.innerHTML = '<p class="keterangan" style="margin-top:1rem">Isi target dana.</p>'; g.innerHTML = s.innerHTML = ''; tersimpan(); return; }
     const p = H.peluang(P, X), k = KATA[H.status(p)]; K = H.kipas(P, X); titik = -1;
     h.innerHTML = `<div class="sr-p"><b class="${k[0]}">${persen(p)}</b><span><b>Peluang tercapai</b><small>${k[1]}. ${kata(p)}</small></span></div>`; grafik(g); solusi(s, p); tersimpan();
@@ -67,18 +67,18 @@ const SASARAN = (() => {
   }
   // Rencana tersimpan dihitung ulang dengan data terbaru setiap dibuka
   function tersimpan() {
-    const e = $('#sr-l', SB); if (!e) return; e.innerHTML = L.length ? `<h2>Tersimpan</h2><div class="pf-s">${L.map((x, i) => { const z = H.lanjut(x, Date.now()), S = z.lama ? null : siap(x), p = S ? H.peluang(S, x) : null, ket = z.habis ? 'jatuh tempo' : z.lama ? 'perbarui dana awal' : p == null ? '' : `peluang ${persen(p)}`; return `<div><button data-srbuka="${i}"><b>${esc(x.n)} ${jt(x.target)}</b><small>${bln(x.sd)}, ${jt(x.setor)}/bln${ket ? `, ${ket}` : ''}</small></button><button class="ikon" data-srhapus="${i}" aria-label="Hapus ${esc(x.n)}">${ICON.x}</button></div>`; }).join('')}</div>` : '';
+    const e = $('#sr-l', SB); if (!e) return; e.innerHTML = L.length ? `<h2>Tersimpan</h2><div class="pf-s">${L.map((x, i) => { const z = H.lanjut(x, Date.now()), S = z.lama ? null : siap(x), p = S ? H.peluang(S, x) : null, ket = z.habis ? 'jatuh tempo' : z.dekat ? `tinggal ${z.bulan} bulan` : z.lama ? 'perbarui dana awal' : x.pasar !== 'id' && x.saham && !J.us ? 'data S&P 500 belum dimuat' : p == null ? '' : `peluang ${persen(p)}`; return `<div><button data-srbuka="${i}"><b>${esc(x.n)} ${jt(x.target)}</b><small>${bln(x.sd)}, ${jt(x.setor)}/bln${ket ? `, ${ket}` : ''}</small></button><button class="ikon" data-srhapus="${i}" aria-label="Hapus ${esc(x.n)}">${ICON.x}</button></div>`; }).join('')}</div>` : '';
   }
   const nanti = () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(() => { hitung(); catat(); }); };
   // Titik ribuan ditulis selagi mengetik, kursor tetap di angka yang sama dihitung dari kanan
   document.addEventListener('input', (e) => {
     const k = { 'sr-target': 'target', 'sr-setor': 'setor', 'sr-awal': 'awal' }[e.target.id]; if (e.target.id === 'sr-th') { SD = 0; X.th = +e.target.value; nanti(); return; } if (!k) return;
-    const t = e.target, kanan = t.value.slice(t.selectionStart).replace(/\D/g, '').length, d = t.value.replace(/\D/g, '').slice(0, 13), v = d ? F0.format(+d) : ''; X[k] = d ? +d : 0; if (t.value !== v) { t.value = v; let i = v.length, c = 0; while (i > 0 && c < kanan) if (/\d/.test(v[--i])) c++; t.setSelectionRange(i, i); } nanti();
+    const t = e.target, w = H.ketik({ v: t.value, i: t.selectionStart, jenis: e.inputType, lalu: X[k] }, F0.format); X[k] = w.n; if (t.value !== w.v) { t.value = w.v; t.setSelectionRange(w.i, w.i); } nanti();
   });
   document.addEventListener('click', (e) => {
     const b = e.target.closest?.('button'), d = b && b.dataset; if (!b) return; const g = b.parentNode?.dataset?.seg;
     if (d.srn) { X.n = d.srn; for (const x of $$('[data-srn]', SB)) x.setAttribute('aria-pressed', x === b); buzz(4); catat(); } else if (g === 'srs') { X.saham = +d.v; buzz(4); nanti(); } else if (g === 'srp') { X.pasar = d.v; buzz(4); nanti(); }
-    else if (d.srk) { if (d.srk === 'th') SD = 0; X[d.srk] = +d.n; buzz(6); catat(); isi(); } else if (d.srbuka) { const x = L[+d.srbuka]; if (!x) return; const { at, sd: akhir, ...y } = x, z = H.lanjut(x, Date.now()); Object.assign(X, y, { th: Math.max(1, z.th), target: z.target }); SD = z.habis ? 0 : akhir; buka = z.lama ? x : null; buzz(5); catat(); isi(); SB.scrollTop = 0; }
+    else if (d.srk) { if (d.srk === 'th') SD = 0; X[d.srk] = +d.n; buzz(6); catat(); isi(); } else if (d.srbuka) { const x = L[+d.srbuka]; if (!x) return; const { at, sd: akhir, ...y } = x, z = H.lanjut(x, Date.now()); Object.assign(X, y, { th: Math.max(1, z.th), target: z.target }); SD = z.habis || z.dekat ? 0 : akhir; buka = z.lama ? x : null; buzz(5); catat(); isi(); SB.scrollTop = 0; }
     else if (d.srhapus) { const i = +d.srhapus, x = L[i]; if (!x) return; L.splice(i, 1); catat(); tersimpan(); toast(`${x.n} dihapus`, 'Batalkan', () => { L.splice(i, 0, x); catat(); tersimpan(); }); }
   });
   Object.assign(ACT, {
@@ -86,8 +86,9 @@ const SASARAN = (() => {
     sasaranporto: () => { X.awal = porto(); buzz(5); catat(); isi(); },
     sasaransimpan: () => { if (!X.target) return toast('Isi target dana'); const lama = L.indexOf(buka), i = lama >= 0 ? lama : L.findIndex((x) => x.n === X.n && x.target === X.target); if (i < 0 && L.length >= JS) return toast(`Maksimal ${JS} rencana`); const o = { ...X, at: Date.now(), sd: sd() }; buka = null; if (i >= 0) L[i] = o; else L.push(o); if (!catat()) return; buzz(8); hitung(); toast(i >= 0 ? 'Rencana diperbarui' : 'Rencana disimpan'); },
   });
-  // Untuk berkas cadangan: yang rusak dibuang
-  const semua = () => ({ x: { ...X }, l: L.map((x) => ({ ...x })) }), pasang = (o) => { if (!o || typeof o !== 'object' || !Array.isArray(o.l)) return; const ada = new Set(L.map((x) => `${x.n}|${x.target}`)); for (const y of rencana(o.l)) if (L.length < JS && !ada.has(`${y.n}|${y.target}`)) L.push(y); if (o.x && !dulu.x) Object.assign(X, bersih(o.x)); catat(); };
-  const segar = () => { if ($('#sr-isi', SB)) muat().then(isi); };
+  // Untuk berkas cadangan: yang rusak dibuang. pasang mengembalikan jumlah rencana yang tidak muat
+  const semua = () => ({ x: { ...X }, l: L.map((x) => ({ ...x })) }), pasang = (o) => { if (!o || typeof o !== 'object' || !Array.isArray(o.l)) return 0; let sisa = 0; const ada = new Set(L.map((x) => `${x.n}|${x.target}`)); for (const y of rencana(o.l)) if (!ada.has(`${y.n}|${y.target}`)) { if (L.length < JS) L.push(y); else sisa++; } if (o.x && !dulu.x) Object.assign(X, bersih(o.x)); catat(); return sisa; };
+  // Data baru selagi mengetik: isiannya tidak diganti, cukup hasilnya
+  const segar = () => { if ($('#sr-isi', SB)) muat().then(() => (J.id && $('#sr-h', SB) && document.activeElement?.matches('#sr-isi input') ? hitung() : isi())); };
   return { layar, semua, pasang, segar };
 })();
