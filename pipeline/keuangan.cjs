@@ -14,7 +14,8 @@ exports.susun = (raw, o) => {
   if (!raw || !raw.d) return null; const d = raw.d, ambil = (p, ks) => { for (const k of ks) if ((d[p + k] || []).length) return d[p + k]; return []; }, semua = { ...ALIR, ...SALDO };
   // Sumbu waktunya dari pendapatan, laba, dan aset, supaya satu baris yang bolong tidak menggeser kolom
   const inti = ['rev', 'ni', 'as'], sumbu = (p, n, maks) => { const l = hari(inti.flatMap((k) => ambil(p, semua[k]).map((x) => x[0]))).slice(-n); return l.length && gap(o.hari, l.at(-1)) < maks ? l : []; };
-  const y = sumbu('annual', 5, 560), q = sumbu('quarterly', 5, 300); if (!y.length && !q.length) return null;
+  // Tahun buku yang tercatat dua kali dengan angka laba rugi yang sama persis: yang lebih awal adalah salinan dari sumber
+  const isi = (k, t) => { const x = ambil('annual', semua[k]).find((z) => z[0] === t); return x ? x[1] : null; }, y = sumbu('annual', 6, 560).filter((t, i, l) => !(l[i + 1] && gap(l[i + 1], t) < 300 && isi('rev', t) != null && isi('rev', t) === isi('rev', l[i + 1]) && isi('ni', t) === isi('ni', l[i + 1]))).slice(-5), q = sumbu('quarterly', 5, 300); if (!y.length && !q.length) return null;
   const pada = (l, t) => { const x = l.find((z) => z[0] === t); return x ? x[1] : NaN; };
   // 12 bulan terakhir: angka 'trailing', atau empat kuartal berurutan. Hanya bila lebih baru dari laporan tahunan
   const akhir = hari([...q.slice(-1), ...['rev', 'ni'].flatMap((k) => ambil('trailing', semua[k]).slice(-1).map((x) => x[0]))]).at(-1), h = akhir && gap(o.hari, akhir) < 300 && (!y.length || akhir > y.at(-1)) ? akhir : null;

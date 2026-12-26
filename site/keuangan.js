@@ -74,6 +74,6 @@ const KEU = (() => {
     else if (F && sg === 'fvk') { F.k = b.dataset.v; setSeg($('[data-seg=fvn]', SB), F.sk[F.k].n); hitungFV(cur); } else if (F && sg === 'fvn') { for (const k in F.sk) F.sk[k].n = +b.dataset.v; F.ubah = F.ubah || +b.dataset.v !== 5; hitungFV(cur); } else if (F && sg === 'fve') { F.dasar = b.dataset.v; F.ubah = F.ubah || F.dasar !== (F.B.siklik && F.B.rata ? 'rata' : 'ttm'); const lama = F.sk; F.sk = susunSk(F.B, F.dasar); for (const k in F.sk) { F.sk[k].n = lama[k].n; F.sk[k].r = lama[k].r; } hitungFV(cur); }
   });
   document.addEventListener('input', (e) => { const k = e.target.dataset?.fv, F = cur && FV.get(cur.s); if (!k || !F) return; const v = +e.target.value; if (k === 'r') for (const x in F.sk) F.sk[x].r = v; else F.sk[F.k][k] = v; F.ubah = true; hitungFV(cur); });
-  Object.assign(ACT, { keulang: () => { const e = $('#keu-s', SB); if (e) { e.innerHTML = ''; buka(); } }, fvulang: () => { FV.delete(cur.s); buzz(6); fair(cur, $('#keu-s', SB).ku); } });
+  Object.assign(ACT, { keulang: () => { const e = $('#keu-s', SB); if (e) { e.innerHTML = ''; buka(); if ($('[data-act=bandulang]', SB)) ACT.bandulang(); } }, fvulang: () => { FV.delete(cur.s); buzz(6); fair(cur, $('#keu-s', SB).ku); } });
   return { wadah, buka, ambil, pembanding, bahan: bahanFV, nilai: (s, j) => { const B = bahanFV(s, j); return B && !B.tolak && susunSk(B, B.siklik && B.rata ? 'rata' : 'ttm'); } };
 })();
