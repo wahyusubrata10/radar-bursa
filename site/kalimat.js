@@ -17,6 +17,7 @@ const KALIMAT = (() => {
     rsi: { n: 'RSI', v: (s) => s.x.ri, t: n1, baku: (v) => (v <= 50 ? '<' : '>'), b: 70, k: 30, r: (v) => `RSI ${Math.round(v)}` },
     per: { n: 'PER', v: (s) => (s.f.pe > 0 ? s.f.pe : null), t: (x) => n1(x) + 'x', baku: '<', b: 20, k: 10, r: (v) => `PER ${n1(v)}x` },
     pbv: { n: 'PBV', v: (s) => (s.f.pb > 0 ? s.f.pb : null), t: (x) => n1(x) + 'x', baku: '<', b: 3, k: 1, r: (v) => `PBV ${n2(v)}x` },
+    margin: { n: 'Net margin', v: (s) => s.f.nm, t: persen, baku: '>', b: 15, k: 5, r: (v) => `net margin ${persen(v)}` },
     roe: { n: 'ROE', v: (s) => s.f.roe, t: persen, baku: '>', b: 15, k: 5, r: (v) => `ROE ${persen(v)}` },
     utang: { n: 'DER', v: (s) => (s.sec === 'Keuangan' ? null : s.f.der), t: (x) => `${n2(x / 100)}x`, baku: '<', b: 150, k: 50, r: (v) => `DER ${n2(v / 100)}x` },
     laba: { n: 'EPS growth', v: (s) => s.f.eps, t: persen, baku: '>', b: 25, k: 5, r: (v) => `EPS ${tanda(v)}` },
@@ -107,7 +108,7 @@ const KALIMAT = (() => {
   P('naik', '', 'naik|menguat|naek|terbang|melesat|meroket|menanjak|bullish|uptrend|tren naik|trend naik|hijau|naik terus|nanjak|melonjak|rally|reli|ngacir'); P('turun', '', 'turun|melemah|jatuh|anjlok|ambles|bearish|downtrend|tren turun|trend turun|merah|koreksi|terkoreksi|merosot|longsor|nyungsep|ambruk|drop|jeblok|rontok');
   for (const [k, t] of Object.entries({ d: 'hari ini|harian|sehari|hari|kemarin|tadi|td|barusan', w: 'minggu ini|seminggu|sepekan|pekan ini|mingguan|minggu|pekan', m: 'bulan ini|sebulan|bulanan|bulan|30 hari', m3: '3 bulan|tiga bulan|kuartal ini|triwulan|sekuartal|kuartal', y: 'tahun ini|setahun|tahunan|tahun|12 bulan|52 minggu' })) P('masa', k, t);
   for (const [k, t] of Object.entries({
-    harga: 'harga|harga saham|price', modal: 'modal|uang|duit|uangku|modalku|budget|bujet|dana|sekali beli|satu lot|1 lot|se lot|selot|per lot|perlot|beli 1 lot|cukup uangku', dividen: 'dividen|deviden|dividend|devident|dividen yield|yield|bagi hasil|dividend yield|yield dividen', rsi: 'rsi', per: 'per|pe|p e|per nya|price earning|rasio per', pbv: 'pbv|pb|p b|price to book', roe: 'roe|return on equity', utang: 'utang|hutang|der|debt to equity|utangnya|debt|pinjaman',
+    harga: 'harga|harga saham|price', modal: 'modal|uang|duit|uangku|modalku|budget|bujet|dana|sekali beli|satu lot|1 lot|se lot|selot|per lot|perlot|beli 1 lot|cukup uangku', dividen: 'dividen|deviden|dividend|devident|dividen yield|yield|bagi hasil|dividend yield|yield dividen', rsi: 'rsi', per: 'per|pe|p e|per nya|price earning|rasio per', pbv: 'pbv|pb|p b|price to book', roe: 'roe|return on equity', margin: 'margin|net margin|npm|nett margin|margin laba|margin bersih|net profit margin|marginnya', utang: 'utang|hutang|der|debt to equity|utangnya|debt|pinjaman',
     laba: 'laba|profit|keuntungan|pertumbuhan laba|laba tumbuh|eps|laba bersih|labanya|untungnya', nilai: 'nilai|rapor|skor|score|nilai rapor|rating', transaksi: 'transaksi|nilai transaksi|likuiditas|transaksinya|turnover', volume: 'volume|rvol|relative volume|vol|volumenya|volume transaksi', intens: 'intensity|intensitas|intensity transaksi|intensitas transaksi', kapital: 'kapitalisasi|market cap|kapital|marketcap|nilai perusahaan|kapitalisasi pasar|mcap', puncak: 'dari puncak|drawdown|dari 52w high|dari puncaknya|dari harga tertinggi|dari ath|di bawah puncak|dari tertinggi', gerak: 'gerak|atr|geraknya|gerak harian|volatilitas|naik turunnya|naik turun',
   })) P('angka', k, t);
   P('rata', '', 'rata rata|ratarata|rata 2|rata2|ma|sma|moving average|rerata|garis rata rata|mean');
@@ -142,13 +143,16 @@ const KALIMAT = (() => {
   const dekat = (w, kata) => { const maks = w.length >= 8 ? 2 : w.length >= 4 ? 1 : 0; if (!maks) return null; let m = null, d = maks + 1; for (const k of kata) { if (k.length < 4 || (w.length < 6 && k[0] !== w[0] && k[1] !== w[0])) continue; const x = beda(w, k, maks); if (x < d || (x === d && m && Math.abs(k.length - w.length) < Math.abs(m.length - w.length))) { d = x; m = k; } } return d <= maks ? m : null; };
   let simpanN = null; // kamus nama saham, dibuat sekali untuk satu daftar saham
   const namaKamus = (stocks) => { if (simpanN && simpanN.stocks === stocks) return simpanN; const l = stocks.map((s) => ({ s, c: s.s.toLowerCase(), n: potong(s.n).map((x) => x.t), k: potong(s.k || '').map((x) => x.t) })), kata = new Set(); for (const x of l) { kata.add(x.c); for (const w of [...x.n, ...x.k]) kata.add(w); } return (simpanN = { stocks, l, kata, lama: l.map((x) => rapi(`${x.s.s} ${x.s.n} ${x.s.k || ''} ${x.s.sec}`)) }); };
+  const BIASA = set('low now net app spot target strategy so se all key cost coin shop cat mar arm global data home union general american realty property simon booking');
   // Saham yang cocok dengan satu kata, yang paling tepat dulu. bebas: kotak hanya berisi satu kata, jadi potongan kata pun dicari
   const cariNama = (K, w, bebas) => { const o = []; K.l.forEach((x, i) => { const v = x.c === w ? 5 : x.k.includes(w) || x.n.includes(w) ? 4 : (w.length >= 3 || bebas) && x.c.startsWith(w) ? 3 : (w.length >= 3 || bebas) && [...x.n, ...x.k].some((y) => y.startsWith(w)) ? 2 : bebas && K.lama[i].includes(w) ? 1 : 0; if (v) o.push([x.s, v]); }); return o.sort((a, b) => b[1] - a[1] || b[0].sc - a[0].sc); };
 
   /* ---------- membaca kalimat ---------- */
   function urai(teks, ctx) {
     const K = namaKamus(ctx.stocks), tk = potong(teks), n = tk.length, X = [], koreksi = [], satuKata = n === 1, ketik = !/\s$/.test(teks);
-    const kode = (i) => K.l.find((x) => x.c === tk[i].t || x.c.replace('-', '') === tk[i].t);
+    // Kode saham US yang juga kata biasa atau hanya satu dua huruf: di dalam kalimat baru dibaca sebagai saham bila huruf besar atau diawali $
+    const samar = (s, i) => !satuKata && s.mk === 'us' && (s.s.length < 3 || BIASA.has(s.s.toLowerCase())) && T0[i - 1] !== '$' && !(/^[A-Z]+$/.test(tk[i].asli) && teks !== teks.toUpperCase()), T0 = tk.map((x) => x.t);
+    const kode = (i) => { const x = K.l.find((x) => x.c === tk[i].t || x.c.replace('-', '') === tk[i].t); return x && !samar(x.s, i) ? x : null; };
     // Kata yang tidak dikenal: buang akhiran, lalu coba tebak salah ketiknya
     tk.forEach((x, i) => { if (!/^[a-z]/.test(x.t) || VOC.has(x.t) || LEX.has(x.t) || K.kata.has(x.t) || SATUAN[x.t]) return; const p = x.t.replace(/(nya|lah|kah)$/, ''); if (p !== x.t && p.length > 2 && (VOC.has(p) || K.kata.has(p))) { x.t = p; return; } if (/^\d/.test(tk[i - 1]?.t || '') && x.t.length < 3) return;
       if (cariNama(K, x.t, satuKata).length) return; if (i === n - 1 && x.t.length >= 3 && ketik) { const c = [...VOC].filter((v) => v.startsWith(x.t)).sort((a, b) => a.length - b.length)[0]; if (c) { x.t = c; return; } } const d = dekat(p, VOC) || dekat(x.t, K.kata) || dekat(x.t, VOC); if (d) { koreksi.push([x.asli, d]); x.t = d; } });
@@ -169,7 +173,7 @@ const KALIMAT = (() => {
       if (e && L === 1) { const b = bil(i); if (b && b[2] >= 1 && /^\d/.test(w)) e = null; } if (e) { dorong({ j: e.j, k: e.k, w: T.slice(i, i + L).join(' ') }, L); continue; }
       if (w in TER) { X.push({ a: i, b: i + 1, j: 'paling' }); dorong({ j: TER[w][0], k: TER[w][1], w }, 1); continue; }
       const b = bil(i); if (b) { dorong({ j: 'bil', v: b[0], u: b[1], kira: b[3] }, b[2]); continue; }
-      let l = cariNama(K, w, satuKata); if (!satuKata && l[0]?.[1] >= 4) l = l.filter((y) => y[1] >= 4); if (l.length && (satuKata || w.length >= 3)) { dorong({ j: 'nama', l, w: tk[i].asli }, 1); continue; }
+      let l = BIASA.has(w) && !satuKata ? [] : cariNama(K, w, satuKata); if (!satuKata && l[0]?.[1] >= 4) l = l.filter((y) => y[1] >= 4); if (l.length && (satuKata || w.length >= 3)) { dorong({ j: 'nama', l, w: tk[i].asli }, 1); continue; }
       dorong({ j: 'asing', w: tk[i].asli }, 1);
     }
     return { tk, X, koreksi };

@@ -80,7 +80,7 @@ const IOS = (() => {
     new MutationObserver(warna).observe(akar, { attributes: true, attributeFilter: ['data-gelap'] }); if (meta) new MutationObserver(warna).observe(meta, { attributes: true, attributeFilter: ['content'] });
     window.visualViewport?.addEventListener('resize', ketik); visualViewport?.addEventListener('scroll', ketik);
     // Tombol Cari atau Selesai menutup papan ketik, dan menggeser hasil pencarian juga menutupnya seperti di aplikasi asli
-    document.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.isComposing && isian(e.target) && e.target.tagName !== 'TEXTAREA') e.target.blur(); });
+    document.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.isComposing && isian(e.target) && e.target.tagName !== 'TEXTAREA' && !e.target.form) e.target.blur(); });
     el('v-cari')?.addEventListener('touchmove', (e) => { const a = document.activeElement; if (isian(a) && !a.contains(e.target)) a.blur(); }, { passive: true });
     // Tekan lama pada tombol dan gambar tidak memunculkan menu; tulisan biasa dan isian tetap bisa disalin
     document.addEventListener('contextmenu', (e) => { if (e.target.closest?.('button,canvas,nav,.gr,#ptc,#gagang-lembar')) e.preventDefault(); });

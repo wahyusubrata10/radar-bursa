@@ -31,10 +31,12 @@ test('skenario: urut dari bear ke bull, exit PER tidak menganggap valuasi pasti 
 });
 test('fair value tidak tampil bila laba 12 bulan tidak mewakili usahanya; EPS siklikal dibatasi', () => {
   const o = { pe: 8, ni: 100, op: 130, tahunan: [80, 90, 100, 110] }; eq.equal(H.pagar(o), null); for (const x of [{ pe: 61 }, { old: 1 }, { luar: true }, { op: -1 }, { op: 40 }, { tahunan: [-500, 90, 100] }]) eq.ok(H.pagar({ ...o, ...x }), JSON.stringify(x)); eq.equal(H.pagar({ ...o, op: 40, keuangan: true }), null); eq.equal(H.pagar({ ...o, op: null }), null);
-  eq.equal(H.epsRata(10, 130), 15); eq.equal(H.epsRata(10, 12), 12); eq.equal(H.epsRata(10, -3), null);
+  eq.equal(H.epsRata(10, 130), 15); eq.equal(H.epsRata(10, 12), 12); eq.equal(H.epsRata(10, -3), null); eq.equal(H.epsRata(100, 2, 7000), null); eq.equal(H.epsRata(100, 2, 100), 2);
 });
 
 test('jumlah saham yang turun mendadak tidak dipakai untuk PER, PBV, dan market cap', () => {
   const F = require('../pipeline/fund.cjs'), n = (l) => ({ d: { annualOrdinarySharesNumber: l } }); eq.equal(F.sahamJanggal(n([['2022-12-31', 2296], ['2023-12-31', 1173], ['2024-12-31', 1170]])), true); eq.equal(F.sahamJanggal(n([['2022-12-31', 100], ['2023-12-31', 92], ['2024-12-31', 400]])), false, 'buyback biasa dan rights issue'); eq.equal(F.sahamJanggal(n([['2022-12-31', 100], ['2023-12-31', 10]]), [['2023-06-01', .1]]), false, 'reverse split tercatat'); eq.equal(F.sahamJanggal(null), false);
   const h = new Date(Date.now() - 80 * 864e5).toISOString().slice(0, 10), raw = (a) => ({ cur: 'IDR', d: { annualNetIncome: [[h, 50]], annualStockholdersEquity: [[h, 200]], annualOrdinarySharesNumber: [['2022-12-31', a], [h, 10]] } }); eq.equal(F.derive(raw(10), { price: 20, fx: 1 }).pe, 4); const x = F.derive(raw(20), { price: 20, fx: 1 }); eq.ok(Number.isNaN(x.pe) && Number.isNaN(x.pb) && Number.isNaN(x.marketCap)); eq.equal(x.roe, 25);
 });
+test('exit PER awal tidak melewati batas slider 50x', () => { for (const s of H.skenario({ eps: 1, p: 59, laba3: 10, per: { m: 55, sd: .2 }, med: 20, us: true })) eq.ok(s.pe <= 50, s.k); });
+test('selisih angka 12 bulan sumber dan jumlah empat kuartal', () => { const j = (t) => ({ q: ['a', 'b', 'c', 'd'], h: 'd', d: { rev: [[1], [10, 10, 10, 10], t], ni: [[1], [1, 1, 1, null], 9] } }); eq.equal(H.bedaTtm(j(40)), false); eq.equal(H.bedaTtm(j(43)), true); eq.equal(H.bedaTtm({ ...j(43), h: 'c' }), false); });

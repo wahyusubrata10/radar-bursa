@@ -27,3 +27,4 @@ test('laporan berikutnya: batas BEI, tahunan 3 bulan, kuartal 1 bulan, tahun buk
 test('pertanyaan bebas dibaca ke topik yang tepat', () => {
   for (const [t, k] of [['apakah dividennya aman', 'dividen'], ['Dividen aman gak?', 'dividen'], ['utangnya besar?', 'utang'], ['hutang', 'utang'], ['mahal atau murah', 'valuasi'], ['harga wajar berapa', 'valuasi'], ['kenapa turun hari ini?', 'gerak'], ['laba tumbuh?', 'tumbuh'], ['labanya naik?', 'tumbuh'], ['kapan entry', 'tren'], ['apa risikonya', 'risiko'], ['valuasinya gimana', 'valuasi'], ['arus kas', 'kas'], ['cuaca besok', null]]) eq.equal(H.topik(t), k, t);
 });
+test('topik dengan ejaan sehari-hari', () => { for (const [t, k] of [['resikonya apa', 'risiko'], ['stoploss di mana', 'tren'], ['turunnya karena apa', 'gerak'], ['cum date kapan', 'dividen']]) eq.equal(H.topik(t), k, t); });
