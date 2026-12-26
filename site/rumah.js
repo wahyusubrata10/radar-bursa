@@ -76,12 +76,13 @@ function home() {
   <div class="isi rumah">
     ${missed(hariData()) > 0 && !d.demo ? bagianR(`<p class="contoh">Data terakhir ${day(d.id.day)}, jangan dipakai untuk keputusan hari ini.</p>`, 'jawab') : ''}
     ${nilai ? bagianR(nilai, 'jawab rm-atas') + bagianR(tindakan, 'rm-t') : tindakan ? bagianR(tindakan, 'jawab') + bagianR(kosong, 'rm-t') : bagianR(kosong, 'jawab rm-t')}
+    ${bagianR(DAFTAR.strip(), 'dw-h')}
     ${BRIEF.pintu()}
     ${bagianR(`<div class="rm-dd"><h2>${pasar}</h2><span class="k"><small>IHSG</small> <b>${num(ix.p)}</b> <b class="${kls(ix.d)}">${pct(ix.d)}</b></span></div><div class="meter"><span class="jalur"><i></i><i></i><i></i><b style="--x:${home.x ?? reg}"></b></span></div><div class="rm-dd kecil"><button data-act="why" aria-label="Skor pasar ${reg} dari 100. Lihat komponennya">Skor <b>${reg}</b>/100</button><span class="k">${day(d.id.day)}: <b>${d.id.adv}</b> naik, <b>${d.id.dec}</b> turun</span></div>`, 'rm-p')}
     ${pekan ? bagianR(`<button class="baru" data-act="minggu"><span><b>Ringkasan mingguan</b>IHSG ${pct(CEK.ubah(ix.sp, 5))} dalam 5 hari bursa. Kinerja portofolio dan fokus minggu depan.</span><i>Buka</i></button>`) : ''}
     <section class="bagian" id="berita-h">${beritaHome()}</section>
     ${kb.length ? bagianR(`<div class="kepala"><h2>Perubahan sejak terakhir dibuka</h2></div><div class="penuh kabar">${kb.map((k) => `<button class="${k[2]}" ${k[3] ? 'data-pos' : 'data-open'}="${k[0]}"><b>${k[0]}</b><span>${esc(k[1])}</span></button>`).join('')}</div>`, '', 'id="kabar"') : ''}
-    ${bagianR(`${BRIEF.baris()}${pekan ? '' : lanjut('Ringkasan mingguan', `IHSG ${pct(CEK.ubah(ix.sp, 5))} 5 hari`, 'minggu')}${lanjut('Verifikasi klaim', 'Periksa pesan rekomendasi', 'klaim')}${lanjut('Kalender', esc(acaraDekat()) || 'Agenda bursa dan dividen', 'kalender')}`, 'lanjutan')}
+    ${bagianR(`${BRIEF.baris()}${pekan ? '' : lanjut('Ringkasan mingguan', `IHSG ${pct(CEK.ubah(ix.sp, 5))} 5 hari`, 'minggu')}${lanjut('Earnings', 'Growth laba semua emiten', 'earnings')}${lanjut('Verifikasi klaim', 'Periksa pesan rekomendasi', 'klaim')}${lanjut('Kalender', esc(acaraDekat()) || 'Agenda bursa dan dividen', 'kalender')}`, 'lanjutan')}
     ${ins ? bagianR('<div class="kepala"><h2>Pasang di HP</h2></div><p class="keterangan">Layar penuh dan bisa dibuka offline.</p><div class="duo" style="margin-top:.8rem"><button class="pil" data-act="noinstall">Nanti saja</button><button class="pil emas" data-act="install">Cara pasang</button></div>') : ''}
   </div>`;
   { const e = $('#berita-h'); e.hidden = !e.innerHTML; } home.x = reg; BRIEF.potret(); clearTimeout(home.t); home.t = setTimeout(ingatRangka, 1500);

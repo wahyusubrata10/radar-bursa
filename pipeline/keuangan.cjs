@@ -29,6 +29,14 @@ exports.susun = (raw, o) => {
   return { v: 1, cur: raw.cur, ...(ok(o.fx) ? { fx: +o.fx.toPrecision(7) } : {}), ...(ok(o.sh) ? { sh: +(o.sh / 1e6).toPrecision(8) } : {}), ...(bank(raw) ? { bank: 1 } : {}), y, q, ...(h ? { h } : {}), d: r };
 };
 
+/* Satu baris per emiten untuk layar Earnings, dari hasil susun(): [akhir kuartal, revenue, revenue setahun lalu, laba, laba setahun lalu, akhir 12 bulan, revenue 12 bulan, revenue tahun buku sebelumnya, laba 12 bulan, laba tahun buku sebelumnya, rekor: 1 bila laba 12 bulan di atas semua laba tahunan].
+   Dalam juta, rupiah untuk BEI dan mata uang laporan untuk US. Yang tidak ada: null */
+exports.baris = (k) => {
+  const N = k.d.ni; if (!N || !ok(k.fx)) return null; const R = k.d.rev || [[], [], null], u = (x) => (ok(x) ? +(x * k.fx).toPrecision(5) : null), i = k.q.length - 1, a = i < 0 ? -1 : k.q.findIndex((t) => Math.abs(gap(k.q[i], t) - 365) < 12), q = a >= 0 && ok(N[1][i]) && ok(N[1][a]);
+  const ttm = !!k.h && ok(N[2]), y = k.y.length, n = ttm ? N[2] : N[0][y - 1], z = ttm ? y - 1 : y - 2, r = ttm ? R[2] : R[0][y - 1], lama = N[0].slice(0, z + 1).filter(ok), th = z >= 0 && ok(n) && ok(N[0][z]) && gap(ttm ? k.h : k.y[y - 1], k.y[z]) < 400; if (!q && !th) return null;
+  return [...(q ? [k.q[i], u(R[1][i]), u(R[1][a]), u(N[1][i]), u(N[1][a])] : [null, null, null, null, null]), ...(th ? [ttm ? k.h : k.y[y - 1], u(r), u(R[0][z]), u(n), u(N[0][z]), +(n > 0 && lama.length >= 3 && n > Math.max(...lama))] : [null, null, null, null, null, 0])];
+};
+
 function main() {
   const arg = (k, d) => { const i = process.argv.indexOf(k); return path.resolve(i < 0 ? path.join(__dirname, '..', d) : process.argv[i + 1]); }, OUT = arg('--out', 'site/data'), CACHE = arg('--cache', '.cache'), SIMPAN = arg('--simpan', '.cache'), mulai = Date.now();
   const baca = (f) => { try { return JSON.parse(fs.readFileSync(f, 'utf8')); } catch (e) { return null; } }, tulis = (o) => { fs.mkdirSync(path.join(OUT, 'k'), { recursive: true }); for (const s in o) fs.writeFileSync(path.join(OUT, 'k', s + '.json'), JSON.stringify(o[s])); };
@@ -40,8 +48,9 @@ function main() {
       // Market cap di latest.json selalu rupiah. Jumlah saham mengikuti market cap yang tampil di layar, jadi EPS di tab ini cocok dengan PER di tempat lain
       const k = exports.susun(raw, { hari: s.day, fx, sh: s.f && s.f.mc > 0 && s.p > 0 ? s.f.mc / (us ? L.usd : 1) / s.p : NaN }); if (k) o[s.s] = { s: s.s, ...k };
     }
-    const n = Object.keys(o).length; if (n < 100) throw new Error(`hanya ${n} emiten`); tulis(o); fs.mkdirSync(SIMPAN, { recursive: true }); fs.writeFileSync(path.join(SIMPAN, 'keuangan.json'), JSON.stringify(o));
+    const B = {}; for (const s in o) { const b = exports.baris(o[s]); if (b) B[s] = b; }
+    const n = Object.keys(o).length; if (n < 100) throw new Error(`hanya ${n} emiten`); tulis(o); fs.writeFileSync(path.join(OUT, 'laba.json'), JSON.stringify({ v: 1, at: L.at, d: B })); fs.mkdirSync(SIMPAN, { recursive: true }); fs.writeFileSync(path.join(SIMPAN, 'keuangan.json'), JSON.stringify(o)); fs.writeFileSync(path.join(SIMPAN, 'laba.json'), JSON.stringify({ v: 1, at: L.at, d: B }));
     console.log(`keuangan: ${n} emiten, ${((Date.now() - mulai) / 1000).toFixed(1)} detik`);
-  } catch (e) { const l = e.message !== 'data contoh' && baca(path.join(SIMPAN, 'keuangan.json')); if (l) tulis(l); console.log('keuangan gagal:', e.message, l ? '(memakai hasil sebelumnya)' : ''); }
+  } catch (e) { const l = e.message !== 'data contoh' && baca(path.join(SIMPAN, 'keuangan.json')); if (l) { tulis(l); const b = baca(path.join(SIMPAN, 'laba.json')); if (b) fs.writeFileSync(path.join(OUT, 'laba.json'), JSON.stringify(b)); } console.log('keuangan gagal:', e.message, l ? '(memakai hasil sebelumnya)' : ''); }
 }
 if (require.main === module) main();

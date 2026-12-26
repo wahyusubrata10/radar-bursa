@@ -26,7 +26,7 @@ const KEU = (() => {
     const e = $('#ku-isi', SB); if (!e) return; T = H.tabel(j, lap, per); const k = T.baris.some((b) => b[0] === baris[lap]) ? baris[lap] : T.baris[0][0]; baris[lap] = k; const n = T.t.length;
     e.style.setProperty('--n', n); e.innerHTML = `<div class="ku-g"><div class="ku-k" id="ku-k"></div><div class="ku-p" id="ku-p" aria-hidden="true"><i class="ku-0"></i>${T.t.map((_, i) => `<span><i class="${T.ttm && i === n - 1 ? 'ttm' : ''}"></i></span>`).join('')}</div></div>
     <div class="ku-t"><div class="ku-h"><span>${mata(j)} ${T.unit[1]}</span>${T.t.map((t, i) => `<b>${kolomT(t, i)}</b>`).join('')}</div>${T.baris.map(([b, nm, jn, v]) => `<button class="ku-b" data-ku="${b}" aria-pressed="${b === k}" aria-label="${nm}. ${v.map((x, i) => `${kolomT(T.t[i], i)} ${nilai(x, jn, T.unit[0])}`).join(', ')}"><span>${nm}</span>${v.map((x) => `<b class="${x < 0 ? 'turun' : ''}">${nilai(x, jn, T.unit[0])}</b>`).join('')}</button>`).join('')}</div>
-    <p class="halus">${j.h && per === 'y' ? `12 bln: empat kuartal sampai ${bulanT(j.h)}. ` : ''}${j.cur !== 'IDR' && cur.mk === 'id' ? `Laporan dalam ${j.cur}. ` : ''}Tanda – berarti tidak tersedia di sumber data.</p>`; lukis(j, awal);
+    <p class="halus">${j.h && per === 'y' ? `12 bln: empat kuartal sampai ${bulanT(j.h)}. ` : ''}${j.cur !== 'IDR' && cur.mk === 'id' ? `Laporan dalam ${j.cur}. ` : ''}Tanda – berarti tidak tersedia di sumber data.</p><button class="tautan" data-act="lbsektor" data-mk="${cur.mk}" data-k="${esc(cur.sec)}">Earnings sektor ${esc(cur.sec)}</button>`; lukis(j, awal);
   }
   // Batangnya persis di atas kolom tabelnya. Yang bergerak hanya skala dan posisi, jadi berganti baris terasa mengalir
   function lukis(j, awal) {
