@@ -18,10 +18,13 @@ const POLA = (() => {
   const status = (x) => (x[2] ? `${x[1] < 0 ? 'Breakdown' : 'Breakout'} ${hari(x[2])}${x[6] ? `, RVOL ${F1.format(x[6])}x` : ''}` : `Belum ${sebut(x)}`), sisa = (s, x) => (x[2] ? (x[4] / s.p - 1) * 100 : (x[3] / s.p - 1) * 100);
   const rekam = (mk, x) => { const r = RK[mk]?.d, k = H.JENIS[x[0]][1] ? x[0] : x[0] + (turun(x) ? '-' : '+'); return r ? r[k] : null; }, tahun = (mk) => (RK[mk] ? new Date(RK[mk].dari * 864e5).getUTCFullYear() : '');
 
+  // Rectangle yang belum berarah punya dua batas: sebut juga sisi seberangnya
+  const lain = (s, x) => { if (x[1] || x[8].length < 2) return ''; const [a, b] = x[8].map((g) => g[1][1]); return turun(x) ? `Breakout di ${harga(s, Math.max(a, b))}. ` : `Breakdown di ${harga(s, Math.min(a, b))}. `; };
+
   /* ---------- kartu di tab Grafik ---------- */
   function bagian(s) {
     const x = punya(s); if (!x) return ''; const r = rekam(s.mk, x), bawah = turun(x);
-    return `<h2>Chart pattern</h2><button class="pl-k" data-pola="${s.s}">${gambar(s, x, 120, 64)}<span><b>${nm(x)}</b><small>${status(x)}</small></span></button><dl class="vb-baca pl-m"><div><dt>${bawah ? 'Breakdown' : 'Breakout'}</dt><dd>${harga(s, x[3])}</dd></div><div><dt>Target</dt><dd>${harga(s, x[4])}</dd></div>${x[5] ? `<div><dt>Invalid</dt><dd>${harga(s, x[5])}</dd></div>` : ''}</dl><p class="halus">Target dari tinggi pattern (measured move).${r ? ` Sejak ${tahun(s.mk)}, ${r.n} ${bawah ? 'breakdown' : 'breakout'} serupa: ${r.kena}% mencapai target dalam ${H.HT} hari, hari acak ${r.acak}%. Return 20 hari ${r.beda < 0 ? '−' : '+'}${F1.format(Math.abs(r.beda))} poin terhadap saham lain${r.cap ? '' : ', tidak signifikan'}.` : ''}</p>`;
+    return `<h2>Chart pattern</h2><button class="pl-k" data-pola="${s.s}">${gambar(s, x, 120, 64)}<span><b>${nm(x)}</b><small>${status(x)}</small></span></button><dl class="vb-baca pl-m"><div><dt>${bawah ? 'Breakdown' : 'Breakout'}</dt><dd>${harga(s, x[3])}</dd></div><div><dt>Target</dt><dd>${harga(s, x[4])}</dd></div>${x[5] ? `<div><dt>Invalid</dt><dd>${harga(s, x[5])}</dd></div>` : ''}</dl><p class="halus">${lain(s, x)}Target dari tinggi pattern (measured move).${r ? ` Sejak ${tahun(s.mk)}, ${r.n} ${bawah ? 'breakdown' : 'breakout'} serupa: ${r.kena}% mencapai target dalam ${H.HT} hari, hari acak ${r.acak}%. Return 20 hari ${r.beda < 0 ? '−' : '+'}${F1.format(Math.abs(r.beda))} poin terhadap saham lain${r.cap ? '' : ', tidak signifikan'}.` : ''}</p>`;
   }
   const wadah = (s) => `<div id="pola-s">${bagian(s)}</div>`;
 
