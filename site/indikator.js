@@ -7,13 +7,15 @@ const INDIKATOR = (() => {
     ['Tren', [['m20', 'MA20', 'Simple moving average 20', 'matahari'], ['m50', 'MA50', 'Simple moving average 50', 'air'], ['m200', 'MA200', 'Simple moving average 200', 'ungu'], ['strend', 'SuperTrend', 'ATR 10, pengali 3', 'naik'], ['ichi', 'Ichimoku Cloud', '9, 26, 52', 'turun'], ['adx', 'ADX dan DMI', 'Kekuatan tren, 14']]],
     ['Momentum', [['rsi', 'RSI', 'Relative strength index 14'], ['macd', 'MACD', '12, 26, 9'], ['stoch', 'Stochastic', '14, 3, 3']]],
     ['Volatilitas', [['bb', 'Bollinger', '20, 2 standar deviasi', 'redup']]],
-    ['Volume', [['ramai', 'Volume', 'Volume per bar'], ['vwap', 'VWAP 20', 'Harga rata-rata tertimbang volume', 'ink'], ['profil', 'Volume profile', 'Volume per level harga', 'ungu'], ['mfi', 'MFI', 'Money flow index 14'], ['obv', 'OBV', 'On-balance volume']]],
+    ['Volume', [['ramai', 'Volume', 'Volume per bar'], ['vwap', 'VWAP 20', 'Harga rata-rata tertimbang volume', 'teks'], ['profil', 'Volume profile', 'Volume per level harga', 'ungu'], ['mfi', 'MFI', 'Money flow index 14'], ['obv', 'OBV', 'On-balance volume']]],
     ['Tampilan', [['lilin', 'Candlestick', 'Open, high, low, close'], ['heikin', 'Heikin Ashi', 'Candle rata-rata, bukan harga transaksi']]],
     ['Level dan penanda', [['rencana', 'Trading plan', 'Area entry, target, stop loss', 'matahari'], ['lantai', 'S/R', 'Support dan resistance terdekat', 'air'], ['tanda', 'Cross & breakout', 'Golden cross, breakout 50 hari'], ['acara', 'Event', 'Dividen, split, berita, transaksi'], ['pola', 'Pattern', 'Chart pattern yang terdeteksi', 'ungu']]],
   ];
+  // Sekali ketuk: mengganti semua indikator, tidak menyentuh trading plan, S/R, dan penanda
+  const PRESET = { swing: ['Swing', 'lilin m20 m50 bb rsi ramai'], tren: ['Trend following', 'lilin strend m50 m200 adx'], volume: ['Volume', 'lilin vwap ramai profil obv mfi'], awan: ['Ichimoku', 'lilin ichi ramai'], bersih: ['Bersih', 'lilin'] };
   const PENDEK = { ichi: 'Ichimoku', adx: 'ADX', vwap: 'VWAP' }, SEMUA = GRUP.flatMap((x) => x[1]), I = Object.fromEntries(SEMUA.map((x) => [x[0], x])), LAMA = ['rencana', 'lantai', 'lilin', 'm20', 'm50', 'm200', 'bb', 'ramai', 'profil', 'rsi', 'macd', 'tanda', 'acara', 'pola'];
   let ada = () => true, urut = [], fokus = null;
-  const kotak = (w) => (w ? `<i class="kotakwarna" style="--w:var(--${w})"></i>` : '');
+  const kotak = (w) => (w ? `<i class="kotakwarna" style="--w:${w === 'teks' ? 'currentColor' : `var(--${w})`}"></i>` : '');
   const kepingnya = (k) => `<button class="keping" data-lapis="${k}" aria-pressed="${!!LP[k]}">${kotak(I[k][3])}${PENDEK[k] || I[k][1]}</button>`;
   // Deret tombol di bawah grafik: pintu panel, yang menyala, lalu yang lain. Indikator baru muncul di sini hanya bila menyala
   function keping(s, plan) {
@@ -31,8 +33,13 @@ const INDIKATOR = (() => {
     if (!G || !I[k]) return; const on = !G.S.layer[k]; pasang(k, on);
     if (LAJURB.includes(k)) { urut = urut.filter((x) => x !== k && LP[x]); if (on) { urut.push(k); while (urut.length > G.muat()) { const x = urut.shift(); pasang(x, false); toast(`${PENDEK[x] || I[x][1]} dilepas, maksimal ${G.muat()} panel`); } } }
     if (on && k === 'heikin' && LP.lilin) pasang('lilin', false); if (on && k === 'lilin' && LP.heikin) pasang('heikin', false);
-    store.set('lapis', LP); G.minta(); buzz(4);
+    store.set('lapis', LP); G.minta(); buzz(4); tandai();
   }
+
+  const TEKNIS = GRUP.slice(0, 5).flatMap((x) => x[1].map((y) => y[0])), isiPreset = (n) => PRESET[n][1].split(' ');
+  const cocok = () => Object.keys(PRESET).find((n) => { const l = isiPreset(n); return TEKNIS.every((k) => !!LP[k] === l.includes(k)); });
+  function tandai() { const c = cocok(); for (const b of $$('[data-inpre]', LB)) b.setAttribute('aria-pressed', b.dataset.inpre === c); }
+  function preset(n) { if (!G || !PRESET[n]) return; const l = isiPreset(n); for (const k of TEKNIS) if (!!LP[k] !== l.includes(k)) pasang(k, l.includes(k)); urut = LAJURB.filter((k) => LP[k]); store.set('lapis', LP); G.minta(); buzz(6); tandai(); }
 
   /* ---------- panel ---------- */
   const AR = { '1': ['naik', 'Bullish'], '0': ['', 'Netral'], '-1': ['turun', 'Bearish'] }, harga = (v, q) => { const x = v / q; return cur.mk === 'us' ? F2.format(x) : F0.format(x); };
@@ -46,11 +53,14 @@ const INDIKATOR = (() => {
   const baris = ([k, n, t, w], b) => `<button class="in-b" role="switch" aria-checked="${!!G.S.layer[k]}" data-lapis="${k}"><span><b>${kotak(w)}${n}</b><small>${t}</small></span>${b ? `<em class="${b[0]}">${b[1]}</em>` : '<em></em>'}<i class="in-s" aria-hidden="true"></i></button>`;
   function buka() {
     if (!G || !cur || !G.S.pan || $('#ind', LB)) return; ACARA.tutup(); fokus = document.activeElement; const b = bacaan(), e = document.createElement('div'); e.id = 'ind'; e.className = 'ind'; e.setAttribute('role', 'dialog'); e.setAttribute('aria-label', 'Indikator');
-    e.innerHTML = `<div class="in-k"><h2>Indikator</h2><small>${{ D: 'Harian', W: 'Mingguan', M: 'Bulanan' }[G.S.tf]}</small><button class="ikon" data-act="intutup" aria-label="Tutup">${ICON.x}</button></div><div class="in-l">${GRUP.map(([n, l]) => { const m = l.filter((x) => ada(x[0])); return m.length ? `<h3>${n}</h3>${m.map((x) => baris(x, b[x[0]])).join('')}` : ''; }).join('')}</div>`;
-    LB.append(e); $('.in-k .ikon', e).focus({ preventScroll: true }); buzz(5);
+    e.innerHTML = `<div class="in-k"><h2>Indikator</h2><small>${{ D: 'Harian', W: 'Mingguan', M: 'Bulanan' }[G.S.tf]}</small><button class="ikon" data-act="intutup" aria-label="Tutup">${ICON.x}</button></div><div class="in-l"><div class="geser in-pr" role="group" aria-label="Preset">${Object.entries(PRESET).map(([k, x]) => `<button class="keping" data-inpre="${k}">${x[0]}</button>`).join('')}</div>${GRUP.map(([n, l]) => { const m = l.filter((x) => ada(x[0])); return m.length ? `<h3>${n}</h3>${m.map((x) => baris(x, b[x[0]])).join('')}` : ''; }).join('')}</div>`;
+    LB.append(e); tandai(); $('.in-k .ikon', e).focus({ preventScroll: true }); buzz(5);
   }
   function tutup(langsung) { const e = $('#ind', LB); if (!e) return false; e.id = ''; if (langsung || hemat.matches) e.remove(); else { e.classList.add('pergi'); e.inert = true; setTimeout(() => e.remove(), 170); } if (fokus?.isConnected) fokus.focus({ preventScroll: true }); fokus = null; return true; }
-  Object.assign(ACT, { indikator: buka, intutup: () => tutup() });
+  // Dari daftar alat: grafik penuh saham pertama di watchlist, atau yang transaksinya terbesar, langsung dengan panelnya
+  function langsung() { const c = watch.find((x) => BY[x]) || DATA.stocks.filter((s) => s.mk === 'id' && !s.old).sort((a, b) => b.val - a.val)[0].s, h = Date.now(); openStock(c); const t = setInterval(() => { if (!isOpen || !cur || cur.s !== c || Date.now() - h > 9e3) return clearInterval(t); if (!G || G.S.kosong) return; clearInterval(t); besar(true); setTimeout(() => { if (cur?.s === c && G?.S.pan) buka(); }, 450); }, 120); }
+  Object.assign(ACT, { indikator: buka, sorotindi: langsung, intutup: () => tutup() });
+  document.addEventListener('click', (e) => { const b = e.target.closest?.('[data-inpre]'); if (b) preset(b.dataset.inpre); });
   document.addEventListener('pointerdown', (e) => { if ($('#ind', LB) && !e.target.closest?.('#ind') && !e.target.closest?.('#cv')) tutup(); }, true);
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && $('#ind', LB)) { e.stopPropagation(); tutup(); } }, true);
   return { keping, alih, tutup, buka };
