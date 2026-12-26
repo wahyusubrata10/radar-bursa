@@ -36,7 +36,7 @@ const KALIMAT = (() => {
   const sg = (k) => (s) => (s.sg || []).includes(k), rv = (s) => (s.x.rv ? `RVOL ${n1(s.x.rv)}x` : '');
   // Sifat tanpa angka. q: artinya, ditulis apa adanya di layar; u: [nilai, 1 besar dulu / -1 kecil dulu, tulisan]
   // Strategi investor: [lulus, ada data, berlaku] dari data/strategi.json, urutannya sama dengan STRATEGIH.KUNCI
-  const STR = (n, i) => ({ n: `Strategi ${n}`, q: 'lolos semua kriteria atau kurang 1', f: (s) => !!s.guru && s.guru[i * 3 + 2] > 0 && s.guru[i * 3 + 2] - s.guru[i * 3] <= 1, u: [(s) => s.guru[i * 3] / s.guru[i * 3 + 2], 1, `kriteria ${n} terbanyak`], r: (s) => (s.guru ? `${n} ${s.guru[i * 3]}/${s.guru[i * 3 + 2]}` : '') });
+  const STR = (n, i) => ({ n: `Strategi ${n}`, q: `lolos semua kriteria atau kurang 1${i < 2 ? ', tanpa sektor keuangan' : ''}`, f: (s) => !!s.guru && s.guru[i * 3 + 2] > 0 && s.guru[i * 3 + 2] - s.guru[i * 3] <= 1, u: [(s) => s.guru[i * 3] / s.guru[i * 3 + 2], 1, `kriteria ${n} terbanyak`], r: (s) => (s.guru ? `${n} ${s.guru[i * 3]}/${s.guru[i * 3 + 2]}` : '') });
   const SIFAT = {
     graham: STR('Graham', 0), buffett: STR('Buffett', 1), lynch: STR('Lynch', 2), canslim: STR('CANSLIM', 3), minervini: STR('Minervini', 4),
     murah: { n: 'Undervalued', q: 'skor valuasi min. 60', f: (s) => s.rep.wajar >= 60, u: [(s) => s.rep.wajar, 1, 'valuasi termurah'], r: (s) => `valuasi ${s.rep.wajar}` },
@@ -274,6 +274,9 @@ if (typeof module !== 'undefined') module.exports = KALIMAT;
 /* ---------- layar: dipanggil listStocks() di app.js. Mengembalikan true bila kotaknya terisi atau sedang diketuk ---------- */
 if (typeof document !== 'undefined') (() => {
   const CONTOH = ['bank PBV di bawah 1', 'dividen di atas 5% ROE di atas 15%', 'tambang uptrend', 'RSI di bawah 30', 'breakout', 'blue chip dekat support', 'small cap likuid', 'amerika teknologi'];
+  // Data yang datang menyusul: kalau belum ada, hasil kosong bukan berarti tidak ada yang cocok
+  const SUMBER = () => [[/^(urut)?(fskor|zskor|ev|roic)$/, SKOR], [/^(graham|buffett|lynch|canslim|minervini)$/, STRATEGI]], kurang = (p) => SUMBER().filter(([k, m]) => !m.siap() && p.some((x) => k.test(x.k)));
+  ACT.kuerimuat = () => Promise.all(SUMBER().filter((x) => !x[1].siap()).map((x) => x[1].muat())).then(listStocks);
   let R = null, ketuk = false, hitungC = null; // R: hasil terakhir; ketuk: kotak kosong sedang diketuk
   const konteks = () => { const kabar = (n) => new Set(BERITA ? BERITA.items.flatMap((x) => x.s.filter((q) => q[1] === n).map((q) => q[0])) : []); return { stocks: DATA.stocks, usd: DATA.usd || 1, mk: ui.mk, milik: new Set(W.pos.map((x) => x.s)), pantau: new Set(watch), baik: kabar(1), buruk: kabar(-1) }; };
   KALIMAT.coba = (t) => { const r = KALIMAT.jalan(t, konteks()); return r.paham.length && !r.paham.every((x) => x.j === 'nama') && !r.lepas ? { n: r.total, arti: r.paham.map((x) => x.n), l: r.l.slice(0, 5) } : null; }; // dipakai pencarian universal
@@ -290,6 +293,7 @@ if (typeof document !== 'undefined') (() => {
     const isi = (a) => a.map((s) => { const t = cumaNama || s.tp ? s.n : R.ket(s); return row(s, t, /spesial/.test(t)); }).join(''), el = $('#lst'); $('#arti-g').hidden = !l.length; $('#arti-g').textContent = 'Kueri diproses di perangkat ini. Hasil mencerminkan kondisi terakhir, bukan prediksi.';
     if (l.length) { el.innerHTML = isi(l.slice(0, 24)); const susul = (i) => { if (i >= l.length) return el.insertAdjacentHTML('beforeend', barisLain()); el.insertAdjacentHTML('beforeend', isi(l.slice(i, i + 24))); listStocks.t = setTimeout(susul, 32, i + 24); }; if (l.length > 24) listStocks.t = setTimeout(susul, 60, 24); else el.insertAdjacentHTML('beforeend', barisLain()); return true; }
     if (lain.length) { e.innerHTML = ''; el.innerHTML = barisLain(); $('#arti-g').hidden = true; return true; }
+    if (kurang(p).length) { el.innerHTML = `<div class="kosong"><b>Data untuk kriteria ini belum dimuat</b></div><div style="padding:.6rem var(--tepi)"><button class="pil lebar" data-act="kuerimuat">Coba lagi</button></div>`; return true; }
     const g = R.longgar; el.innerHTML = `<div class="kosong"><b>${p.length ? 'Tidak ada saham yang memenuhi semua kriteria' : R.abai.some((x) => x.q) ? 'Belum bisa dicari' : 'Tidak ditemukan'}</b>${g ? `Hasil terdekat: tanpa "${esc(g.t)}".` : p.length ? 'Ubah kriteria.' : 'Coba kode seperti BBCA, nama emiten, atau contoh di bawah.'}</div>${g ? `<div style="padding:.6rem var(--tepi)"><button class="pil emas lebar" data-lepaskata="${g.i}">Lepas "${esc(g.t)}", dapat ${g.n} saham</button></div>` : ''}${p.length ? '' : `<div style="padding-inline:var(--tepi)">${contoh()}</div>`}`; return true;
   };
   const isiKotak = (t) => { ketuk = false; $('#q').value = ui.q = t; $('#q').blur(); $('#v-cari').scrollTop = 0; listStocks(); };
