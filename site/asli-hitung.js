@@ -37,14 +37,14 @@ const ASLI = (() => {
   function jalankan(jual, tx, f, hari, sen, indeks) {
     const U = { split: 0, dividen: 1, beli: 2, jual }, akhir = tx.reduce((a, x) => (x.t > a ? x.t : a), hari);
     const l = [...f.pecah.map(([t, n, k]) => ({ t, a: 'split', n, k })), ...f.dv.map(([t, rp]) => ({ t, a: 'dividen', rp })), ...tx].filter((x) => x.t <= akhir).map((x, i) => [x, i]).sort(([x, i], [y, j]) => (x.t < y.t ? -1 : x.t > y.t ? 1 : U[x.a] - U[y.a] || i - j)).map((x) => x[0]);
-    const o = { q: 0, modal: 0, beli: 0, jual: 0, dasar: 0, dividen: 0, dvl: [], pecah: [], salah: null, buka: null, unit: 0, kas: 0, banding: !!indeks, fee: 0, arus: [] }; // arus: [tanggal, uang keluar masuk portofolio, uang yang sama di pembanding]
+    const o = { q: 0, modal: 0, beli: 0, jual: 0, dasar: 0, dividen: 0, dvl: [], tutup: [], pecah: [], salah: null, buka: null, unit: 0, kas: 0, banding: !!indeks, fee: 0, arus: [] }; // arus: [tanggal, uang keluar masuk portofolio, uang yang sama di pembanding]
     for (const e of l) {
       if (e.a === 'split') { if (!o.q) continue; const q = Number((BigInt(o.q) * BigInt(e.n)) / BigInt(e.k)); o.pecah.push({ t: e.t, dari: o.q, jadi: q, n: e.n, k: e.k }); o.q = q; } // pecahan selembar tidak dibagikan
       else if (e.a === 'dividen') { if (!o.q) continue; const k = kali(o.q, Math.round(e.rp * 1e4), 1e4), b = k - kali(k, PAJAK, 10000); o.dividen += b; o.dvl.push({ t: e.t, q: o.q, rp: e.rp, b }); o.arus.push([e.t, b, 0]); }
       else { const ix = indeks ? indeks(e.t > hari ? hari : e.t) : null; if (!(ix > 0)) o.banding = false;
         if (e.a === 'beli') { const b = bayar(e.q, e.h); if (!o.q) o.buka = e.t; o.q += e.q; o.modal += b; o.beli += b; o.fee += b - kotor(e.q, e.h); o.arus.push([e.t, -b, -b]); if (ix > 0) o.unit += b / ix; }
         else if (e.q > o.q) o.salah ??= { id: e.id, t: e.t, punya: o.q, q: e.q }; // tidak dihitung, dan ditandai di layar
-        else { const n = terima(e.q, e.h), m = e.q === o.q ? o.modal : kali(o.modal, e.q, o.q), b = e.q / o.q; o.jual += n; o.dasar += m; o.modal -= m; o.fee += kotor(e.q, e.h) - n; o.arus.push([e.t, n, ix > 0 ? o.unit * b * ix : 0]); if (ix > 0) { o.kas += o.unit * b * ix; o.unit *= 1 - b; } o.q -= e.q; } } // pembanding dijual sebagian yang sama, di hari yang sama
+        else { const n = terima(e.q, e.h), m = e.q === o.q ? o.modal : kali(o.modal, e.q, o.q), b = e.q / o.q; o.jual += n; o.dasar += m; o.tutup.push({ t: e.t, buka: o.buka, q: e.q, h: e.h, u: n - m, dasar: m }); o.modal -= m; o.fee += kotor(e.q, e.h) - n; o.arus.push([e.t, n, ix > 0 ? o.unit * b * ix : 0]); if (ix > 0) { o.kas += o.unit * b * ix; o.unit *= 1 - b; } o.q -= e.q; } } // pembanding dijual sebagian yang sama, di hari yang sama
     }
     o.adaHarga = sen > 0 || !o.q; o.nilai = !o.q ? 0 : sen > 0 ? terima(o.q, sen) : o.modal; // tanpa harga: sebesar modalnya, dan ditandai
     if (o.q && sen > 0) o.fee += kotor(o.q, sen) - o.nilai; else if (o.q) o.fee -= o.modal - kali(o.modal, 10000, 10000 + BELI); /* tanpa harga: nilainya sama dengan modal, jadi fee belinya belum menjadi rugi */ o.terjual = o.jual - o.dasar; o.untung = o.nilai - o.modal + o.terjual + o.dividen; const kini = indeks ? indeks(hari) : null;
