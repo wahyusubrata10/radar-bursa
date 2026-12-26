@@ -101,5 +101,5 @@
     if (t === 'gerak') return bantu.gerak ? O(`${s.d > 0 ? 'Naik' : s.d < 0 ? 'Turun' : 'Tidak berubah'} ${s.d ? P(Math.abs(s.d)) : ''}`.trim(), [bantu.gerak, bantu.kabar || ''], 'grafik') : null;
     return null;
   }
-  return { valuasi, kasus, ringkas, pantau, laporanBerikut, topik, jawab, mutu, TOPIK };
+  return { luar, valuasi, kasus, ringkas, pantau, laporanBerikut, topik, jawab, mutu, TOPIK };
 });
