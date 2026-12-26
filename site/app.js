@@ -120,7 +120,7 @@ function kabar() {
 const pecahan = (s, t) => (s.pecah || []).filter(([d]) => d <= s.day && Date.parse(d) > t), kaliPecah = (s, t) => pecahan(s, t).reduce((a, x) => a * x[1], 1);
 let LIHAT = store.get('lihat', null);
 const ingat = () => { if (!DATA) return; const o = {}; for (const c of [...W.pos.map((x) => x.s), ...watch]) if (BY[c]) o[c] = { p: BY[c].p, v: BY[c].v, t: Date.now() }; store.set('lihat', o); };
-const breadth = (d) => { const diam = Math.max(0, d.n - d.adv - d.dec); return `<div class="bagi" aria-hidden="true"><i style="flex:${d.adv};background:var(--h1)"></i>${diam ? `<i style="flex:${diam};background:var(--garis)"></i>` : ''}<i style="flex:${d.dec};background:var(--m1)"></i></div><div class="ketb"><span class="naik">${d.adv} naik</span>${diam ? `<span class="diam">${diam} tetap</span>` : ''}<span class="turun">${d.dec} turun</span></div>`; };
+const breadth = (d) => { const diam = Math.max(0, (d.nb || d.n) - d.adv - d.dec); return `<div class="bagi" aria-hidden="true"><i style="flex:${d.adv};background:var(--h1)"></i>${diam ? `<i style="flex:${diam};background:var(--garis)"></i>` : ''}<i style="flex:${d.dec};background:var(--m1)"></i></div><div class="ketb"><span class="naik">${d.adv} naik</span>${diam ? `<span class="diam">${diam} tetap</span>` : ''}<span class="turun">${d.dec} turun</span></div>`; };
 const KATA_ANGKA = ['Tidak ada', 'Satu', 'Dua', 'Tiga', 'Empat', 'Lima', 'Enam', 'Tujuh', 'Delapan', 'Sembilan', 'Sepuluh'], sebut = (n) => KATA_ANGKA[n] || F0.format(n);
 const lanjut = (t, k, act) => `<button class="lanjut" data-act="${act}"><b>${t}</b><span>${k}</span></button>`;
 const jujurSheet = () => openSheet(raporSinyal(), { label: 'Track record', ulang: jujurSheet });
@@ -143,7 +143,7 @@ function raporSinyal() {
 function whySheet() {
   const d = DATA.id; openSheet(`<h2>Skor pasar ${d.reg}</h2><p class="keterangan" style="margin-bottom:.8rem">Di atas 60 bullish, di bawah 40 bearish.</p>
   ${d.comp.map((c) => COMP[c.k] ? `<details><summary><b>${COMP[c.k][0]}</b><span>${word(c.s)}</span><div class="ukuran" style="--h:${Math.max(3, c.s)};--bc:${c.s >= 65 ? 'var(--h1)' : c.s >= 40 ? 'var(--matahari)' : 'var(--m1)'}"><i></i></div></summary><p>${COMP[c.k][1]}</p></details>` : '').join('')}
-  <h2>IHSG 3 bulan</h2><div style="margin:.5rem 0 .9rem">${garisHarga(d.ix.sp, 96)}</div>${breadth(d)}<p class="halus">${d.day === wib() ? 'Hari ini' : 'Pada ' + day(d.day)} ${d.adv} saham naik dan ${d.dec} turun dari ${d.n} yang dipantau. IHSG ${num(d.ix.p)}, ${pct(d.ix.d)}.</p>${MUSIM.tombolIndeks()}`, { label: 'Skor pasar', ulang: whySheet });
+  <h2>IHSG 3 bulan</h2><div style="margin:.5rem 0 .9rem">${garisHarga(d.ix.sp, 96)}</div>${breadth(d)}<p class="halus">${d.day === wib() ? 'Hari ini' : 'Pada ' + day(d.day)} ${d.adv} saham naik dan ${d.dec} turun dari ${d.nb || d.n} yang dipantau. IHSG ${num(d.ix.p)}, ${pct(d.ix.d)}.</p>${MUSIM.tombolIndeks()}`, { label: 'Skor pasar', ulang: whySheet });
 }
 
 /* ---------- Cari ---------- */
