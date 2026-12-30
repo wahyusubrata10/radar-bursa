@@ -445,7 +445,7 @@ const utuh = (s) => s && typeof s.s === 'string' && /^[A-Z0-9.-]{1,8}$/.test(s.s
 function use(d) {
   if (!d || d.v !== 2 || !Array.isArray(d.stocks) || !d.id || !d.mood) throw new Error('format');
   if (!(d.usd > 0)) d.us = null; d.stocks = d.stocks.filter((s) => utuh(s) && (d.us || s.mk !== 'us')); if (!d.stocks.length) throw new Error('kosong'); if (!Array.isArray(d.world)) d.world = []; for (const m of [d.id, d.us]) if (m) m.rr ??= 1.3;
-  const lamaA = UBAH.angka(); DATA = d; BY = { ...LAIN.peta(), ...Object.fromEntries(d.stocks.map((s) => [s.s, s])) }; SKOR.pasang(); STRATEGI.pasang(); POLA.pasang(); CANDLE.pasang(); theme(); bacaW();
+  const lamaA = UBAH.angka(); DATA = d; BY = { ...LAIN.peta(), ...Object.fromEntries(d.stocks.map((s) => [s.s, s])) }; SKOR.pasang(); STRATEGI.pasang(); POLA.pasang(); CANDLE.pasang(); SCAN.pasang(); theme(); bacaW();
   // Saham dipecah saat dipegang: lembar bertambah, harga rencana dibagi, nilainya tetap
   for (const x of W.pos) { const s = BY[x.s], l = s ? pecahan(s, Math.max(x.at, x.pecah ? Date.parse(x.pecah) : 0)) : []; for (const [t, k] of l) { x.q = Math.max(1, Math.round(x.q * k)); if (x.plan) { x.plan.cut /= k; x.plan.t1 /= k; } if (x.last) x.last /= k; x.pecah = t; } }
   for (const t of W.tx) { const s = BY[t.s], l = s ? pecahan(s, Math.max(t.t, t.pecah ? Date.parse(t.pecah) : 0)) : []; for (const [d2, k] of l) { t.q = Math.round(t.q * k); for (const z of ['p', 'cut', 't1']) if (t[z]) t[z] /= k; t.pecah = d2; } }

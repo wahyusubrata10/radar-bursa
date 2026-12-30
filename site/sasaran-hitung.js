@@ -49,8 +49,8 @@
     const m = /([\d.,]+)\s*(ribu|rb|juta|jt|miliar|milyar|m|triliun|t)\b/i.exec(t); if (m) { const a = m[1].replace(/\.(?=\d{3}(\D|$))/g, '').replace(',', '.'); return ada(+a) ? String(Math.round(+a * KALI[m[2].toLowerCase()])) : ''; }
     return t.trim().replace(/[.,]\d{1,2}$/, '').replace(/\D/g, '');
   }
-  // Tempelan yang memuat satuan atau minimal empat digit menggantikan isi kolom; selain itu null, disisipkan seperti biasa
-  const ganti = (t) => { const d = tempel(String(t)), ada4 = d.length >= 4; return ada4 && +d <= BATAS ? +d : null; };
+  // Tempelan yang memuat satuan atau minimal empat digit menggantikan isi kolom; selain itu null, disisipkan seperti biasa. Yang melewati batas ditolak: NaN
+  const ganti = (t) => { const d = tempel(String(t)), ada4 = d.length >= 4; return !ada4 ? null : +d <= BATAS ? +d : NaN; };
   function ketik({ v, i, jenis = '', lalu = 0 }, tulis) {
     const kiri = v.slice(0, i).replace(/\D/g, '').length; let d = v.replace(/\D/g, ''), kanan = d.length - kiri;
     if (jenis === 'insertFromPaste') { d = tempel(v); kanan = Math.min(kanan, d.length); } else if (d && +d === lalu && jenis === 'deleteContentBackward' && kiri) d = d.slice(0, kiri - 1) + d.slice(kiri); else if (d && +d === lalu && jenis === 'deleteContentForward' && kanan) { d = d.slice(0, kiri) + d.slice(kiri + 1); kanan--; }
