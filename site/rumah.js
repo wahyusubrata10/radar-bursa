@@ -78,6 +78,7 @@ function home() {
   <div class="isi rumah">
     ${missed(hariData()) > 0 && !d.demo ? bagianR(`<p class="contoh">Data terakhir ${day(d.id.day)}, jangan dipakai untuk keputusan hari ini.</p>`, 'jawab') : ''}
     ${nilai ? bagianR(nilai, 'jawab rm-atas') + bagianR(tindakan, 'rm-t') : tindakan ? bagianR(tindakan, 'jawab') + bagianR(kosong, 'rm-t') : bagianR(kosong, 'jawab rm-t')}
+    ${MEJA.strip()}
     ${bagianR(DAFTAR.strip(), 'dw-h')}
     ${BRIEF.pintu()}
     ${bagianR(`<div class="rm-dd"><h2>${pasar}</h2><span class="k"><small>IHSG</small> <b>${num(ix.p)}</b> <b class="${kls(ix.d)}">${pct(ix.d)}</b></span></div><div class="meter"><span class="jalur"><i></i><i></i><i></i><b style="--x:${home.x ?? reg}"></b></span></div><div class="rm-dd kecil"><button data-act="why" aria-label="Skor pasar ${reg} dari 100. Lihat komponennya">Skor <b>${reg}</b>/100</button><span class="k">${day(d.id.day)}: <b>${d.id.adv}</b> naik, <b>${d.id.dec}</b> turun</span></div>`, 'rm-p')}

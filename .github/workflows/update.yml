@@ -152,6 +152,10 @@ jobs:
       - run: node pipeline/strategi.cjs
         continue-on-error: true
         timeout-minutes: 1
+      # Analyst Desk: enam analis dan putusan komite per saham, dari data/s, bagger.json, laba.json, k/, dan dividen di asli.json
+      - run: node pipeline/meja.cjs
+        continue-on-error: true
+        timeout-minutes: 1
       # Komoditas mana yang benar-benar menggerakkan saham mana, dihitung sekali sehari
       - run: node pipeline/ikut.cjs
         continue-on-error: true
@@ -177,7 +181,8 @@ jobs:
           else echo "::warning::cabang catatan tidak terbaca"; exit 1; fi
           node pipeline/catat.cjs --catatan .catatan/catatan.jsonl
           node pipeline/bagger.cjs --catatan .catatan/bagger.jsonl || echo "::warning::Pilihan Bagger bulan ini belum tercatat"
-          cd .catatan && git add catatan.jsonl && ([ ! -f bagger.jsonl ] || git add bagger.jsonl) && (git diff --cached --quiet || (git commit -qm "Catatan $(date -u +%F)" && git push -q origin catatan))
+          node pipeline/meja.cjs --catatan .catatan/meja.jsonl || echo "::warning::Portofolio Analyst Desk bulan ini belum tercatat"
+          cd .catatan && git add catatan.jsonl && for f in bagger.jsonl meja.jsonl; do [ ! -f $f ] || git add $f; done && (git diff --cached --quiet || (git commit -qm "Catatan $(date -u +%F)" && git push -q origin catatan))
       - uses: actions/cache/save@v4
         with:
           path: .cache
