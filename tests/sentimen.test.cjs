@@ -1,0 +1,17 @@
+const test = require('node:test'), eq = require('node:assert/strict'), H = require('../site/sentimen-hitung.js'), P = require('../pipeline/sentimen.cjs');
+const acak = (b) => () => ((b = (b * 16807) % 2147483647) / 2147483647) - .5;
+const contoh = (n = 900, banyak = 70, sejak = Infinity) => { const r = acak(5), S = Array.from({ length: banyak }, () => ({ t: [], c: [], v: [] })), ix = { t: [], c: [] }, emas = { t: [], c: [] }; let m = 5000, e = 2000; for (let i = 0; i < n; i++) { const g = r() * .02 + (i >= sejak ? -.03 : 0), h = 19000 + i + 2 * Math.floor(i / 5); m *= 1 + g; e *= 1 + r() * .01; ix.t.push(h * 86400); ix.c.push(m); emas.t.push(h * 86400); emas.c.push(e); S.forEach((d) => { d.t.push(h); d.c.push((d.c.at(-1) || 1000) * (1 + g + r() * .02)); d.v.push(1e6); }); } return { S, ix, emas }; };
+
+test('zona Fear & Greed menutup 0 sampai 100 tanpa celah', () => { eq.deepEqual([0, 24, 25, 44, 45, 55, 56, 75, 76, 100].map((v) => H.ZONA[H.zona(v)][0]), ['Extreme fear', 'Extreme fear', 'Fear', 'Fear', 'Neutral', 'Neutral', 'Greed', 'Greed', 'Extreme greed', 'Extreme greed']); });
+test('persentil: tertinggi 100, terendah 0, seri di tengah, dibalik untuk volatilitas, kosong bila riwayat kurang', () => {
+  const v = Array.from({ length: 300 }, (_, i) => i), p = H.persentil(v); eq.equal(p[248], null); eq.equal(p[299], 100); eq.equal(H.persentil(v, true)[299], 0); eq.equal(H.persentil(v.map((x) => -x))[299], 0); eq.equal(H.persentil(Array(300).fill(7))[299], 50); eq.equal(H.persentil([...Array(299).fill(1), null])[299], null);
+  eq.equal(H.persentil([...Array(600).fill(9), ...v])[899], 100, 'hanya 500 hari terakhir');
+});
+test('indeks tidak memakai data sesudah hari itu, dan minimal lima komponen', () => {
+  const { S, ix, emas } = contoh(), a = P.susun(S, ix, { emas, us: true }), k = 850, b = P.susun(S.map((d) => ({ t: d.t.slice(0, k), c: d.c.slice(0, k), v: d.v.slice(0, k) })), { t: ix.t.slice(0, k), c: ix.c.slice(0, k) }, { emas: { t: emas.t.slice(0, k), c: emas.c.slice(0, k) }, us: true });
+  eq.ok(a && b); const hari = (o) => { const m = new Map(); let t = o.t0; o.i.forEach((v, i) => { if (i) t += o.dt[i - 1]; m.set(t, v); }); return m; }, A = hari(a), B = hari(b); let n = 0; for (const [t, v] of B) if (A.has(t)) { eq.equal(A.get(t), v); n++; } eq.ok(n > 300); eq.deepEqual(Object.keys(a.k).sort(), ['aman', 'arus', 'lebar', 'mom', 'puncak', 'vol']);
+  eq.equal(P.susun(S.map((d) => ({ ...d, v: d.v.map(() => 0) })), ix, { us: true }), null);
+});
+test('pasar yang jatuh terus terbaca sebagai fear', () => { const { S, ix, emas } = contoh(900, 70, 870), a = P.susun(S, ix, { emas, us: true }); eq.ok(a.i.at(-1) < 25, String(a.i.at(-1))); eq.ok(a.k.lebar[1] < 10); });
+test('harga dunia yang tutup sesudah bursa Indonesia baru dipakai besoknya', () => { const x = { t: [100, 101, 102].map((h) => h * 86400), c: [1, 2, 3] }; eq.deepEqual(P.isi(x, [101, 102, 103], 1), [1, 2, 3]); eq.deepEqual(P.isi(x, [100, 101, 102]), [1, 2, 3]); eq.equal(P.isi(x, [200, 201]), null); eq.equal(P.isi(null, [1]), null); });
+test('return sesudah zona: hari tanpa 20 hari lanjutan tidak dihitung', () => { const n = 400, c = Array.from({ length: n }, (_, i) => 100 * 1.001 ** i * (1 + .001 * Math.sin(i))), r = P.rekam(Array(n).fill(30), c); eq.equal(r.n, n - 20); eq.equal(r.z[1][0], n - 20); eq.equal(r.ret, 2); eq.equal(r.naik, 100); eq.equal(r.z[0], null); eq.equal(r.z[1][4], 0); });

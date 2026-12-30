@@ -17,7 +17,9 @@ test('hanya hari yang ada di kedua saham, dan menukar posisi membalik z-score', 
   eq.equal(H.ringkas(H.seri({ t: a.t.slice(0, 150), c: a.c.slice(0, 150) }), H.seri(b)), null);
 });
 test('half-life mendekati nilai sebenarnya bila rasionya kembali, dan kosong bila rasionya terus menjauh', () => {
-  const [a, b] = pasang(1200, .1), g = H.gabung(H.seri(a), H.seri(b)), h = H.paruh(g.r, 1150); eq.ok(h > 4.5 && h < 9.5, String(h)); eq.equal(H.paruh(Array.from({ length: 300 }, (_, i) => i ** 1.5)), null); eq.equal(H.paruh(Array(300).fill(2)), null);
+  const [a, b] = pasang(1200, .1), g = H.gabung(H.seri(a), H.seri(b)), h = H.paruh(g.r, 1150); eq.ok(h > 4.5 && h < 9.5, String(h));
+  // Sampel 250 hari: median half-life terkoreksi dekat nilai asli, dan random walk kebanyakan kosong
+  const tengah = (k) => { const l = Array.from({ length: 200 }, (_, z) => { const r = acak(100 + z * 7919), s = [0]; for (let i = 1; i < 400; i++) s.push(s[i - 1] * (1 - k) + r()); return H.paruh(s) ?? Infinity; }).sort((a, b) => a - b); return [l[100], l.filter((x) => x === Infinity).length / 200]; }, [m, ] = tengah(1 - .5 ** (1 / 20)), [, kosong] = tengah(0); eq.ok(m > 16 && m < 27, String(m)); eq.ok(kosong > .4, String(kosong)); eq.equal(H.paruh(Array.from({ length: 300 }, (_, i) => i ** 1.5)), null); eq.equal(H.paruh(Array(300).fill(2)), null);
 });
 test('daftar: sesektor, korelasi cukup, yang lebih likuid di depan', () => {
   const [a, b] = pasang(400, .05), r = acak(99), z = { t: a.t, c: a.t.map(() => 100 * Math.exp(r() * .05)) }, S = [['KECIL', a, 1, 'X'], ['BESAR', b, 9, 'X'], ['ACAK', z, 5, 'X'], ['LAIN', b, 5, 'Y']].map(([s, h, val, sec]) => ({ s, val, sec, l: H.seri(h) })), k = P.kini(S);
@@ -25,5 +27,5 @@ test('daftar: sesektor, korelasi cukup, yang lebih likuid di depan', () => {
 });
 test('rekam jejak: selisih yang memang kembali terbaca, dan harga setelah jendela tidak mengubah kejadian sebelumnya', () => {
   const n = 1000, buat = (k, tepi) => Array.from({ length: 12 }, (_, g) => pasang(n, k, 11 + g * 31)).flat().map((h, i) => { const c = h.c.map((x, j) => (tepi && j > 960 ? x * (1 + (i % 5) / 9) : x)); return { sec: 'S' + (i >> 1), d: { t: h.t, c, o: [c[0], ...c.slice(0, -1)] }, bagi: [], cair: () => true }; });
-  const x = P.rekam(buat(.05)); eq.ok(x && x.n >= 100, JSON.stringify(x)); eq.equal(x.cap, 1); eq.ok(x.kena > x.acak && x.tutup > 0); eq.ok(P.utuhRk(x)); eq.ok(P.rekam(buat(.05, true)).n >= x.n - 60); eq.equal(P.rekam(buat(.05).slice(0, 2)), null);
+  const x = P.rekam(buat(.05)); eq.ok(x && x.n >= 100, JSON.stringify(x)); eq.equal(x.cap, 1); eq.ok(x.kena > x.acak && x.tutup > 0); eq.ok(P.utuhRk(x)); eq.ok(x.bersih < x.tutup - .8); eq.ok(Math.abs(P.biaya(100, false) - 1.4) < 1e-9); eq.ok(P.rekam(buat(.05, true)).n >= x.n - 60); eq.equal(P.rekam(buat(.05).slice(0, 2)), null);
 });
