@@ -6,6 +6,7 @@ const pasang = (n, k, b = 7) => { const r = acak(b), a = [], c = []; let m = 0, 
 test('dividen dikembalikan: harga yang turun sebesar dividen di ex-date tidak mengubah log harga', () => {
   const t = hari(4), d = new Date(t[2] * 864e5).toISOString().slice(0, 10), x = H.seri({ t, c: [100, 100, 90, 90] }, [[d, 10]]); eq.ok(x.l.every((v) => Math.abs(v - x.l[0]) < 1e-12));
   eq.deepEqual(H.seri({ t, c: [100, 100, 90, 90] }, [['2001-01-01', 10]]).l, [100, 100, 90, 90].map(Math.log), 'ex-date sebelum riwayat tidak dihitung'); eq.ok(Math.abs(H.seri({ t, c: [100, 100, 90, 90] }, [[d, 95]]).l[2] - Math.log(90)) < 1e-12, 'dividen yang tidak masuk akal dilewati');
+  const y = H.seri({ t, c: [10000, 10000, 9000, 9000], q: 100 }, [[d, 10]]); eq.deepEqual(y.p, [100, 100, 90, 90], 'harga simpanan yang dikali 100 dikembalikan ke harga per lembar'); eq.deepEqual(y.l, x.l);
 });
 test('z-score sama dengan hitungan langsung dan hanya memakai data sampai hari itu', () => {
   const [a, b] = pasang(400, .05), g = H.gabung(H.seri(a), H.seri(b)), u = H.ukur(g.r); eq.equal(u.z[H.N - 2], null); eq.ok(u.z[H.N - 1] !== null);

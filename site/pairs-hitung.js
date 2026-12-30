@@ -2,10 +2,11 @@
 (function (akar, buat) { const m = buat(); if (typeof module === 'object' && module.exports) module.exports = m; else akar.PAIRH = m; })(this, () => {
   'use strict';
   const N = 120, BATAS = 2, KOR = .5, SETAHUN = 250, MIN = N + 60, ada = Number.isFinite, hari = (d) => Math.round(Date.parse(`${d}T00:00:00Z`) / 864e5);
-  // Log harga dengan dividen dikembalikan, supaya hari ex-date tidak terbaca sebagai harga yang tertinggal. h: { t, c }, dv: [[tanggal, per lembar]]
+  // Log harga dengan dividen dikembalikan, supaya hari ex-date tidak terbaca sebagai harga yang tertinggal. h: { t, c, q: pembagi harga simpanan, 1 bila kosong }, dv: [[tanggal, per lembar]]. p: harga per lembar
   function seri(h, dv = []) {
-    const g = new Map(); for (const [d, v] of dv) { const x = hari(d), i = h.t.findIndex((t) => t >= x); if (i > 0 && h.t[i - 1] < x && v > 0 && v < h.c[i - 1] * .9) g.set(i, (g.get(i) || 0) + v); }
-    let k = 0; return { t: h.t, l: h.c.map((c, i) => { if (g.has(i)) k += Math.log(h.c[i - 1] / (h.c[i - 1] - g.get(i))); return c > 0 ? Math.log(c) + k : NaN; }) };
+    const C = h.q > 1 ? h.c.map((x) => x / h.q) : h.c;
+    const g = new Map(); for (const [d, v] of dv) { const x = hari(d), i = h.t.findIndex((t) => t >= x); if (i > 0 && h.t[i - 1] < x && v > 0 && v < C[i - 1] * .9) g.set(i, (g.get(i) || 0) + v); }
+    let k = 0; return { t: h.t, p: C, l: C.map((c, i) => { if (g.has(i)) k += Math.log(C[i - 1] / (C[i - 1] - g.get(i))); return c > 0 ? Math.log(c) + k : NaN; }) };
   }
   // Hari yang ada di kedua saham. r: log rasio
   function gabung(a, b) { const m = new Map(b.t.map((t, i) => [t, i])), o = { t: [], r: [], a: [], b: [] }; a.t.forEach((t, i) => { const j = m.get(t); if (j === undefined || !ada(a.l[i]) || !ada(b.l[j])) return; o.t.push(t); o.a.push(a.l[i]); o.b.push(b.l[j]); o.r.push(a.l[i] - b.l[j]); }); return o; }
