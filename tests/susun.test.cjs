@@ -17,9 +17,9 @@ test('susun.js ikut termuat di halaman dan di simpanan offline', () => { eq.ok(b
 // Mona menggambar angka nol bergaris miring hanya di tabular-nums. Dipakai di sebagian layar, bentuk nolnya jadi dua macam
 test('angka nol satu bentuk di semua layar', () => { for (const f of ['app.css', 'ios.css', 'jalur.css', ...fs.readdirSync(path.join(__dirname, '../site')).filter((x) => x.endsWith('.js'))]) eq.ok(!/tabular-nums|"tnum"/.test(b(f)), f); });
 test('tiap fitur yang keluar dari Hari ini dan tab Grafik masih punya pintu', () => {
-  const s = b('susun.js'); for (const x of ['data-ujis=', 'DCA.pintu(', 'MUSIM.pintu(', 'KALKULATOR.pintu(', 'data-lawan=', '"alertentry"', '"syarat"', '"jalur"', '"jalurcari"', '"racik"', '"sebar"', '"aruspasar"', '"jujur"', '"tentang"']) eq.ok(s.includes(x), x);
+  const s = b('susun.js'); for (const x of ['data-ujis=', 'DCA.pintu(', 'MUSIM.pintu(', 'KALKULATOR.pintu(', 'data-lawan=', '"alertentry"', '"syarat"', '"jalur"', '"jalurcari"', '"lab"', '"sebar"', '"aruspasar"', '"jujur"', '"tentang"']) eq.ok(s.includes(x), x);
   for (const x of ["['dunia', 'Global']", "['sektor', 'Sektor']", "['movers', 'Movers']", 'data-act="alatcari"', 'data-act="pilihkan"', 'data-act="saring"', 'SUSUN.bacaan(', 'SUSUN.tentang(', 'SUSUN.status(']) eq.ok(b('app.js').includes(x), x);
-  eq.ok(b('asli.js').includes("['mainan', 'Simulasi']")); eq.ok(b('movers.js').includes("['naik', 'Top gainer'], ['turun', 'Top loser']"));
+  eq.ok(b('asli.js').includes("['mainan', 'Simulasi']")); eq.ok(b('lab.js').includes('ACT.racik()'), 'Backtest sinyal dibuka dari Strategy Lab'); eq.ok(b('movers.js').includes("['naik', 'Top gainer'], ['turun', 'Top loser']"));
 });
 test('semua tombol data-act punya penangannya', () => {
   const js = fs.readdirSync(path.join(__dirname, '../site')).filter((x) => x.endsWith('.js') && x !== 'sw.js').map(b).join('\n'), act = new Set([...js.matchAll(/data-act="([a-z0-9]+)"/g)].map((x) => x[1])); eq.ok(act.size > 40);

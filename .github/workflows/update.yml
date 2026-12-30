@@ -156,6 +156,10 @@ jobs:
       - run: node pipeline/meja.cjs
         continue-on-error: true
         timeout-minutes: 1
+      # Strategy Lab: panel faktor bulanan sejak 2010 ditambah potret hari ini
+      - run: node pipeline/lab.cjs
+        continue-on-error: true
+        timeout-minutes: 1
       # Chart Twin: 40 chart termirip per saham, dari data/s dan pipeline/twin-pustaka.bin
       - run: node pipeline/twin.cjs
         continue-on-error: true
@@ -186,7 +190,8 @@ jobs:
           node pipeline/catat.cjs --catatan .catatan/catatan.jsonl
           node pipeline/bagger.cjs --catatan .catatan/bagger.jsonl || echo "::warning::Pilihan Bagger bulan ini belum tercatat"
           node pipeline/meja.cjs --catatan .catatan/meja.jsonl || echo "::warning::Portofolio Analyst Desk bulan ini belum tercatat"
-          cd .catatan && git add catatan.jsonl && for f in bagger.jsonl meja.jsonl; do [ ! -f $f ] || git add $f; done && (git diff --cached --quiet || (git commit -qm "Catatan $(date -u +%F)" && git push -q origin catatan))
+          node pipeline/lab.cjs --catatan .catatan/lab.jsonl || echo "::warning::Potret Strategy Lab bulan ini belum tercatat"
+          cd .catatan && git add catatan.jsonl && for f in bagger.jsonl meja.jsonl lab.jsonl; do [ ! -f $f ] || git add $f; done && (git diff --cached --quiet || (git commit -qm "Catatan $(date -u +%F)" && git push -q origin catatan))
       - uses: actions/cache/save@v4
         with:
           path: .cache
