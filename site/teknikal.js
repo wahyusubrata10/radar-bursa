@@ -39,6 +39,9 @@ const TK = (() => {
   };
   const jumlah = (b) => [b.filter((x) => x[1] > 0).length, b.filter((x) => !x[1]).length, b.filter((x) => x[1] < 0).length];
 
+  // Rating dari jumlah bacaan: 2 strong bullish, 1 bullish, 0 netral, -1 bearish, -2 strong bearish; null bila riwayatnya belum cukup
+  const rating = (b) => { if (b.length < 6) return null; const [n, , t] = jumlah(b), x = (n - t) / b.length; return x >= .45 ? 2 : x >= .18 ? 1 : x <= -.45 ? -2 : x <= -.18 ? -1 : 0; };
+
   // Kejadian penting untuk ditandai di grafik: [indeks, 1 naik / -1 turun, kunci]
   const tanda = (d, r = deret(d)) => { const o = [], c = d.c, potong = (a, b, i) => (ada(a[i - 1]) && ada(b[i - 1]) ? (a[i - 1] <= b[i - 1] && a[i] > b[i] ? 1 : a[i - 1] >= b[i - 1] && a[i] < b[i] ? -1 : 0) : 0), v = sma(d.vol, 20); for (let i = 51; i < c.length; i++) { const a = potong(r.m20, r.m50, i), b = potong(r.m50, r.m200, i); if (b) o.push([i, b, 'emas']); else if (a) o.push([i, a, 'silang']); let hi = -Infinity, lo = Infinity; for (let j = i - 50; j < i; j++) { hi = Math.max(hi, d.h[j]); lo = Math.min(lo, d.l[j]); } if (d.vol[i] > 1.5 * v[i - 1]) { if (c[i] > hi && c[i - 1] <= hi) o.push([i, 1, 'tembus']); else if (c[i] < lo && c[i - 1] >= lo) o.push([i, -1, 'jebol']); } } return o; };
 
@@ -61,6 +64,6 @@ const TK = (() => {
     if (lbr) tx.push([masuk[0], null, masuk[1], d.c[n - 1], (lbr * d.c[n - 1] * (1 - jual)) / masuk[2] - 1]); const m = n - mulai, sls = tx.filter((x) => x[1] != null);
     return { mulai, n: sls.length, untung: sls.filter((x) => x[4] > 0).length, akhir: kurva[m - 1], diam: diam[m - 1], turun, turunDiam: dp, pegang: hari / m, tx, kurva, kurvaDiam: diam };
   };
-  return { sma, ema, rsi, macd, bb, atr, adx, stoch, mfi, obv, lipat, profil, deret, baca, jumlah, tanda, ATURAN, uji };
+  return { sma, ema, rsi, macd, bb, atr, adx, stoch, mfi, obv, lipat, profil, deret, baca, jumlah, rating, tanda, ATURAN, uji };
 })();
 if (typeof module !== 'undefined') module.exports = TK;
