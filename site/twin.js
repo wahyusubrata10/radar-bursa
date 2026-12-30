@@ -28,7 +28,7 @@ const TWIN = (() => {
   }
   function kata() {
     const t = T().t, s = U.s, r = H.ringkas(t, h), x = pilih >= 0 ? t[pilih] : null; $('#tw-a').textContent = x ? `${x.s}, ${tgl(x.d)}` : `${r.naik} dari ${H.N} naik`; $('#tw-c').innerHTML = x ? `<b class="${kls(Math.round(nilai(x, h) * 100))}">${P1(nilai(x, h))}</b> dalam ${h} hari` : `${h} hari, median <b class="${kls(Math.round(r.p50 * 100))}">${P1(r.p50)}</b>`;
-    const u = jejak(); $('#tw-j').innerHTML = x ? '<button class="tautan" data-act="twlepas">Kembali ke 40 twin</button>' : u ? `Rekam jejak arah: naik ${u.kp[2]}% waktu, rata-rata ${F0.format(u.naik)}%` : '';
+    const u = jejak(); $('#tw-j').innerHTML = x ? '<button class="tautan" data-act="twlepas">Kembali ke 40 twin</button>' : u ? `Rekam jejak arah 60 hari: naik ${u.kp[2]}% waktu, rata-rata ${F0.format(u.naik)}%` : '';
     K.cv.setAttribute('aria-label', `${U.k} dan ${H.N} chart termirip. ${h} hari sesudahnya ${r.naik} naik, median ${P1(r.p50)}, P10 ${harga(s, r.p10)}, P90 ${harga(s, r.p90)}.`);
   }
   // Kelompok uji yang bagian twin naiknya sama dengan saham ini, untuk 60 hari

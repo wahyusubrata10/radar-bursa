@@ -24,7 +24,7 @@ const LABH = (() => {
     const r = new Array(P.M).fill(null), pos = new Int32Array(P.nk).fill(-1); let m0 = -1, W = new Map(), l = [], ganti = 0, nb = 0, kas = 0;
     for (let m = dari; m < P.M; m++) {
       const cek = m0 < 0 || (m - m0) % S.ulang === 0; let beli = 0, jual = 0;
-      if (cek) { const u = pilih ? pilih(m) : urutan(P, S, m); if (m0 < 0 && (!u || u.length < KANDIDAT)) continue; if (m0 < 0) m0 = m;
+      if (cek) { const u = pilih ? pilih(m) : urutan(P, S, m); if (m0 < 0 && (!u || u.length < (dari ? butuh(S) : KANDIDAT))) continue; if (m0 < 0) m0 = m;
         const baru = []; if (u && u.length >= butuh(S) && !(S.pasar && !P.naik[m])) { const no = new Map(); u.forEach((x, i) => no.set(P.k[x[0]], i)); for (const k of l.filter((k) => no.has(k) && no.get(k) < S.n * 3).sort((a, b) => no.get(a) - no.get(b))) if (baru.length < S.n) baru.push(k); const ada = new Set(baru); for (const [i] of u) { if (baru.length >= S.n) break; if (!ada.has(P.k[i])) baru.push(P.k[i]); } }
         const w = 1 / S.n, isi = new Set(baru); for (const k of baru) beli += Math.max(0, w - (W.get(k) || 0)); for (const [k, v] of W) jual += Math.max(0, v - (isi.has(k) ? w : 0)); W = new Map(baru.map((k) => [k, w])); l = baru; }
       for (let i = P.o[m]; i < P.o[m + 1]; i++) pos[P.k[i]] = i; let g = 0; const V = []; for (const [k, v] of W) { const i = pos[k], y = i >= P.o[m] && i < P.o[m + 1] ? P.r[i] : 0; g += v * y; V.push([k, v * (1 + y)]); } for (const x of V) x[1] /= 1 + g; W = new Map(V);
