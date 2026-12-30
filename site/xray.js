@@ -4,7 +4,7 @@ const XRAY = (() => {
   const H = XRAYH, X = { cara: 'batas', w: 25, dana: '', ...(store.get('xray', null) || {}) }; if (!['batas', 'rata', 'dana'].includes(X.cara)) X.cara = 'batas'; if (![15, 20, 25, 30, 40].includes(X.w)) X.w = 25; X.dana = String(X.dana || '').slice(0, 20);
   const catat = () => store.set('xray', { cara: X.cara, w: X.w, dana: X.dana }), riil = () => manaDompet === 'asli', p0 = (v) => `${F1.format(v)}%`;
   // Posisi terbuka dari mode yang sedang dipakai, dengan harga rupiah per lembar
-  const posisi = () => (riil() ? ASLI.hitung(AS, bahan()).l.filter((x) => x.q > 0 && !x.salah) : W.pos).map((x) => { const b = BY[x.s]; return { s: x.s, q: x.q, b, m: (riil() ? x.modal : x.cost) / x.q, p: b ? idr(b) : 0, v: b ? x.q * idr(b) : 0, lot: b ? unit(b) : 100 }; }).filter((x) => x.v > 0).sort((a, b) => b.v - a.v);
+  const posisi = () => (riil() ? ASLI.hitung(AS, bahan()).l.filter((x) => x.q > 0 && !x.salah) : W.pos).map((x) => { const b = BY[x.s]; return { s: x.s, q: x.q, b, sl: riil() && x.sl ? x.sl.h / 100 : 0, m: (riil() ? x.modal : x.cost) / x.q, p: b ? idr(b) : 0, v: b ? x.q * idr(b) : 0, lot: b ? unit(b) : 100 }; }).filter((x) => x.v > 0).sort((a, b) => b.v - a.v);
   const siap = () => (riil() ? asliAda() && !kurangRiwayat() : W.pos.length > 0) && posisi().length > 0;
   // Riwayat transaksi lama ada di berkas terpisah: '' siap, 'muat' masih diunduh, 'gagal' tidak bisa diunduh
   const status = () => (riil() && asliAda() && kurangRiwayat() ? (RWgagal ? 'gagal' : 'muat') : '');

@@ -21,7 +21,7 @@ exports.rekam = (S, ix) => {
 };
 function main() {
   const arg = (k, d) => { const i = process.argv.indexOf(k); return path.resolve(i < 0 ? path.join(__dirname, '..', d) : process.argv[i + 1]); }, OUT = arg('--out', 'site/data'), CACHE = arg('--cache', '.cache'), mulai = Date.now(), baca = (f) => { try { return JSON.parse(fs.readFileSync(f, 'utf8')); } catch (e) { return null; } };
-  const L = baca(path.join(OUT, 'latest.json')); if (!L || L.demo) return console.log('trail: data contoh atau tidak ada'); const h = require('./jaga.cjs').betulkanSimpanan(baca(path.join(CACHE, 'harga5.json')) || {}), u = baca(path.join(CACHE, 'hargaus5.json')) || {}, S = { id: [], us: [] }, o = {}, sudah = new Set(), ang = (x) => (Number.isFinite(x) && x > 0 ? +x.toPrecision(5) : null); let galat = 0;
+  const L = baca(path.join(OUT, 'latest.json')); if (!L || L.demo) return console.log('trail: data contoh atau tidak ada'); const h = require('./jaga.cjs').betulkanSimpanan(baca(path.join(CACHE, 'harga5.json')) || {}), u = baca(path.join(CACHE, 'hargaus5.json')) || {}, S = { id: [], us: [] }, o = {}, sudah = new Set(), ang = (x) => (Number.isFinite(x) && x > 0 ? +x.toPrecision(7) : null); let galat = 0;
   for (const s of [...L.stocks, ...((baca(path.join(OUT, 'lain.json')) || {}).d || [])]) {
     if (sudah.has(s.s)) continue; sudah.add(s.s); const us = s.mk === 'us'; try {
       const x = us ? u[s.s] : h[JK(s.s)], g = baca(path.join(OUT, 's', `${s.s}.json`)); // level dari berkas yang juga dipakai chart, supaya angkanya sama
