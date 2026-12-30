@@ -27,6 +27,7 @@ const kls = (x) => (x == null || Math.abs(x) < 0.05 ? 'diam' : x > 0 ? 'naik' : 
 
 /* ---------- potongan tampilan ---------- */
 const ICON = {
+  share: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3.500M7.500 8 12 3.500 16.500 8M7 11H4.500v9.500h15V11H17"/></svg>',
   fib: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16M4 10h16M4 14h16M4 19h16M7 19 17 5"/></svg>',
   gear: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h7M17 7h3M4 17h3M13 17h7"/><circle cx="14" cy="7" r="2.600"/><circle cx="10" cy="17" r="2.600"/></svg>',
   star: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3.500 2.600 5.300 5.900.8-4.300 4.100 1.100 5.800-5.300-2.800-5.300 2.800 1.100-5.800-4.300-4.100 5.900-.8z"/></svg>',
@@ -208,7 +209,7 @@ async function openStock(code) {
   const u = UJI && UJI.rencana, diingat = BAG._ && Date.now() - BAG._.at < 18e4 && /^(usaha|keuangan)$/.test(BAG._.k) ? BAG._.k : 'grafik', bagKini = (lama || mundur) && BAG[code] || diingat; // membandingkan fundamental beberapa saham: tabnya tetap
   const tgs = bertugas(s.s), bisaBeli = ada && tgs !== 'sell'; // saham yang harus dijual tidak menampilkan kotak beli
   const bagian = [['grafik', 'Grafik'], ...(bisaBeli ? [['rencana', 'Plan']] : []), ['usaha', 'Analisis'], ['keuangan', 'Keuangan'], ...(BERITA ? [['berita', 'Berita']] : [])], [jk, jt] = isiPutus(s);
-  openSheet(`<div class="dt pegang"><div><h1>${s.s}</h1><b class="mini" aria-hidden="true">${money(s.p, s.mk)}</b><span class="nm">${esc(s.n)}</span></div><button class="ikon ${on ? 'on' : ''}" data-act="watch" aria-pressed="${on}" aria-label="Pantau ${s.s}">${ICON.star}</button><button class="ikon" data-act="close" aria-label="Tutup">${ICON.x}</button></div><div class="saham-atas">
+  openSheet(`<div class="dt pegang"><div><h1>${s.s}</h1><b class="mini" aria-hidden="true">${money(s.p, s.mk)}</b><span class="nm">${esc(s.n)}</span></div><button class="ikon ${on ? 'on' : ''}" data-act="watch" aria-pressed="${on}" aria-label="Pantau ${s.s}">${ICON.star}</button><button class="ikon" data-bagi="${s.s}" aria-label="Share ${s.s}">${ICON.share}</button><button class="ikon" data-act="close" aria-label="Tutup">${ICON.x}</button></div><div class="saham-atas">
   <div class="harga"><b id="px" data-gulir="${s.s}">${money(s.p, s.mk)}</b><span id="pc"></span>${SEBELAH.tombol(s.s)}</div><p id="ohlc" aria-hidden="true"></p>
   <div class="ringkas"><div class="putus ${jk}">${jt}</div>${barisPosisi(s)}</div></div>
   <div class="gr"><canvas id="cv" role="img" aria-label="Grafik harga ${s.s}"></canvas>${bisaBeli ? `<button id="gagang" role="slider" aria-label="Harga entry simulasi" aria-valuemin="${p.cut}" aria-valuemax="${p.t1}" hidden><b><svg viewBox="0 0 14 20" aria-hidden="true"><path d="M7 0 13 7H1zM7 20 1 13h12z"/></svg><span></span></b></button>` : ''}<div class="gr-galat" id="ggl" hidden><p>Data historis belum bisa dimuat</p><button class="tautan" data-open="${s.s}">Coba lagi</button></div></div>

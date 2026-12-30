@@ -140,5 +140,5 @@ const MEJA = (() => {
   document.addEventListener('focusin', (e) => { if (e.target.id === 'mj-q') keAtas('.mj-c', true); });
   document.addEventListener('input', (e) => { if (e.target.id === 'mj-q') { st.q = e.target.value; st.n = 20; daftar(); } else if (e.target.id === 'mj-m') { const v = Math.min(1e12, +e.target.value.replace(/\D/g, '') || 0); e.target.value = v ? F0.format(v) : ''; const o = $('#mj-o', SB); if (v) { uang.m = v; store.set('mejauang', uang); lot(o.dataset.k); } else o.innerHTML = '<p class="keterangan mj-rr">Isi modal untuk menghitung lot.</p>'; } });
   Object.assign(ACT, { meja: buka, mjlagi: () => { const a = st.n; st.n += 20; daftar(); $$('.mj-x[data-mjk]', SB)[a]?.focus({ preventScroll: true }); } });
-  return { strip, pintu, buka, saham, segar, keAtas, uji: { st, J: () => J, putusan, waktu } };
+  return { muat, strip, pintu, buka, saham, segar, keAtas, uji: { st, J: () => J, putusan, waktu } };
 })();
