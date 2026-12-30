@@ -56,7 +56,7 @@ test('jarak ke stop loss: satu rumus di semua layar', () => {
 });
 test('batas rugi memakai average dikurangi dividen net dari lembar yang masih dipegang', () => {
   assert.equal(P.impas({ q: 100, modal: 100000, dvSisa: 10000 }), 900); assert.equal(P.impas({ q: 0 }), 0); assert.equal(P.lewatBatas({ q: 100, modal: 100000, dvSisa: 10000 }, 766), false); assert.equal(P.lewatBatas({ q: 100, modal: 100000, dvSisa: 10000 }, 765), true);
-  const b = (t, q) => ({ id: t + q, s: 'X', a: 'beli', t, q, h: 475000 }), j = (t, q) => ({ ...b(t, q), id: 'j' + t, a: 'jual' }), ex = ['2026-05-10', 377], D = 377 * .9, h = (tx, pecah = []) => P.impas(A.jalan(tx, { pecah, dv: [ex] }, '2026-12-01', 400000, null)) / 100, M = 4750 * 1.0015;
+  const b = (t, q) => ({ id: t + q, s: 'X', a: 'beli', t, q, h: 475000 }), j = (t, q) => ({ ...b(t, q), id: 'j' + t, a: 'jual' }), ex = ['2026-05-10', 377], D = 377 * .9, h = (tx, pecah = []) => P.impas(A.jalan(tx, { pecah, dv: [ex] }, '2026-12-01', 400000, null)), M = 4750 * 1.0015;
   const sama = (x, y) => assert.ok(Math.abs(x - y) < .5, `${x} ${y}`);
   sama(h([b('2026-05-04', 1000), b('2026-06-01', 3000), j('2026-07-01', 2000)]), M - D / 4); // tambah lalu jual separuh
   sama(h([b('2026-05-04', 2000), j('2026-06-01', 1000), b('2026-07-01', 1000)]), M - D / 2); // jual lalu beli lagi
