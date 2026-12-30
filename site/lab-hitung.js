@@ -13,25 +13,27 @@ const LABH = (() => {
   const nama = (s) => { const l = s.w.map((x, i) => [x, i]).filter((x) => x[0]).sort((a, b) => b[0] - a[0] || a[1] - b[1]).map((x) => F[x[1]][1].replace(' rendah', '').replace('Dekat high 52 minggu', 'High 52 minggu').replace(' bulan', 'B')); return l.length ? l.slice(0, 3).join(' + ') + (l.length > 3 ? ` +${l.length - 3}` : '') : 'Tanpa faktor'; };
   const b64 = (t) => { const s = atob(t), u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return u; };
   // { kode, t, n, ihsg, semua, naik, k, f, r, g } -> panel siap hitung. Bulan terakhir = potret hari ini, belum punya return
-  const buka = (j) => { const o = [0]; for (const x of j.n) o.push(o.at(-1) + x); const kb = b64(j.k), rb = b64(j.r), k = new Uint16Array(kb.length / 2), r = new Float64Array(rb.length / 2); for (let i = 0; i < k.length; i++) k[i] = kb[2 * i] | (kb[2 * i + 1] << 8); for (let i = 0; i < r.length; i++) { const x = rb[2 * i] | (rb[2 * i + 1] << 8); r[i] = Math.exp((x > 32767 ? x - 65536 : x) / KALI) - 1; } const f = b64(j.f), g = b64(j.g), M = j.t.length - 1, ada = []; for (let m = 0; m <= M; m++) { let n = 0; const a = new Array(NF).fill(0); for (let i = o[m]; i < o[m + 1]; i++) if (g[i] & 1) { n++; for (let q = 0; q < NF; q++) if (f[i * NF + q]) a[q]++; } ada.push(a.map((x) => x >= n * .5 && n >= KANDIDAT)); } return { ...j, o, k, r, f, g, M, ada, nk: j.kode.length }; };
+  const buka = (j) => { const o = [0]; for (const x of j.n) o.push(o.at(-1) + x); const kb = b64(j.k), rb = b64(j.r); if (kb.length !== o.at(-1) * 2 || rb.length !== kb.length) throw new Error('panel'); const k = new Uint16Array(kb.length / 2), r = new Float64Array(rb.length / 2); for (let i = 0; i < k.length; i++) k[i] = kb[2 * i] | (kb[2 * i + 1] << 8); for (let i = 0; i < r.length; i++) { const x = rb[2 * i] | (rb[2 * i + 1] << 8); r[i] = Math.exp((x > 32767 ? x - 65536 : x) / KALI) - 1; } const f = b64(j.f), g = b64(j.g); if (f.length !== o.at(-1) * NF || g.length !== o.at(-1)) throw new Error('panel'); const M = j.t.length - 1, ada = []; for (let m = 0; m <= M; m++) { let n = 0; const a = new Array(NF).fill(0); for (let i = o[m]; i < o[m + 1]; i++) if (g[i] & 1) { n++; for (let q = 0; q < NF; q++) if (f[i * NF + q]) a[q]++; } ada.push(a.map((x) => x >= n * .5 && n >= KANDIDAT)); } return { ...j, o, k, r, f, g, M, ada, nk: j.kode.length }; };
   /* Urutan saham bulan m: hanya yang lolos filter dan punya semua faktor yang dipakai. -> [[indeks baris, skor 0-100]]. null: faktornya belum punya data bulan itu */
   const urutan = (P, S, m) => { const A = []; let W = 0; for (let q = 0; q < NF; q++) if (S.w[q]) { if (!P.ada[m][q]) return null; A.push(q); W += S.w[q]; } const l = [], { f, g } = P; baris: for (let i = P.o[m]; i < P.o[m + 1]; i++) { if (!(g[i] & 1) || (S.tren && !(g[i] & 2)) || (g[i] >> 2) < S.likuid) continue; let s = 0; for (const q of A) { const x = f[i * NF + q]; if (!x) continue baris; s += S.w[q] * (x - 1); } l.push([i, s / W]); } return l.sort((a, b) => b[1] - a[1] || P.k[a[0]] - P.k[b[0]]); };
   // Kurang dari ini, portofolionya cash. Dipakai backtest dan potret hari ini
   const butuh = (S) => Math.min(KANDIDAT, S.n * 2);
-  /* Backtest. Dicek tiap `ulang` bulan: beli closing besoknya, bobot sama, saham lama ditahan selama peringkatnya masih 3x jumlah saham. pilih(m): urutan pengganti (portofolio acak)
+  /* Backtest. Dicek tiap `ulang` bulan: beli closing besoknya, bobot sama, saham lama ditahan selama peringkatnya masih 3x jumlah saham. pilih(m): urutan pengganti (portofolio acak). dari: mulai dari nol di bulan ini
      -> { r: [return per bulan | null], m0: bulan pertama yang bisa dihitung, isi: indeks saham portofolio terakhir, ganti: rata-rata porsi yang diganti per bulan, kas: jumlah bulan tanpa saham } */
-  const jalan = (P, S, pilih, catat) => {
+  const jalan = (P, S, pilih, dari = 0) => {
     const r = new Array(P.M).fill(null), pos = new Int32Array(P.nk).fill(-1); let m0 = -1, W = new Map(), l = [], ganti = 0, nb = 0, kas = 0;
-    for (let m = 0; m < P.M; m++) {
+    for (let m = dari; m < P.M; m++) {
       const cek = m0 < 0 || (m - m0) % S.ulang === 0; let beli = 0, jual = 0;
       if (cek) { const u = pilih ? pilih(m) : urutan(P, S, m); if (m0 < 0 && (!u || u.length < KANDIDAT)) continue; if (m0 < 0) m0 = m;
         const baru = []; if (u && u.length >= butuh(S) && !(S.pasar && !P.naik[m])) { const no = new Map(); u.forEach((x, i) => no.set(P.k[x[0]], i)); for (const k of l.filter((k) => no.has(k) && no.get(k) < S.n * 3).sort((a, b) => no.get(a) - no.get(b))) if (baru.length < S.n) baru.push(k); const ada = new Set(baru); for (const [i] of u) { if (baru.length >= S.n) break; if (!ada.has(P.k[i])) baru.push(P.k[i]); } }
         const w = 1 / S.n, isi = new Set(baru); for (const k of baru) beli += Math.max(0, w - (W.get(k) || 0)); for (const [k, v] of W) jual += Math.max(0, v - (isi.has(k) ? w : 0)); W = new Map(baru.map((k) => [k, w])); l = baru; }
       for (let i = P.o[m]; i < P.o[m + 1]; i++) pos[P.k[i]] = i; let g = 0; const V = []; for (const [k, v] of W) { const i = pos[k], y = i >= P.o[m] && i < P.o[m + 1] ? P.r[i] : 0; g += v * y; V.push([k, v * (1 + y)]); } for (const x of V) x[1] /= 1 + g; W = new Map(V);
-      r[m] = g - beli * BELI - jual * JUAL; ganti += jual; nb++; if (!l.length) kas++; if (catat) catat(m, l);
+      r[m] = g - beli * BELI - jual * JUAL; ganti += jual; nb++; if (!l.length) kas++;
     }
     return { r, m0, isi: l, ganti: nb ? ganti / nb : 0, kas };
   };
+  // Hasil sesungguhnya sejak disimpan: portofolio baru dibeli di pengecekan pertama sesudah tanggal t
+  const live = (P, S, t) => { const a = P.t.findIndex((x, i) => i < P.M && x > t); if (a < 0) return null; const h = jalan(P, S, null, a); return h.m0 < 0 ? { kas: 1 } : { r: gabung(h.r, h.m0) - 1, i: gabung(P.ihsg, h.m0) - 1, t: P.t[h.m0] }; };
   const gabung = (r, a = 0, z = r.length) => { let n = 1; for (let i = a; i < z; i++) n *= 1 + (r[i] || 0); return n; }, perThn = (r, a, z = r.length) => (z > a ? gabung(r, a, z) ** (12 / (z - a)) - 1 : null);
   const turun = (r, a = 0) => { let n = 1, p = 1, d = 0; for (let i = a; i < r.length; i++) { n *= 1 + (r[i] || 0); p = Math.max(p, n); d = Math.min(d, n / p - 1); } return d; };
   // Selisih terhadap rata-rata semua saham tiap tahun kalender. Tahun yang kurang dari 6 bulan digabung ke tahun sebelumnya tidak dilakukan: dilewati
@@ -47,6 +49,6 @@ const LABH = (() => {
   const kalahkan = (l, v) => l.filter((x) => x < v).length / l.length;
   // Potret hari ini: portofolio kalau disusun sekarang dari nol
   const kini = (P, S) => { const u = urutan(P, S, P.M); return !u ? null : { u: u.slice(0, S.n).map(([i, s]) => [P.kode[P.k[i]], s, i]), n: u.length, kas: u.length < butuh(S) ? 'sepi' : S.pasar && !P.naik[P.M] ? 'pasar' : '' }; };
-  return { F, NF, LAPOR, BELI, JUAL, KANDIDAT, AWALAN, KALI, MAKS, PILIH, AWAL, bersih, kunci, nama, buka, urutan, jalan, gabung, perThn, turun, tahunan, acak, batas, belah, butuh, kalahkan, kini };
+  return { F, NF, LAPOR, BELI, JUAL, KANDIDAT, AWALAN, KALI, MAKS, PILIH, AWAL, bersih, kunci, nama, buka, urutan, jalan, gabung, perThn, turun, tahunan, acak, batas, belah, butuh, live, kalahkan, kini };
 })();
 if (typeof module !== 'undefined') module.exports = LABH;

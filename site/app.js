@@ -461,7 +461,7 @@ function use(d) {
   catatNilai(); periksaAlarm();
   if (W.pos.length) saveW(); // simpan harga terakhir untuk saat datanya tidak ada
   if (RUSAK) { RUSAK = false; toast('Catatan portofolio lama tidak terbaca. Salinannya disimpan, portofolio mulai dari awal.'); }
-  requestAnimationFrame(() => UBAH.sesudah(lamaA)); if (!isOpen) return; RAKIT.segar(); TEMATIK.segar(); DINDING.segar(); SASARAN.segar(); if (cur) { if (BY[cur.s] && !LB.classList.contains('besar') && document.activeElement?.id !== 'mod' && document.activeElement?.id !== 'srt') openStock(cur.s); } else if (kini?.label.startsWith('Posisi ')) kini.ulang();
+  requestAnimationFrame(() => UBAH.sesudah(lamaA)); if (!isOpen) return; RAKIT.segar(); TEMATIK.segar(); DINDING.segar(); SASARAN.segar(); LAB.segar(); if (cur) { if (BY[cur.s] && !LB.classList.contains('besar') && document.activeElement?.id !== 'mod' && document.activeElement?.id !== 'srt') openStock(cur.s); } else if (kini?.label.startsWith('Posisi ')) kini.ulang();
 }
 let busy = false, lastTry = 0, DATA0 = false; // DATA0: sudah pernah digambar
 async function load(manual) {
