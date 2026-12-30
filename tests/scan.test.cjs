@@ -18,7 +18,15 @@ test('kini: lima candle selesai, candle berjalan tidak ikut, dan isi cacat ditol
 });
 test('kalender: hari yang dimiliki separuh emiten, terbaru dulu', () => eq.deepEqual(P.kalender([[1, 2, 3], [1, 2, 3], [2, 3, 4], [0, 1, 2]]), [3, 2, 1]));
 test('rekam jejak: keunggulan yang ditanam ditemukan, data acak tidak', () => {
-  const buat = (tambah) => Array.from({ length: 60 }, (_, z) => { const u = acak(100 + z * 37), d = datar(700), ev = []; let p = 1000, sisa = 0; for (let i = 0; i < 700; i++) { if (i > 60 && u() < .02) { ev.push(i); sisa = 10; d.c[i] = p; continue; } p *= 1 + (u() - .5) * .04 + (sisa-- > 0 ? tambah : 0); d.c[i] = p; } return { d, bagi: [], cair: () => true, k: { a: ev } }; });
-  const r = J.rekam(buat(0), ['a'], () => 1), t = J.rekam(buat(.004), ['a'], () => 1), b = J.rekam(buat(-.004), ['a'], () => 1); eq.equal(r.d.a.cap, 0, JSON.stringify(r.d)); eq.equal(t.d.a.cap, 1); eq.equal(b.d.a.cap, -1); eq.ok(Math.abs(t.d.a.beda - 4) < 1, String(t.d.a.beda)); eq.ok(J.utuh(t, { a: 1 })); eq.equal(J.utuh(t, {}), false);
+  const buat = (tambah) => Array.from({ length: 60 }, (_, z) => { const u = acak(100 + z * 37), d = datar(700), ev = []; let p = 1000, sisa = 0; for (let i = 0; i < 700; i++) { d.o[i] = p; if (i > 60 && u() < .02) { ev.push(i); sisa = 10; d.c[i] = p; continue; } p *= 1 + (u() - .5) * .04 + (sisa-- > 0 ? tambah : 0); d.c[i] = p; } return { d, bagi: [], cair: () => true, k: { a: ev } }; });
+  const r = J.rekam(buat(0), ['a'], () => 1), t = J.rekam(buat(.004), ['a'], () => 1), b = J.rekam(buat(-.004), ['a'], () => 1); eq.equal(r.d.a.cap, 0, JSON.stringify(r.d)); eq.equal(t.d.a.cap, 1); eq.equal(b.d.a.cap, -1); eq.ok(Math.abs(t.d.a.beda - 4) < 1, String(t.d.a.beda)); eq.ok(J.utuh(t, { a: 1 })); eq.ok(Math.abs(t.d.a.setara - 4) < 1.2, String(t.d.a.setara)); eq.equal(J.utuh(t, {}), false);
 });
 test('nomor sinyal tidak berubah urutannya: berkas lama tetap terbaca', () => eq.equal(C.KUNCI.join(), 'gold,death,up50,dn50,stu,std,icu,icd,adx,mcu,mcd,rsu,rsd,sto,sqz,bbu,nr7,ins,vsu,vsd,pkt,gpu,gpd,hi1,lo1'));
+test('rekam jejak: sinyal yang hanya muncul di saham uptrend tidak dinyatakan unggul', () => {
+  const S = Array.from({ length: 80 }, (_, z) => { const u = acak(900 + z * 53), d = datar(800), ev = [], naik = z < 40 ? .002 : -.002; let p = 1000; for (let i = 0; i < 800; i++) { p *= 1 + (u() - .5) * .02 + naik; d.c[i] = p; d.o[i] = p; if (i > 60 && z < 40 && u() < .1) ev.push(i); } return { d, bagi: [], cair: () => true, k: { a: ev } }; });
+  const r = J.rekam(S, ['a'], () => 1).d.a; eq.ok(r.t > 3.5 && r.beda > 1, JSON.stringify(r)); eq.ok(Math.abs(r.setara) < .4, JSON.stringify(r)); eq.equal(r.cap, 0);
+});
+test('range sempit di saham murah BEI dilewati, dan sinyal bearish di ex-date tidak dihitung', () => {
+  const d = datar(); for (const k of ['o', 'h', 'l', 'c']) d[k] = d[k].map((x) => (x === 102 ? 101 : x === 98 ? 99 : x)); d.h[39] = 100.5; d.l[39] = 99.5; eq.ok(C.semua(d, T, I).ins.includes(39)); eq.ok(!C.semua(d, T, I, { id: true }).ins.includes(39));
+  const e = jalan(700, 21), a = C.semua(e, T, I), x = a.dn50[0]; eq.ok(!C.semua(e, T, I, { ex: (i) => i === x }).dn50.includes(x)); eq.ok(a.pkt.every((v, i) => !i || v - a.pkt[i - 1] > 10));
+});
