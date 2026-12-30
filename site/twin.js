@@ -79,7 +79,7 @@ const TWIN = (() => {
 
   document.addEventListener('click', (e) => {
     const b = e.target.closest?.('button'); if (!b) return; const d = b.dataset, s = b.parentNode?.dataset?.seg; if (d.twk) { buzz(5); return saham(d.twk); }
-    if (d.twt) { const i = +d.twt; pilih = pilih === i ? -1 : i; buzz(4); $$('[data-twt]', SB).forEach((x) => x.setAttribute('aria-pressed', +x.dataset.twt === pilih)); kata(); K.minta(); if (pilih >= 0) SB.scrollTo({ top: innerHeight < 480 ? Math.max(0, $('.tw-k', SB).getBoundingClientRect().top - SB.getBoundingClientRect().top + SB.scrollTop - 12) : 0, behavior: hemat.matches ? 'auto' : 'smooth' }); return; }
+    if (d.twt) { const i = +d.twt; pilih = pilih === i ? -1 : i; buzz(4); $$('[data-twt]', SB).forEach((x) => x.setAttribute('aria-pressed', +x.dataset.twt === pilih)); kata(); K.minta(); if (pilih >= 0) SB.scrollTo({ top: innerHeight < 480 ? Math.max(0, $('.tw-k', SB).getBoundingClientRect().top - SB.getBoundingClientRect().top + SB.scrollTop - $('.tutup', SB).offsetHeight - 4) : 0, behavior: hemat.matches ? 'auto' : 'smooth' }); return; }
     if (s === 'tww') { st.w = +d.v; pilih = -1; simpanSt(); buzz(4); isi(); $(`[data-seg=tww] [data-v="${st.w}"]`, SB)?.focus({ preventScroll: true }); } else if (s === 'twu') { st.u = d.v; st.n = 20; simpanSt(); daftar(); }
   });
   document.addEventListener('focusin', (e) => { if (e.target.id === 'tw-q') MEJA.keAtas('#tw-f', true); });
