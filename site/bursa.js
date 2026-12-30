@@ -4,7 +4,7 @@
 'use strict';
 const BURSA = (() => {
   const H = BURSAH, MODE = [['petak', 'Sektor'], ['return', 'Return'], ['risiko', 'Risiko'], ['valuasi', 'Valuasi']], JENDELA = [[1, '1M'], [12, '1Y'], ['kini', 'Sejak']], BLN = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
-  const st = { mode: 'petak', w: 12, p: 0, pilih: null, f: { pe: 50, roe: 0, der: 200, div: 0 } }, T = new Map(); let J = null, janji = null, D = [], ix = null, SS = null, K = null, KT = null, cam = { z: 1, x: 0, y: 0 }, tuju = null, vx = 0, vy = 0, t0 = 0, B = null, tl = null, main = false, tMain = 0, ke = null, sejajar = 0, pegang = new Set(), C = null, tema = '', LUT = [], jd = [], lolos = 0, tempo = 0, kabar = 0, petunjuk = 0;
+  const st = { mode: 'petak', w: 12, p: 0, pilih: null, f: { pe: 50, roe: 0, der: 200, div: 0 } }, T = new Map(); let J = null, janji = null, D = [], ix = null, SS = null, K = null, KT = null, cam = { z: 1, x: 0, y: 0 }, tuju = null, vx = 0, vy = 0, t0 = 0, B = null, tl = null, main = false, tMain = 0, ke = null, sejajar = 0, pegang = new Set(), C = null, tema = '', LUT = [], jd = [], lolos = 0, tempo = 0, kabar = 0, ditulis = -1, petunjuk = 0;
   const candle = new Map(), akhir = () => J.n - 1, bln = (p) => { const m = J.m0 + Math.round(p); return `${BLN[m % 12]} ${Math.floor(m / 12)}`; }, th = (i) => Math.floor((J.m0 + i) / 12), kini = () => st.p > akhir() - .01;
   const sah = (x) => !Number.isNaN(x), persenK = (x) => { const v = H.persen(x); return v >= 900 ? `${F0.format(Math.round(v / 100) + 1)}x` : pct(v, 0); }; // riwayat bulanan disimpan sampai 1%, jadi tanpa desimal. Naik 900% ke atas ditulis kelipatan
   const acuan = () => ({ 1: Math.log(1.3), 12: Math.log(2.2), kini: Math.log(8) })[st.w], ACU = [Math.log(1.3), Math.log(2.2), Math.log(8)];
@@ -12,8 +12,8 @@ const BURSA = (() => {
   /* ---------- data ---------- */
   async function muat() {
     if (J && J.untuk === DATA.at) return true; if (janji) return janji; const at = DATA.at;
-    return (janji = (async () => { const j = await kecil('waktu', 1, H.utuh); janji = null; if (!j) return !!J; J = { ...j, untuk: at }; ix = H.urai(j.ix, j.n); SS = H.susut(ix.l); const m = new Map([...LAIN.semua(), ...DATA.stocks].filter((s) => s.mk !== 'us').map((s) => [s.s, s])); T.clear();
-      D = [...m.values()].filter((s) => j.s[s.s]).map((s) => ({ s, k: s.s, d: H.urai(j.s[s.s], j.n) })).sort((a, b) => (b.s.f.mc || 0) - (a.s.f.mc || 0) || (b.s.val || 0) - (a.s.val || 0)); st.p = akhir(); return true; })());
+    return (janji = (async () => { const j = await kecil('waktu', 1, H.utuh); janji = null; if (!j) return !!J; J = { ...j, untuk: at, lalu: J ? st.p : undefined, lama: J ? akhir() : 0 }; ix = H.urai(j.ix, j.n); SS = H.susut(ix.l); const m = new Map([...LAIN.semua(), ...DATA.stocks].filter((s) => s.mk !== 'us').map((s) => [s.s, s])); T.clear();
+      D = [...m.values()].filter((s) => j.s[s.s]).map((s) => ({ s, k: s.s, d: H.urai(j.s[s.s], j.n) })).sort((a, b) => (b.s.f.mc || 0) - (a.s.f.mc || 0) || (b.s.val || 0) - (a.s.val || 0)); st.p = J.lalu === undefined || J.lalu >= J.lama ? akhir() : Math.min(akhir(), J.lalu); return true; })());
   }
 
   /* ---------- layar ---------- */
@@ -25,7 +25,7 @@ const BURSA = (() => {
       <div id="mc-v" hidden>${geser('pe', 'PER maks.', 5, 50, 1)}${geser('roe', 'ROE min.', 0, 40, 1)}${geser('der', 'DER maks.', 0, 200, 10)}${geser('div', 'Yield min.', 0, 15, .5)}</div></div></div>`, { label: 'Market Canvas', ulang: layar });
     K?.buang(); KT?.buang(); K = KT = null; berhenti(); t0 = 0; tema = ''; pegang = new Set([...W.pos.map((x) => x.s), ...pegangRiil().map((x) => x.s)]);
     muat().then((ok) => { if (!$('#mc-cv', SB)) return; if (!ok) { $('#mc-n').textContent = ''; $('#mc-k').innerHTML = '<p class="keterangan">Data belum bisa dimuat.</p><button class="tautan" data-act="kanvas">Coba lagi</button>'; return; }
-      K = Kanvas($('#mc-cv'), lukis); KT = Kanvas($('#mc-x'), lukisWaktu); jari(K.cv); jariWaktu(KT.cv); bagian(); K.minta(); KT.minta();
+      for (const e of ['gesturestart', 'gesturechange']) $('.mc', SB).addEventListener(e, (x) => x.preventDefault()); $('#mc-x').addEventListener('touchstart', (e) => e.preventDefault(), { passive: false }); K = Kanvas($('#mc-cv'), lukis); KT = Kanvas($('#mc-x'), lukisWaktu); jari(K.cv); jariWaktu(KT.cv); bagian(); K.minta(); KT.minta();
       if (!store.get('kanvas', 0)) { store.set('kanvas', 1); if (!hemat.matches && st.mode === 'petak') { st.p = 0; mulai(38); } } });
   }
   // Bagian bawah menurut tampilan
@@ -37,16 +37,16 @@ const BURSA = (() => {
 
   // Baris keterangan: emiten yang dipilih, atau ringkasan pasar pada waktu itu
   function kaki() {
-    const e = $('#mc-k'); if (!e || !J) return; const n = $('#mc-n'), v = st.mode === 'valuasi'; $('#mc-t').textContent = bln(st.p); const pb = $('#mc-p'); if (pb.dataset.on !== String(main)) { pb.dataset.on = main; pb.innerHTML = main ? '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14" stroke-width="3.500"/></svg>' : '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.500v15l12-7.500z" fill="currentColor"/></svg>'; pb.setAttribute('aria-label', main ? 'Jeda' : 'Putar'); }
-    const ada = D.filter((x) => sah(H.di(x.d, st.p))).length; n.textContent = petunjuk > performance.now() ? 'Cubit untuk zoom, geser untuk waktu' : v ? `${F0.format(D.length)} emiten, fundamental terkini` : `${F0.format(ada)} emiten, ${bln(st.p)}`; $('#mc-x').setAttribute('aria-valuetext', bln(st.p));
+    const e = $('#mc-k'); if (!e || !J) return; const n = $('#mc-n'), v = st.mode === 'valuasi'; n.setAttribute('aria-live', main || ke != null ? 'off' : 'polite'); $('#mc-t').textContent = bln(st.p); const pb = $('#mc-p'); if (pb.dataset.on !== String(main)) { pb.dataset.on = main; pb.innerHTML = main ? '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14" stroke-width="3.500"/></svg>' : '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.500v15l12-7.500z" fill="currentColor"/></svg>'; pb.setAttribute('aria-label', main ? 'Jeda' : 'Putar'); }
+    const ada = D.filter((x) => sah(H.di(x.d, st.p))).length; n.textContent = petunjuk > performance.now() ? 'Cubit untuk zoom, geser untuk waktu' : v ? 'Fundamental terkini, warna return 1Y' : `${F0.format(ada)} emiten${kini() ? '' : ' yang masih tercatat'}, ${bln(st.p)}${st.w === 1 && kini() ? ' (MTD)' : ''}`; $('#mc-x').setAttribute('aria-valuetext', bln(st.p));
     const q = st.pilih && D.find((x) => x.k === st.pilih); if (q) return kartu(e, q, v); e.className = '';
     if (v) { const l = D.filter((x) => saring(x.s)).length; e.innerHTML = `<p><b>${F0.format(l)} emiten lolos</b><small>PBV mendatar, ROE tegak.</small></p>${l ? '<button class="pil" id="mc-l">Lihat daftar</button>' : ''}`; return; }
     const r = H.ringkas(D.map((x) => hasilD(x.d))), i = H.hasil(ix, st.p, st.w), dd = SS.dd[Math.round(st.p)]; if (!r.n || (st.w === 'kini' && kini())) { e.innerHTML = `<p><b>${st.w === 'kini' ? 'Geser waktu ke belakang' : 'Riwayat belum cukup'}</b><small>${st.w === 'kini' ? 'Return dihitung dari bulan itu sampai sekarang.' : `Butuh ${st.w} bulan data.`}</small></p>`; return; }
-    const pp = (v) => `<span class="${kls(v)}">${pct(v, 0)}</span>`; e.innerHTML = `<p><b>Median ${pp(r.med)}, IHSG ${pp(H.persen(i))}</b><small>${F0.format((r.naik / r.n) * 100)}% dari ${F0.format(r.n)} emiten naik. ${st.w === 'kini' ? 'Tanpa emiten delisting.' : dd < -.05 ? `IHSG ${pct(H.persen(dd), 0)} dari puncak.` : 'IHSG di dekat puncak.'}</small></p>`;
+    const pp = (v) => `<span class="${kls(v)}">${pct(v, 0)}</span>`; e.innerHTML = `<p><b>Median ${pp(r.med)}, IHSG ${pp(H.persen(i))}</b><small>${F0.format((r.naik / r.n) * 100)}% dari ${F0.format(r.n)} emiten naik. ${st.w === 'kini' ? 'Tanpa dividen.' : dd < -.05 ? `IHSG ${pct(H.persen(dd), 0)} dari puncak.` : 'IHSG di dekat puncak.'}</small></p>`;
   }
   function kartu(e, { s, d }, v) {
-    const r = hasilD(d), lalu = !kini() && !v, h = Math.exp(H.di(d, st.p)), jt = st.w === 'kini' && lalu && sah(r) ? `Rp10 juta di ${bln(st.p)} menjadi ${big(1e7 * Math.exp(r))}` : '', f = s.f; e.className = 'ada';
-    e.innerHTML = `<button data-open="${s.s}"><b>${s.s}</b><span>${esc(s.n)}</span><strong>${v ? `PBV ${f.pb == null ? 'n/a' : num(f.pb) + 'x'}, ROE ${f.roe == null ? 'n/a' : pct(f.roe)}` : !sah(h) ? `Belum tercatat di ${bln(st.p)}` : jt || `${lalu ? '±' : ''}${rp(lalu ? +h.toPrecision(3) : s.p)}${sah(r) && st.w !== 'kini' ? `, <span class="${kls(H.persen(r))}">${persenK(r)}</span> ${st.w === 1 ? '1M' : '1Y'}` : ''}`}</strong></button><button class="ikon" id="mc-c" aria-label="Lepas pilihan">${ICON.x}</button>`;
+    const r = hasilD(d), lalu = !kini() && !v, h = Math.exp(H.di(d, st.p)), jt = st.w === 'kini' && lalu && sah(r) ? `Rp10 juta jadi ${big(1e7 * Math.exp(r))}, tanpa dividen` : '', f = s.f; e.className = 'ada';
+    e.innerHTML = `<button data-open="${s.s}"><b>${s.s}</b><span>${esc(s.n)}</span><strong>${v ? `PBV ${f.pb == null ? 'n/a' : num(f.pb) + 'x'}, ROE ${f.roe == null ? 'n/a' : pct(f.roe)}` : !sah(h) ? (st.p > d.z ? `Tidak diperdagangkan sejak ${bln(d.z)}` : `Data mulai ${bln(d.a)}`) : jt || `${lalu ? '±' : ''}${rp(lalu ? +h.toPrecision(3) : s.p)}${sah(r) && st.w !== 'kini' ? `, <span class="${kls(H.persen(r))}">${persenK(r)}</span> ${st.w === 1 ? '1M' : '1Y'}` : ''}`}</strong></button><button class="ikon" id="mc-c" aria-label="Lepas pilihan">${ICON.x}</button>`;
   }
 
   /* ---------- letak tujuan ---------- */
@@ -60,18 +60,23 @@ const BURSA = (() => {
     if (st.mode === 'petak') { if (!B || B.kunci !== kunci) B = { kunci, ...susunPetak(W, Hh) }; P.s = B.c; P.kepala = B.j; P.samping = B.samping; for (const x of D) { const q = B.o.get(x.k); o.set(x.k, [q[0], q[1], hasilD(x.d), sah(H.di(x.d, st.p)) ? 1 : -1]); } }
     else if (st.mode === 'return') { const r = D.map((x) => hasilD(x.d)), t = H.tumpuk(r, st.w, W, Hh - AX - 10, sejajar); for (const q of t.o) if (q) q[1] += 10; sejajar = t.k; P.s = t.c; P.sumbu = 'r'; D.forEach((x, i) => { const q = t.o[i]; o.set(x.k, q ? [q[0], q[1], r[i], 1] : [W / 2, Hh, NaN, 0]); }); B = null; }
     else if (st.mode === 'risiko') { P.s = Math.max(5, W / 62); P.k = .62; P.sumbu = 'v'; const s = H.SUMBU[12]; for (const x of D) { const v = H.vol(x.d, st.p), r = H.hasil(x.d, st.p, 12); if (Number.isNaN(v) || Number.isNaN(r) || v < .004) { o.set(x.k, [30, Hh / 2, NaN, 0]); continue; } o.set(x.k, [30 + H.nisbah(v, 0, 1.6) * (W - 40), 6 + (1 - H.nisbah(r, s.a, s.b)) * (Hh - AX - 12), r, 1]); } B = null; }
-    else { P.s = Math.max(6, W / 56); P.k = .62; P.sumbu = 'f'; lolos = 0; for (const x of D) { const f = x.s.f, a = f.pb > 0 && f.roe != null, ok = saring(x.s); if (!a) { o.set(x.k, [30, Hh / 2, NaN, 0]); continue; } o.set(x.k, [30 + H.nisbah(Math.log(f.pb), Math.log(.15), Math.log(20)) * (W - 40), 6 + (1 - H.nisbah(f.roe, -30, 50)) * (Hh - AX - 12), (x.s.y ?? 0) > -99 && x.s.y != null ? Math.log(1 + x.s.y / 100) : NaN, ok ? 1 : .1]); } B = null; }
+    else { P.s = Math.max(6, W / 56); P.k = .62; P.sumbu = 'f'; lolos = 0; for (const x of D) { const f = x.s.f, a = f.pb > 0 && f.roe != null, ok = saring(x.s); if (!a) { o.set(x.k, [30, Hh / 2, NaN, 0]); continue; } o.set(x.k, [30 + H.nisbah(Math.log(f.pb), Math.log(.15), Math.log(20)) * (W - 40), 6 + (1 - H.nisbah(f.roe, -30, 50)) * (Hh - AX - 12), (x.s.y ?? 0) > -99 && x.s.y != null ? (Math.log(1 + x.s.y / 100) / ACU[1]) * acuan() : NaN, ok ? 1 : .1]); } B = null; }
     P.o = o; return P;
   }
 
   /* ---------- gambar ---------- */
   function warnai() { const c = getComputedStyle(K.cv), v = (k) => c.getPropertyValue('--' + k).trim(), rgb = (h) => { const n = parseInt(h.slice(1), 16); return [n >> 16, (n >> 8) & 255, n & 255]; }, w = ['p-2', 'p-1', 'p0', 'p1', 'p2'].map((k) => rgb(v(k))), A = [-1, -.32, 0, .32, 1]; LUT = Array.from({ length: 81 }, (_, i) => { const x = i / 40 - 1; let j = 0; while (j < 3 && x > A[j + 1]) j++; const f = (x - A[j]) / (A[j + 1] - A[j]), q = w[j].map((a, z) => Math.round(a + (w[j + 1][z] - a) * f)), L = (q[0] * 299 + q[1] * 587 + q[2] * 114) / 1000; return [`rgb(${q})`, L > 140 ? '#0B1715' : '#FFFFFF']; }); }
   const lut = (r, a = acuan()) => LUT[Math.round((Math.max(-1, Math.min(1, r / a)) + 1) * 40)];
+  // Ukuran layar berubah (HP diputar): petak yang tadi di tengah tetap di tengah
+  function ukur(P, W, Hh, zM) {
+    tuju = null; vx = vy = 0; if (cam.z <= 1.01) { cam = { z: 1, x: 0, y: 0 }; return; } let k = null, m = 1e9; for (const [n, a] of T) { const q = P.o.get(n), j = Math.hypot(a.X - C.W / 2, a.Y - C.H / 2); if (q && q[3] && j < m) { m = j; k = q; } }
+    const s = (C.P.s / P.s) ** P.k, z = Math.max(1, Math.min(zM, cam.z * (Number.isFinite(s) ? s : 1))); cam = k ? H.jepit({ z, x: W / 2 - (k[0] + PAD) * z, y: Hh / 2 - k[1] * z }, W, Hh, zM) : { z: 1, x: 0, y: 0 };
+  }
   function lukis({ g, W, H: Hh, w, hu, garis, huruf }) {
     if (!J) return; if (tema !== w.ink) { tema = w.ink; warnai(); } const now = performance.now(), dt = t0 ? Math.min(.05, (now - t0) / 1000) : .016; t0 = now; let lagi = false;
     if (main) { st.p = Math.min(akhir(), st.p + dt * tMain); if (st.p >= akhir()) { berhenti(); if (tMain > 20) petunjuk = now + 7e3; kaki(); } else lagi = true; } else if (ke != null) { const q = 1 - Math.exp(-dt / .11); st.p += (ke - st.p) * (hemat.matches ? 1 : q); if (Math.abs(ke - st.p) < .2) { st.p = ke; ke = null; } else lagi = true; }
-    if (lagi || main) { KT?.minta(); if (now - kabar > 90) { kabar = now; kaki(); } } else if (kabar) { kabar = 0; kaki(); }
-    const P = tata(W - 2 * PAD, Hh), zM = Math.max(8, (Math.min(W, Hh) * .92) / P.s); C = { W, H: Hh, zM, P };
+    if (lagi || main) { KT?.minta(); if (now - kabar > 90) { kabar = now; ditulis = st.p; kaki(); } } else if (ditulis !== st.p) { ditulis = st.p; KT?.minta(); kaki(); }
+    const P = tata(W - 2 * PAD, Hh), zM = Math.max(8, (Math.min(W, Hh) * .92) / P.s); if (C && (C.W !== W || C.H !== Hh)) ukur(P, W, Hh, zM); C = { W, H: Hh, zM, P };
     if (tuju) { const q = hemat.matches ? 1 : 1 - Math.exp(-dt / .11), l = (a, b) => a + (b - a) * q, z = Math.exp(l(Math.log(cam.z), Math.log(tuju.z))), f = Math.abs(tuju.z - cam.z) < 1e-3 ? q : (z - cam.z) / (tuju.z - cam.z); cam = { z, x: cam.x + (tuju.x - cam.x) * f, y: cam.y + (tuju.y - cam.y) * f }; if (Math.abs(z / tuju.z - 1) < .002 && Math.abs(cam.x - tuju.x) + Math.abs(cam.y - tuju.y) < .6) { cam = tuju; tuju = null; } lagi = true; }
     else if (vx || vy) { const n = H.jepit({ z: cam.z, x: cam.x + vx * dt, y: cam.y + vy * dt }, W, Hh, zM), k = Math.exp(-dt / .28); vx = n.x === cam.x ? 0 : vx * k; vy = n.y === cam.y ? 0 : vy * k; cam = n; if (Math.hypot(vx, vy) < 12) vx = vy = 0; lagi = true; }
     const { z } = cam, X = (x) => (x + PAD) * z + cam.x, Y = (y) => y * z + cam.y, ch = tempo ? .34 : .5, s1 = P.s * z ** P.k; sumbu(g, W, W - 2 * PAD, Hh, w, hu, garis, huruf, P, X, Y);
@@ -99,8 +104,8 @@ const BURSA = (() => {
   }
   // Harga bulanan sejak tercatat (skala log). Yang sesudah waktu terpilih digambar redup
   function jejak(g, a, G, w, f, ink, terang, kaki) {
-    const { a: aw, l } = a.d.d, n = l.length, m = terang ? aw : Math.max(aw, Math.floor(st.p) - 60), sp = terang ? n - 1 : Math.max(m + 2, Math.round(st.p)); if (sp - m < 2) return; let lo = 1e9, hi = -1e9; for (let i = m; i <= sp; i++) { if (l[i] < lo) lo = l[i]; if (l[i] > hi) hi = l[i]; } const X = (i) => G.x + ((i - m) / (sp - m)) * G.w, Y = (v) => G.y + G.h - ((v - lo) / (hi - lo || 1)) * G.h, t = Math.max(m, Math.min(sp, Math.round(st.p)));
-    const garisnya = (p, q, c, tb) => { if (q <= p) return; g.strokeStyle = c; g.lineWidth = tb; g.lineJoin = 'round'; g.beginPath(); for (let i = p; i <= q; i++) i === p ? g.moveTo(X(i), Y(l[i])) : g.lineTo(X(i), Y(l[i])); g.stroke(); }; const al = g.globalAlpha; if (terang) { g.globalAlpha = al * .3; garisnya(t, sp, ink, 1.6); g.globalAlpha = al; } garisnya(m, t, ink, 2); if (terang && t < sp && st.p >= aw) { g.fillStyle = ink; g.beginPath(); g.arc(X(t), Y(l[t]), 4, 0, 7); g.fill(); }
+    const { a: aw, z: ak, l } = a.d.d, m = terang ? aw : Math.max(aw, Math.floor(st.p) - 60), sp = terang ? ak : Math.min(ak, Math.max(m + 2, Math.round(st.p))); if (sp - m < 2) return; let lo = 1e9, hi = -1e9; for (let i = m; i <= sp; i++) { if (l[i] < lo) lo = l[i]; if (l[i] > hi) hi = l[i]; } const X = (i) => G.x + ((i - m) / (sp - m)) * G.w, Y = (v) => G.y + G.h - ((v - lo) / (hi - lo || 1)) * G.h, t = Math.max(m, Math.min(sp, Math.round(st.p)));
+    const garisnya = (p, q, c, tb) => { if (q <= p) return; g.strokeStyle = c; g.lineWidth = tb; g.lineJoin = 'round'; g.beginPath(); for (let i = p; i <= q; i++) i === p ? g.moveTo(X(i), Y(l[i])) : g.lineTo(X(i), Y(l[i])); g.stroke(); }; const al = g.globalAlpha; if (terang) { g.globalAlpha = al * .3; garisnya(t, sp, ink, 1.6); g.globalAlpha = al; } garisnya(m, t, ink, 2); if (terang && t < sp && st.p >= aw && st.p <= ak) { g.fillStyle = ink; g.beginPath(); g.arc(X(t), Y(l[t]), 4, 0, 7); g.fill(); }
     if (kaki) { f(12, 540); g.fillStyle = w.redup; g.textAlign = 'left'; g.fillText(`${bln(m)}, bulanan, log`, G.x, G.y + G.h + 14); }
   }
   // Candle harian 60 hari terakhir. false: belum ada, jadi garis bulanan yang digambar
@@ -140,8 +145,7 @@ const BURSA = (() => {
   const pilih = (k) => { st.pilih = k; buzz(5); kaki(); K.minta(); };
   function jari(cv) {
     const R = new Map(); let a = null, ger = false, t = 0, ketuk = null, lama = null, lj = Laju(), ly = Laju(); const pusat = () => { const q = [...R.values()], x = q.reduce((s, p) => s + p[0], 0) / q.length, y = q.reduce((s, p) => s + p[1], 0) / q.length; return [x, y, q.length > 1 ? Math.max(24, Math.hypot(q[0][0] - q[1][0], q[0][1] - q[1][1])) : 0]; }, jangkar = () => { const [x, y, d] = pusat(); a = { x, y, d, K: { ...cam }, p: ke ?? st.p }; }, di = (e) => { const r = cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; }; cv.style.touchAction = 'none';
-    for (const e of ['gesturestart', 'gesturechange']) cv.addEventListener(e, (x) => x.preventDefault());
-    cv.addEventListener('pointerdown', (e) => { if (e.button) return; tuju = null; vx = vy = 0; ketuk = null; if (!R.size) { ger = false; t = e.timeStamp; } else ger = true; R.set(e.pointerId, di(e)); try { cv.setPointerCapture(e.pointerId); } catch (x) {} lj = Laju(); ly = Laju(); jangkar(); });
+    cv.addEventListener('pointerdown', (e) => { if (e.button) return; if (e.isPrimary) R.clear(); tuju = null; vx = vy = 0; ketuk = null; if (!R.size) { ger = false; t = e.timeStamp; } else ger = true; R.set(e.pointerId, di(e)); try { cv.setPointerCapture(e.pointerId); } catch (x) {} lj = Laju(); ly = Laju(); jangkar(); });
     cv.addEventListener('pointermove', (e) => { if (!R.has(e.pointerId) || !C) return; R.set(e.pointerId, di(e)); const [x, y, d] = pusat(); if (!ger && Math.hypot(x - a.x, y - a.y) < 8) return; ger = true; lj.catat(e.timeStamp, x); ly.catat(e.timeStamp, y);
       if (!d && a.K.z <= 1.01) { if (st.mode === 'valuasi') return; berhenti(); const q = Math.max(0, Math.min(akhir(), Math.round(a.p + ((x - a.x) / C.W) * 150))); if (q !== ke) { ke = q; K.minta(); } return; }
       const z = a.d && d ? (a.K.z * d) / a.d : a.K.z, n = H.zoomDi(a.K, z, a.x, a.y, C.W, C.H, C.zM); cam = H.jepit({ z: n.z, x: a.x - ((a.x - a.K.x) * n.z) / a.K.z + x - a.x, y: a.y - ((a.y - a.K.y) * n.z) / a.K.z + y - a.y }, C.W, C.H, C.zM); K.minta(); });
@@ -153,10 +157,11 @@ const BURSA = (() => {
   }
 
   function mode(m) { if (st.mode === m) return; st.mode = m; tempo = performance.now() + 900; if (cam.z > 1.01) { cam = { z: 1, x: 0, y: 0 }; tuju = null; } if (m === 'risiko' && st.w !== 12) st.w = 12; if (m === 'valuasi') { st.pilih = null; if (!kini()) { berhenti(); st.p = akhir(); } } bagian(); K?.minta(); KT?.minta(); }
-  // "Ke sekarang" di bulan terakhir tidak punya jarak, jadi waktunya mundur ke dasar penurunan IHSG terakhir yang berumur minimal 5 tahun
-  function jendela(v) { st.w = v === 'kini' ? 'kini' : +v; tempo = performance.now() + 900; if (st.mode === 'risiko' && st.w !== 12) st.mode = 'return'; if (st.w === 'kini' && st.p > akhir() - 12) { const e = SS.e.filter((x) => x[1] < akhir() - 60).at(-1); keWaktu(e ? e[1] : akhir() - 60); } bagian(); K?.minta(); }
+  // "Sejak" di bulan terakhir tidak punya jarak, jadi waktunya mundur lima tahun
+  function jendela(v) { st.w = v === 'kini' ? 'kini' : +v; tempo = performance.now() + 900; if (st.mode === 'risiko' && st.w !== 12) st.mode = 'return'; if (st.w === 'kini' && st.p > akhir() - 12) keWaktu(akhir() - 60); bagian(); K?.minta(); }
   document.addEventListener('click', (e) => { const b = e.target.closest?.('button'); if (!b || !SB.contains(b) || !b.closest('.mc')) return; const n = b.parentNode.dataset?.seg; if (n === 'mcm') { mode(b.dataset.v); buzz(5); } else if (n === 'mcw') { jendela(b.dataset.v); buzz(5); } else if (b.id === 'mc-p') { main ? berhenti() : mulai(); kaki(); buzz(5); } else if (b.id === 'mc-u') utuhkan(); else if (b.id === 'mc-c') pilih(null); else if (b.id === 'mc-l') DINDING.layar({ n: 'Market Canvas', l: D.filter((x) => saring(x.s)).map((x) => x.k) }); });
   document.addEventListener('input', (e) => { const k = e.target.dataset?.mcf; if (!k) return; st.f[k] = +e.target.value; st.pilih = null; angkaF(); kaki(); K?.minta(); });
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && $('#mc-cv')) { K?.minta(); KT?.minta(); } }); // iOS bisa membuang isi kanvas saat aplikasi di latar
   ACT.kanvas = () => layar();
   return { layar, uji: { st, T, cam: () => cam, terbang, D: () => D } };
 })();

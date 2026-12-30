@@ -2,9 +2,9 @@
    p: letak waktu dalam bulan sejak m0, boleh pecahan. Semua return dihitung dari ln harga, tanpa dividen */
 const BURSAH = (() => {
   const utuh = (j) => !!j && j.v === 1 && Number.isInteger(j.m0) && j.n > 24 && Array.isArray(j.ix) && j.ix.length > 24 && !!j.s && Object.keys(j.s).length >= 100;
-  const urai = (b, n) => { const l = new Float32Array(n).fill(NaN); let x = 0; for (let i = 1; i < b.length && b[0] + i - 1 < n; i++) { x += b[i]; l[b[0] + i - 1] = x / 100; } return { a: b[0], l }; };
+  const urai = (b, n) => { const l = new Float32Array(n).fill(NaN); let x = 0; for (let i = 1; i < b.length && b[0] + i - 1 < n; i++) { x += b[i]; l[b[0] + i - 1] = x / 100; } return { a: b[0], z: Math.min(n, b[0] + b.length - 1) - 1, l }; }; // a dan z: bulan pertama dan terakhir yang ada harganya
   // ln harga pada letak p; NaN: belum tercatat
-  const di = (d, p) => { const i = Math.floor(p), f = p - i, x = d.l[i]; return f < 1e-6 || i + 1 >= d.l.length ? x : x + (d.l[i + 1] - x) * f; };
+  const di = (d, p) => { const i = Math.floor(p), f = p - i, x = d.l[i]; return f < 1e-6 || i + 1 > d.z ? x : x + (d.l[i + 1] - x) * f; };
   /* Return menurut jendela w: jumlah bulan ke belakang, atau 'kini' dari p sampai bulan terakhir. Hasilnya ln, NaN bila riwayatnya tidak cukup.
      Bulan pertama tercatat tidak dipakai sebagai awal jendela tetap yang belum penuh */
   const hasil = (d, p, w) => (w === 'kini' ? d.l[d.l.length - 1] - di(d, p) : p - w < d.a ? NaN : di(d, p) - di(d, p - w));
@@ -19,9 +19,9 @@ const BURSAH = (() => {
   /* Petak persegi sama besar, dikelompokkan per sektor selebar layar. L: [{ n: sektor, l: [kode] }]; kepala: tinggi judul sektor; kiri: lebar kolom judul.
      Judul di atas petaknya. Di layar pendek judul pindah ke kolom kiri bila itu memberi petak yang jelas lebih besar */
   function petak(L, W, Hh, kepala, sela = 4, kiri = 0) {
-    const atas = (k, c) => L.reduce((a, g) => a + kepala + Math.ceil(g.l.length / k) * c + sela, -sela), samping = (k, c) => L.reduce((a, g) => a + Math.max(kepala, Math.ceil(g.l.length / k) * c) + sela, -sela), cari = (w, f) => { let k = Math.max(1, Math.floor(w / 60)); while (f(k, w / k) > Hh && k < w) k++; return [k, w / k]; };
+    const atas = (k, c) => L.reduce((a, g) => a + kepala + Math.ceil(g.l.length / k) * c + sela, -sela), ks = Math.min(kepala, (Hh - sela * (L.length - 1)) / L.length), samping = (k, c) => L.reduce((a, g) => a + Math.max(ks, Math.ceil(g.l.length / k) * c) + sela, -sela), cari = (w, f) => { let k = Math.max(1, Math.floor(w / 60)); while (f(k, w / k) > Hh + .01 && k < w) k++; return [k, w / k]; };
     let [k, c] = cari(W, atas), sp = false; if (kiri) { const [k2, c2] = cari(W - kiri, samping); if (c < 7 && c2 > c * 1.15) { k = k2; c = c2; sp = true; } } const o = new Map(), j = [], x0 = sp ? kiri : 0; let y = 0;
-    for (const g of L) { const t = Math.ceil(g.l.length / k) * c, y0 = y + (sp ? 0 : kepala); j.push({ n: g.n, y, t: sp ? Math.max(kepala, t) : kepala }); g.l.forEach((s, i) => o.set(s, [x0 + (i % k) * c + c / 2, y0 + Math.floor(i / k) * c + c / 2])); y += (sp ? Math.max(kepala, t) : kepala + t) + sela; } return { c, o, j, H: y - sela, samping: sp };
+    for (const g of L) { const t = Math.ceil(g.l.length / k) * c, y0 = y + (sp ? 0 : kepala); j.push({ n: g.n, y, t: sp ? Math.max(ks, t) : kepala }); g.l.forEach((s, i) => o.set(s, [x0 + (i % k) * c + c / 2, y0 + Math.floor(i / k) * c + c / 2])); y += (sp ? Math.max(ks, t) : kepala + t) + sela; } return { c, o, j, H: y - sela, samping: sp };
   }
   // Rentang sumbu return dalam ln menurut jendela, dan angka yang ditulis di sumbunya (persen)
   const SUMBU = { 1: { a: Math.log(.55), b: Math.log(1.82), t: [-40, -20, 0, 25, 60] }, 12: { a: Math.log(.14), b: Math.log(7), t: [-80, -50, 0, 100, 400] }, kini: { a: Math.log(.02), b: Math.log(160), t: [-90, 0, 900, 9900] } };

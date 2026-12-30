@@ -55,7 +55,7 @@ jobs:
       - run: node pipeline/ringan.cjs
         continue-on-error: true
         timeout-minutes: 4
-      # Harga bulanan semua emiten sejak 2005 untuk Market Canvas, dari cache dan diambil ulang sebulan sekali
+      # Harga bulanan semua emiten sejak 2005 untuk Market Canvas, dari data/s dan riwayat panjang yang diambil sekali
       - run: node pipeline/waktu.cjs
         continue-on-error: true
         timeout-minutes: 4
