@@ -8,8 +8,8 @@
   const rutin = (th) => { const l = th.slice(0, PENUH).filter((x) => x !== null); return [l.filter((x) => x > 0).length, l.length]; };
   // Pertumbuhan per tahun dari tahun penuh pertama ke tahun penuh terakhir, persen. Butuh minimal tiga tahun berturut-turut yang dibayar
   function tumbuh(th) { const l = th.slice(0, PENUH), i = l.findIndex((x) => x !== null), a = l.slice(i); if (i < 0 || a.length < 3 || a.some((x) => !(x > 0))) return null; return ((a.at(-1) / a[0]) ** (1 / (a.length - 1)) - 1) * 100; }
-  // DPS tidak pernah turun di antara tahun yang sudah selesai, dan tahun terakhir lebih tinggi dari yang pertama
-  const naik = (th) => { const l = th.slice(0, PENUH).filter((x) => x !== null); return tumbuh(th) !== null && l.every((x, i) => !i || x >= l[i - 1]) && l.at(-1) > l[0]; };
+  // DPS lebih tinggi dari tahun sebelumnya di setiap tahun yang sudah selesai, dan keempatnya ada datanya
+  const naik = (th) => th.slice(0, PENUH).every((x, i) => x > 0 && (!i || x > th[i - 1]));
   // Perkiraan ex-date berikutnya: pembayaran 12 bulan terakhir ditambah 52 minggu, yang paling dekat. [tanggal, per lembar] atau null
   function berikut(dv, hari) { const t = Date.parse(hari), l = dv.filter(([d]) => t - Date.parse(d) <= 364 * HARI && d <= hari).map(([d, a]) => [iso(Date.parse(d) + 364 * HARI), a]).filter(([d]) => d >= hari).sort((a, b) => (a[0] < b[0] ? -1 : 1)); return l[0] || null; }
   const utuh = (x) => Array.isArray(x) && Array.isArray(x[0]) && x[0].length === PENUH + 1 && x[0].every((v) => v === null || (ada(v) && v >= 0)) && (x[1] === null || (typeof x[1] === 'string' && /^\d{4}-\d\d-\d\d$/.test(x[1]) && x[2] > 0));
