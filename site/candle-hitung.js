@@ -11,10 +11,10 @@
     bc: ['Three black crows', -1, '3B', 3, 'Tiga candle merah berturut-turut, masing-masing menutup lebih rendah.'],
     be: ['Bullish engulfing', 1, 'BE', 2, 'Badan candle hijau menutup seluruh badan candle merah sebelumnya.'],
     se: ['Bearish engulfing', -1, 'SE', 2, 'Badan candle merah menutup seluruh badan candle hijau sebelumnya.'],
-    pl: ['Piercing line', 1, 'PL', 2, 'Buka di bawah close kemarin, lalu menutup di atas tengah candle merah kemarin.'],
-    dc: ['Dark cloud cover', -1, 'DC', 2, 'Buka di atas close kemarin, lalu menutup di bawah tengah candle hijau kemarin.'],
-    hm: ['Hammer', 1, 'H', 1, 'Bayangan bawah minimal dua kali badan, muncul setelah harga turun.'],
-    ss: ['Shooting star', -1, 'SS', 1, 'Bayangan atas minimal dua kali badan, muncul setelah harga naik.'],
+    pl: ['Piercing line', 1, 'PL', 2, 'Buka di close kemarin atau di bawahnya, lalu menutup di atas tengah badan candle merah kemarin.'],
+    dc: ['Dark cloud cover', -1, 'DC', 2, 'Buka di close kemarin atau di atasnya, lalu menutup di bawah tengah badan candle hijau kemarin.'],
+    hm: ['Hammer', 1, 'H', 1, 'Badan kecil di ujung atas, lower shadow minimal dua kali badan, setelah harga turun.'],
+    ss: ['Shooting star', -1, 'SS', 1, 'Badan kecil di ujung bawah, upper shadow minimal dua kali badan, setelah harga naik.'],
   };
   const KUNCI = Object.keys(JENIS), tick = (p) => (p < 200 ? 1 : p < 500 ? 2 : p < 2000 ? 5 : p < 5000 ? 10 : 25);
   // ATR 14 dalam satuan harga (Wilder)
@@ -24,10 +24,10 @@
     if (n < 23) return null; const { o, h, l, c } = d, A = a[n - 3]; if (!(A > 0) || !(d.vol[n] > 0) || (id && A / (d.q || 1) < 4 * tick(c[n] / (d.q || 1)))) return null;
     // s 1: pola bullish apa adanya; -1: cerminannya. O dan C dikali s, H dan L ditukar
     const uji = (s) => {
-      const O = (i) => s * o[i], C = (i) => s * c[i], H = (i) => (s > 0 ? h[i] : -l[i]), L = (i) => (s > 0 ? l[i] : -h[i]), bd = (i) => C(i) - O(i), rg = (i) => H(i) - L(i), dari = (i) => C(i) - C(i - 5), jatuh = (i) => dari(i) <= -A, tengah = (i) => (O(i) + C(i)) / 2;
-      if (bd(n - 2) <= -.7 * A && jatuh(n - 2) && Math.abs(bd(n - 1)) <= .35 * -bd(n - 2) && Math.max(O(n - 1), C(n - 1)) <= tengah(n - 2) && bd(n) >= .5 * A && C(n) > tengah(n - 2)) return s > 0 ? 'ms' : 'es';
+      const O = (i) => s * o[i], C = (i) => s * c[i], H = (i) => (s > 0 ? h[i] : -l[i]), L = (i) => (s > 0 ? l[i] : -h[i]), bd = (i) => C(i) - O(i), rg = (i) => H(i) - L(i), dari = (i) => C(i) - C(i - 5), jatuh = (i) => dari(i) <= -A, sudah = (i) => dari(i) <= -.5 * A, /* trennya sudah ada sebelum candle pertama pattern */ tengah = (i) => (O(i) + C(i)) / 2;
+      if (bd(n - 2) <= -.7 * A && jatuh(n - 2) && sudah(n - 3) && Math.abs(bd(n - 1)) <= .35 * -bd(n - 2) && Math.max(O(n - 1), C(n - 1)) <= tengah(n - 2) && bd(n) >= .5 * A && C(n) > tengah(n - 2)) return s > 0 ? 'ms' : 'es';
       if ([n - 2, n - 1, n].every((i) => bd(i) >= .5 * A && H(i) - C(i) <= .3 * rg(i)) && C(n - 1) > C(n - 2) && C(n) > C(n - 1) && [n - 1, n].every((i) => O(i) >= O(i - 1) && O(i) <= C(i - 1) + .1 * A) && dari(n - 3) <= A) return s > 0 ? 'ws' : 'bc';
-      if (jatuh(n - 1)) { const k = -bd(n - 1); if (k >= .25 * A && bd(n) >= .8 * A && O(n) <= C(n - 1) && C(n) >= O(n - 1) && bd(n) > k) return s > 0 ? 'be' : 'se'; if (k >= .6 * A && O(n) <= C(n - 1) && C(n) > tengah(n - 1) && C(n) < O(n - 1)) return s > 0 ? 'pl' : 'dc'; }
+      if (jatuh(n - 1) && sudah(n - 2)) { const k = -bd(n - 1); if (k >= .25 * A && bd(n) >= .8 * A && O(n) <= C(n - 1) && C(n) >= O(n - 1) && bd(n) > k) return s > 0 ? 'be' : 'se'; if (k >= .6 * A && O(n) <= C(n - 1) && C(n) > tengah(n - 1) && C(n) < O(n - 1)) return s > 0 ? 'pl' : 'dc'; }
       if (jatuh(n - 1) && rg(n) >= .8 * A) { const b = Math.abs(bd(n)), ba = Math.min(O(n), C(n)) - L(n), at = H(n) - Math.max(O(n), C(n)); if (ba >= 2 * b && ba >= .6 * rg(n) && at <= .15 * rg(n)) return s > 0 ? 'hm' : 'ss'; }
       return null;
     }, x = uji(1), y = uji(-1); return x && y ? KUNCI[Math.min(KUNCI.indexOf(x), KUNCI.indexOf(y))] : x || y;
@@ -36,7 +36,7 @@
   function semua(d, id, { dari = 23, sampai = d.c.length } = {}) { const a = atr(d), o = []; for (let n = Math.max(23, dari); n < sampai; n++) { const k = di(d, n, a, id); if (k) o.push([n, k]); } return o; }
 
   /* ---------- rekam jejak: return M hari sesudahnya dikurangi rata-rata saham lain di hari yang sama ----------
-     Masuknya di close hari pattern selesai. t dari rata-rata per blok 20 hari bursa, batas signifikannya sama dengan chart pattern dan money flow */
+     Masuknya di close hari pattern selesai. t dari rata-rata per blok 20 hari bursa. 20 uji sekaligus, jadi batasnya 3,5 di kedua arah dan tandanya harus sama di dua paruh waktu */
   function rekam(S, { min = 40, blok = 20 } = {}) {
     const hari = new Map(), E = []; for (const { d, bagi, cair, id } of S) {
       const n = d.c.length, r = (i) => { let z = 0; for (let j = i + 1; j <= i + M; j++) z += bagi[j] || 0; return ((d.c[i + M] + z) / d.c[i] - 1) * 100; };
@@ -47,7 +47,7 @@
       const s = JENIS[j][1], l = E.filter((e) => e.j === j && no.has(e.t)).map((e) => { const [tot, n, nk, tr] = hari.get(e.t), ya = s > 0 ? e.r > 0 : e.r < 0; return { b: e.r - (tot - e.r) / (n - 1), ya, ac: ((s > 0 ? nk : tr) - ya) / (n - 1), t: e.t }; }); if (l.length < 30) continue;
       const B = new Map(); for (const e of l) (B.get(no.get(e.t)) || B.set(no.get(e.t), []).get(no.get(e.t))).push(e.b); const m = [...B.entries()].sort((a, b) => a[0] - b[0]).map((x) => x[1].reduce((a, y) => a + y, 0) / x[1].length), n = m.length; if (n < 12) continue;
       const mu = m.reduce((a, x) => a + x, 0) / n, sb = Math.sqrt(m.reduce((a, x) => a + (x - mu) ** 2, 0) / (n - 1) / n), t = sb > 0 ? mu / sb : 0, hf = n >> 1, dua = [m.slice(0, hf), m.slice(hf)].map((z) => z.reduce((a, x) => a + x, 0));
-      o[j] = { n: l.length, blok: n, beda: +mu.toFixed(1), t: +t.toFixed(1), kena: Math.round((l.filter((e) => e.ya).length / l.length) * 100), acak: Math.round((l.reduce((a, e) => a + e.ac, 0) / l.length) * 100), cap: t > 3.5 && dua.every((x) => x > 0) ? 1 : t < -2.7 && dua.every((x) => x < 0) ? -1 : 0 }; }
+      o[j] = { n: l.length, blok: n, beda: +mu.toFixed(1), t: +t.toFixed(1), kena: Math.round((l.filter((e) => e.ya).length / l.length) * 100), acak: Math.round((l.reduce((a, e) => a + e.ac, 0) / l.length) * 100), cap: Math.abs(t) > 3.5 && dua.every((x) => x * t > 0) ? Math.sign(t) : 0 }; }
     return { saham: S.length, dari: T[0], sampai: T.at(-1), n: E.length, d: o };
   }
 

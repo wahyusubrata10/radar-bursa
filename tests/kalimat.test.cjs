@@ -59,3 +59,7 @@ test('candlestick pattern di pencarian: "morning star" bukan saham STAR', () => 
   const S = [{ ...L[0], s: 'STAR', n: 'Buana Artha', cdl: null }, { ...L[1], s: 'POLA', n: 'Pool Advista', cdl: null }, { ...L[2], cdl: 'ms' }, { ...L[3], cdl: 'be' }, { ...L[4], cdl: 'se' }], j = (q) => { const r = K.jalan(q, { ...C, stocks: S }); return r && r.l.map((s) => s.s).sort(); };
   for (const q of ['morning star', 'pola morning star', 'saham morning star']) eq.deepEqual(j(q), [S[2].s], q); eq.deepEqual(j('bullish engulfing'), [S[3].s]); eq.deepEqual(j('engulfing'), [S[3].s, S[4].s].sort()); eq.equal(j('candlestick pattern').length, 3); eq.equal(j('STAR')[0], 'STAR');
 });
+test('sinyal teknikal di pencarian', () => {
+  const S = [{ ...L[0], scn: { gold: 1, xx: 0 } }, { ...L[1], scn: { mcu: 0, gpu: 3 } }, { ...L[2], scn: { sqz: 2 } }, { ...L[3], scn: null }], j = (q) => { const r = K.jalan(q, { ...C, stocks: S }); return r && r.l.map((s) => s.s).sort(); };
+  eq.deepEqual(j('golden cross'), [S[0].s]); for (const q of ['macd', 'macd golden cross', 'saham gap up']) eq.deepEqual(j(q), [S[1].s], q); eq.deepEqual(j('bollinger squeeze'), [S[2].s]); eq.deepEqual(j('death cross'), []);
+});

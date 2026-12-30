@@ -33,8 +33,8 @@
   ];
   const JENIS = Object.fromEntries(DAFTAR.map((x) => [x[0], x])), KUNCI = DAFTAR.map((x) => x[0]);
 
-  /* Semua kejadian di deret d: { kunci: [indeks, ...] }. T: teknikal.js, I: indikator-hitung.js. Hari tanpa transaksi dilewati */
-  function semua(d, T, I, { dari = 1 } = {}) {
+  /* Semua kejadian di deret d: { kunci: [indeks, ...] }. T: teknikal.js, I: indikator-hitung.js. Hari tanpa transaksi dilewati. ex(i): ex-date, gap turunnya karena dividen */
+  function semua(d, T, I, { dari = 1, ex = () => false } = {}) {
     const { o, h, l, c, vol } = d, N = c.length, r = T.deret(d), x = I.deret(d), out = Object.fromEntries(KUNCI.map((k) => [k, []])), v20 = T.sma(vol, 20), lb = r.bb.a.map((a, i) => (a - r.bb.b[i]) / r.bb.m[i]);
     const silang = (a, b, i) => (ada(a[i - 1]) && ada(b[i - 1]) && ada(a[i]) && ada(b[i]) ? (a[i - 1] <= b[i - 1] && a[i] > b[i] ? 1 : a[i - 1] >= b[i - 1] && a[i] < b[i] ? -1 : 0) : 0), batas = (a, v, i) => (ada(a[i - 1]) && ada(a[i]) ? (a[i - 1] <= v && a[i] > v ? 1 : a[i - 1] >= v && a[i] < v ? -1 : 0) : 0);
     const st = x.st.s, ic = x.ic, awan = (i) => { const a = ic.A[i], b = ic.B[i]; return ada(a) && ada(b) ? (c[i] > Math.max(a, b) ? 1 : c[i] < Math.min(a, b) ? -1 : 0) : null; };
@@ -45,14 +45,15 @@
       if (s) on(s > 0 ? 'gold' : 'death'); if (a) on(a > 0 ? 'up50' : 'dn50'); if (st[i - 1] && st[i] !== st[i - 1]) on(st[i] > 0 ? 'stu' : 'std'); if (w0 != null && w && w !== w0) on(w > 0 ? 'icu' : 'icd');
       if (batas(r.adx.x, 25, i) > 0 && r.adx.p[i] > r.adx.m[i]) on('adx'); if (m) on(m > 0 ? 'mcu' : 'mcd'); if (batas(r.rsi, 30, i) > 0) on('rsu'); if (batas(r.rsi, 70, i) < 0) on('rsd'); if (silang(r.stoch.k, r.stoch.d, i) > 0 && r.stoch.k[i - 1] < 20) on('sto');
       if (silang(c, r.bb.a, i) > 0) on('bbu'); if (rv >= 3 && g) on(g > 0 ? 'vsu' : 'vsd'); if (g > 0 && i > 10 && c[i] > r.m50[i]) { let mx = 0; for (let j = i - 10; j < i; j++) if (c[j] < c[j - 1]) mx = Math.max(mx, vol[j]); if (mx > 0 && vol[i] > mx) on('pkt'); }
-      if (l[i] > h[i - 1]) on('gpu'); if (h[i] < l[i - 1]) on('gpd');
+      if (l[i] > h[i - 1]) on('gpu'); if (h[i] < l[i - 1] && !ex(i)) on('gpd');
       for (const k in kondisi) if (kondisi[k](i) && (k === 'nr7' || k === 'ins' || !kondisi[k](i - 1))) on(k);
     }
     return out;
   }
-  // Ringkas untuk dikirim: [[nomor, hari lalu], ...] untuk LALU candle terakhir yang sudah selesai
-  function kini(d, T, I) { const N = d.c.length - (d.open ? +d.open || 1 : 0); if (N < 60) return null; const p = d.open ? Object.fromEntries(Object.entries(d).map(([k, v]) => [k, Array.isArray(v) ? v.slice(0, N) : v])) : d, e = semua(p, T, I, { dari: N - LALU }), o = []; KUNCI.forEach((k, n) => { const i = e[k].at(-1); if (i != null) o.push([n, N - 1 - i]); }); return o.length ? o : null; }
-  const utuh = (x) => Array.isArray(x) && x.length > 0 && x.every((y) => Array.isArray(y) && y.length === 2 && !!DAFTAR[y[0]] && Number.isInteger(y[1]) && y[1] >= 0 && y[1] < LALU);
-  const peta = (x) => Object.fromEntries(x.map(([n, a]) => [KUNCI[n], a])); // { kunci: hari lalu }
-  return { DAFTAR, JENIS, KUNCI, LALU, semua, kini, utuh, peta };
+  // Untuk dikirim: { hari: LALU tanggal candle selesai terakhir, l: [[nomor, tanggal], ...] }, kejadian terbaru tiap sinyal. exd: tanggal ex-date
+  function kini(d, T, I, exd = []) { const N = d.c.length - (d.open ? 1 : 0); if (N < 60) return null; const p = d.open ? Object.fromEntries(Object.entries(d).map(([k, v]) => [k, Array.isArray(v) ? v.slice(0, N) : v])) : d, e = semua(p, T, I, { dari: N - LALU, ex: (i) => exd.includes(p.t[i]) }), l = []; KUNCI.forEach((k, n) => { const i = e[k].at(-1); if (i != null) l.push([n, p.t[i]]); }); return { hari: p.t.slice(N - LALU, N), l }; }
+  const utuh = (x) => Array.isArray(x) && x.length > 0 && x.every((y) => Array.isArray(y) && y.length === 2 && Number.isInteger(y[0]) && !!DAFTAR[y[0]] && Number.isInteger(y[1]) && y[1] >= 0 && y[1] < LALU);
+  const peta = (x) => Object.fromEntries(x.map(([n, a]) => [KUNCI[n], a])); // { kunci: urutan hari, 0 terbaru }
+  const jumlah = (l) => { const n = l.filter((k) => JENIS[k][2] > 0).length, t = l.filter((k) => JENIS[k][2] < 0).length; return { naik: n, turun: t, bersih: n - t }; };
+  return { DAFTAR, JENIS, KUNCI, LALU, semua, kini, utuh, peta, jumlah };
 });

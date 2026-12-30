@@ -83,6 +83,10 @@ jobs:
       - run: node pipeline/candle.cjs
         continue-on-error: true
         timeout-minutes: 1
+      # Technical scan lima hari terakhir dan rekam jejaknya, dari simpanan harga di atas. Kalau gagal, daftarnya tidak tampil
+      - run: node pipeline/scan.cjs
+        continue-on-error: true
+        timeout-minutes: 1
       # Seasonality: return per bulan sampai 20 tahun. Yahoo ditanya sekali sebulan. Kalau gagal, lembarnya menulis bahwa riwayat belum tersedia
       - run: node pipeline/musim.cjs
         continue-on-error: true
