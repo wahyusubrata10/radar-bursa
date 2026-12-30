@@ -46,7 +46,7 @@ const BURSA = (() => {
   }
   function kartu(e, { s, d }, v) {
     const r = hasilD(d), lalu = !kini() && !v, h = Math.exp(H.di(d, st.p)), jt = st.w === 'kini' && lalu && sah(r) ? `Rp10 juta jadi ${big(1e7 * Math.exp(r))}, tanpa dividen` : '', f = s.f; e.className = 'ada';
-    e.innerHTML = `<button data-open="${s.s}"><b>${s.s}</b><span>${esc(s.n)}</span><strong>${v ? `PBV ${f.pb == null ? 'n/a' : num(f.pb) + 'x'}, ROE ${f.roe == null ? 'n/a' : pct(f.roe)}` : !sah(h) ? (st.p > d.z ? `Tidak diperdagangkan sejak ${bln(d.z)}` : `Data mulai ${bln(d.a)}`) : jt || `${lalu ? '±' : ''}${rp(lalu ? +h.toPrecision(3) : s.p)}${sah(r) && st.w !== 'kini' ? `, <span class="${kls(H.persen(r))}">${persenK(r)}</span> ${st.w === 1 ? '1M' : '1Y'}` : ''}`}</strong></button><button class="ikon" id="mc-c" aria-label="Lepas pilihan">${ICON.x}</button>`;
+    e.innerHTML = `<button data-open="${s.s}"><b>${s.s}</b><span>${esc(s.n)}</span><strong>${v ? `PBV ${f.pb == null ? 'n/a' : num(f.pb) + 'x'}, ROE ${f.roe == null ? 'n/a' : pct(f.roe)}` : !sah(h) ? (st.p > d.z ? `Tidak diperdagangkan sejak ${bln(d.z)}` : `Data tersedia sejak ${bln(d.a)}`) : jt || `${lalu ? '±' : ''}${rp(lalu ? +h.toPrecision(3) : s.p)}${sah(r) && st.w !== 'kini' ? `, <span class="${kls(H.persen(r))}">${persenK(r)}</span> ${st.w === 1 ? '1M' : '1Y'}` : ''}`}</strong></button><button class="ikon" id="mc-c" aria-label="Lepas pilihan">${ICON.x}</button>`;
   }
 
   /* ---------- letak tujuan ---------- */
@@ -70,7 +70,7 @@ const BURSA = (() => {
   // Ukuran layar berubah (HP diputar): petak yang tadi di tengah tetap di tengah
   function ukur(P, W, Hh, zM) {
     tuju = null; vx = vy = 0; if (cam.z <= 1.01) { cam = { z: 1, x: 0, y: 0 }; return; } let k = null, m = 1e9; for (const [n, a] of T) { const q = P.o.get(n), j = Math.hypot(a.X - C.W / 2, a.Y - C.H / 2); if (q && q[3] && j < m) { m = j; k = q; } }
-    const s = (C.P.s / P.s) ** P.k, z = Math.max(1, Math.min(zM, cam.z * (Number.isFinite(s) ? s : 1))); cam = k ? H.jepit({ z, x: W / 2 - (k[0] + PAD) * z, y: Hh / 2 - k[1] * z }, W, Hh, zM) : { z: 1, x: 0, y: 0 };
+    const s = (C.P.s / P.s) ** (1 / P.k), z = Math.max(1, Math.min(zM, cam.z * (Number.isFinite(s) ? s : 1))); cam = k ? H.jepit({ z, x: W / 2 - (k[0] + PAD) * z, y: Hh / 2 - k[1] * z }, W, Hh, zM) : { z: 1, x: 0, y: 0 };
   }
   function lukis({ g, W, H: Hh, w, hu, garis, huruf }) {
     if (!J) return; if (tema !== w.ink) { tema = w.ink; warnai(); } const now = performance.now(), dt = t0 ? Math.min(.05, (now - t0) / 1000) : .016; t0 = now; let lagi = false;
