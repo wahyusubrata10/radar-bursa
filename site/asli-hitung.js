@@ -37,14 +37,14 @@ const ASLI = (() => {
   function jalankan(jual, tx, f, hari, sen, indeks) {
     const U = { split: 0, dividen: 1, beli: 2, jual }, akhir = tx.reduce((a, x) => (x.t > a ? x.t : a), hari);
     const l = [...f.pecah.map(([t, n, k]) => ({ t, a: 'split', n, k })), ...f.dv.map(([t, rp]) => ({ t, a: 'dividen', rp })), ...tx].filter((x) => x.t <= akhir).map((x, i) => [x, i]).sort(([x, i], [y, j]) => (x.t < y.t ? -1 : x.t > y.t ? 1 : U[x.a] - U[y.a] || i - j)).map((x) => x[0]);
-    const o = { q: 0, modal: 0, beli: 0, jual: 0, dasar: 0, dividen: 0, dvl: [], tutup: [], pecah: [], salah: null, buka: null, unit: 0, kas: 0, banding: !!indeks, fee: 0, arus: [] }; // arus: [tanggal, uang keluar masuk portofolio, uang yang sama di pembanding]
+    const o = { q: 0, modal: 0, beli: 0, jual: 0, dasar: 0, dividen: 0, dvSisa: 0, dvl: [], tutup: [], pecah: [], salah: null, buka: null, unit: 0, kas: 0, banding: !!indeks, fee: 0, arus: [] }; // arus: [tanggal, uang keluar masuk portofolio, uang yang sama di pembanding]
     for (const e of l) {
       if (e.a === 'split') { if (!o.q) continue; const q = Number((BigInt(o.q) * BigInt(e.n)) / BigInt(e.k)); o.pecah.push({ t: e.t, dari: o.q, jadi: q, n: e.n, k: e.k }); o.q = q; } // pecahan selembar tidak dibagikan
-      else if (e.a === 'dividen') { if (!o.q) continue; const k = kali(o.q, Math.round(e.rp * 1e4), 1e4), b = k - kali(k, PAJAK, 10000); o.dividen += b; o.dvl.push({ t: e.t, q: o.q, rp: e.rp, b }); o.arus.push([e.t, b, 0]); }
+      else if (e.a === 'dividen') { if (!o.q) continue; const k = kali(o.q, Math.round(e.rp * 1e4), 1e4), b = k - kali(k, PAJAK, 10000); o.dividen += b; o.dvSisa += b; o.dvl.push({ t: e.t, q: o.q, rp: e.rp, b }); o.arus.push([e.t, b, 0]); }
       else { const ix = indeks ? indeks(e.t > hari ? hari : e.t) : null; if (!(ix > 0)) o.banding = false;
         if (e.a === 'beli') { const b = bayar(e.q, e.h); if (!o.q) o.buka = e.t; o.q += e.q; o.modal += b; o.beli += b; o.fee += b - kotor(e.q, e.h); o.arus.push([e.t, -b, -b]); if (ix > 0) o.unit += b / ix; }
         else if (e.q > o.q) o.salah ??= { id: e.id, t: e.t, punya: o.q, q: e.q }; // tidak dihitung, dan ditandai di layar
-        else { const n = terima(e.q, e.h), m = e.q === o.q ? o.modal : kali(o.modal, e.q, o.q), b = e.q / o.q; o.jual += n; o.dasar += m; o.tutup.push({ t: e.t, buka: o.buka, q: e.q, h: e.h, u: n - m, dasar: m }); o.modal -= m; o.fee += kotor(e.q, e.h) - n; o.arus.push([e.t, n, ix > 0 ? o.unit * b * ix : 0]); if (ix > 0) { o.kas += o.unit * b * ix; o.unit *= 1 - b; } o.q -= e.q; } } // pembanding dijual sebagian yang sama, di hari yang sama
+        else { const n = terima(e.q, e.h), m = e.q === o.q ? o.modal : kali(o.modal, e.q, o.q), b = e.q / o.q; o.jual += n; o.dasar += m; o.tutup.push({ t: e.t, buka: o.buka, q: e.q, h: e.h, u: n - m, dasar: m }); o.modal -= m; o.dvSisa -= e.q === o.q ? o.dvSisa : kali(o.dvSisa, e.q, o.q); o.fee += kotor(e.q, e.h) - n; o.arus.push([e.t, n, ix > 0 ? o.unit * b * ix : 0]); if (ix > 0) { o.kas += o.unit * b * ix; o.unit *= 1 - b; } o.q -= e.q; } } // pembanding dijual sebagian yang sama, di hari yang sama
     }
     o.adaHarga = sen > 0 || !o.q; o.nilai = !o.q ? 0 : sen > 0 ? terima(o.q, sen) : o.modal; // tanpa harga: sebesar modalnya, dan ditandai
     if (o.q && sen > 0) o.fee += kotor(o.q, sen) - o.nilai; else if (o.q) o.fee -= o.modal - kali(o.modal, 10000, 10000 + BELI); /* tanpa harga: nilainya sama dengan modal, jadi fee belinya belum menjadi rugi */ o.terjual = o.jual - o.dasar; o.untung = o.nilai - o.modal + o.terjual + o.dividen; const kini = indeks ? indeks(hari) : null;
@@ -62,15 +62,15 @@ const ASLI = (() => {
   // P/L posisi terbuka bila dijual di harga sen, setelah fee. Laba transaksi lama dan dividen tidak ikut, supaya rugi yang sedang berjalan tidak tertutup
   const hasilDi = (o, sen) => terima(o.q, sen) - o.modal;
   const tik = (x) => (x < 200 ? 1 : x < 500 ? 2 : x < 2000 ? 5 : x < 5000 ? 10 : 25), bawah = (x) => { const t = tik(x); return Math.floor(x / t + 1e-9) * t; }, dekat = (x) => { const t = tik(x); return Math.round(x / t) * t; };
-  /* Usulan dari harga sekarang p (rupiah). Yang pertama terpilih adalah yang bertanda awal. o: {lantai: batas bawah support, plan: stop loss trading plan, avg: average posisi yang sudah ada}
+  /* Usulan dari harga sekarang p (rupiah). Yang pertama terpilih adalah yang bertanda awal. o: {lantai: batas bawah support, plan: stop loss trading plan, avg: average posisi yang sudah ada, dv: average itu sudah dikurangi dividen}
      Posisi yang sedang rugi dihitung dari average, bukan dari last: −15% dari last berarti rugi 28% dari modal kalau posisinya sudah minus 15%. Yang rugi totalnya melewati RUGI_MAKS tidak diusulkan.
      Batas 15% sudah lewat: tidak ada yang bertanda awal, jadi isiannya kosong dan pemakai memutuskan sendiri */
   const RUGI_MAKS = .2;
   // Level terendah yang rugi totalnya masih dalam RUGI_MAKS sesudah fee jual, dibulatkan ke atas ke fraksi
   const lantaiRugi = (avg) => { const x = (avg * (1 - RUGI_MAKS)) / (1 - JUAL / 10000), t = tik(x); return Math.ceil(x / t - 1e-9) * t; };
   function usulStop(p, o = {}) {
-    const rugi = o.avg > p, d = rugi ? o.avg : p, k = rugi ? ' dari average' : '', atas = (x) => { const t = tik(x); return Math.ceil(x / t - 1e-9) * t; };
-    const l = []; for (const [n, h, awal] of [['−10%' + k, rugi ? atas(d * .9) : bawah(p * .9)], ['−15%' + k, rugi ? atas(d * .85) : bawah(p * .85), true], ['Support', o.lantai > 0 ? bawah(o.lantai) : 0], ['Trading plan', o.plan > 0 ? dekat(o.plan) : 0]]) if (h > 0 && h < p && !(rugi && h < lantaiRugi(d)) && !l.some((x) => x.h === h)) l.push({ n, h, ...(awal ? { awal } : {}) }); return l;
+    const rugi = o.avg > p, d = rugi ? o.avg : p, k = rugi ? (o.dv ? ' setelah dividen' : ' dari average') : '', atas = (x) => { const t = tik(x); return Math.ceil(x / t - 1e-9) * t; };
+    const l = []; for (const [n, h, awal] of [['−10%' + k, rugi ? atas(d * .9) : bawah(p * .9)], ['−15%' + k, rugi ? atas(d * .85) : bawah(p * .85), true], ['Support', o.lantai > 0 ? bawah(o.lantai) : 0], ['Trading plan', o.plan > 0 ? dekat(o.plan) : 0]]) if (h > 0 && h < p && !(o.avg > 0 && h < lantaiRugi(o.avg)) && !l.some((x) => x.h === h)) l.push({ n, h, ...(awal ? { awal } : {}) }); return l;
   }
   // Harga yang diketik (sen) terhadap harga sekarang p (rupiah)
   const cekStop = (h, p) => { if (!(h > 0)) return { salah: 'kosong' }; if (h >= p * 100) return { salah: 'atas' }; const t = dekat(h / 100); return Math.abs(t * 100 - h) > 1e-6 ? { salah: 'fraksi', dekat: t < p ? Math.max(1, t) : bawah(h / 100) } : { salah: null, jarak: (1 - h / 100 / p) * 100 }; };

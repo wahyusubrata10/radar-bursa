@@ -85,28 +85,28 @@ function posAsli(s) {
 let ST = null; // { s, l: usulan, lama: stop loss yang berlaku (sen) atau 0 }
 function stopLembar(s) {
   bacaAsli(); const x = posisiRiil(s), b = BY[s]; if (!x || !b) return toast(kurangRiwayat() ? 'Data historis belum termuat' : 'Posisi ini sudah ditutup'); $('#toast').classList.remove('on');
-  const plan = b.plan && b.v !== 'hindari' ? b.plan.cut : 0, h = riwayatStop[s]?.at === DATA.at ? riwayatStop[s] : null; const avg = POSISI.impas(x), lantai = ASLI.lantaiRugi(avg), lewat = x.sl && x.sl.h >= b.p * 100, batas = POSISI.lewatBatas(x, b.p); ST = { s, plan, avg, l: ASLI.usulStop(b.p, { plan, avg, lantai: h ? h.lantai : 0 }), lama: x.sl && !lewat ? x.sl.h : 0 };
+  const plan = b.plan && b.v !== 'hindari' ? b.plan.cut : 0, h = riwayatStop[s]?.at === DATA.at ? riwayatStop[s] : null; const avg = POSISI.impas(x), lantai = ASLI.lantaiRugi(avg), lewat = x.sl && x.sl.h >= b.p * 100, batas = POSISI.lewatBatas(x, b.p); ST = { s, plan, avg, dv: x.dvSisa > 0, l: ASLI.usulStop(b.p, { plan, avg, dv: x.dvSisa > 0, lantai: h ? h.lantai : 0 }), lama: x.sl ? x.sl.h : 0 };
   // Usulan yang jaraknya kurang dari 1 ATR hampir pasti kena besok, jadi tidak diisikan
   const usul = ST.l.find((u) => u.awal), awal = lewat || batas && !x.sl ? 0 : x.sl ? fraksi(b, x.sl.h / 100) : usul && (1 - usul.h / b.p) * 100 >= ((b.x && b.x.at) || 0) ? usul.h : 0;
-  const kepala = batas ? 'Batas rugi 15% sudah lewat.' : lewat ? `Stop loss ${num(x.sl.h / 100)} sudah tembus.` : '', dv = avg < x.modal / x.q - .5;
+  const mepet = !awal && !batas && !lewat && !!usul, kepala = batas ? 'Batas rugi 15% sudah lewat.' : lewat ? `Stop loss ${num(x.sl.h / 100)} sudah tembus.` : '', dv = avg < x.modal / x.q - .5;
   openSheet(`<h2>Stop loss ${esc(s)}</h2><p class="keterangan">Last price ${rp(b.p)}. Average ${rp(x.modal / x.q)}${dv ? `, ${rp(avg)} setelah dividen` : ''}.</p>${kepala ? `<p class="putus hindari" style="margin-top:.8rem"><b>${kepala}</b> ${lantai < b.p ? `Exit, reduce, atau hold dengan stop loss minimal ${num(lantai)}, rugi 20%.` : 'Exit, reduce, atau hold.'}</p><button class="pil lebar" data-act="aslijual" data-kode="${esc(s)}" style="margin-top:.6rem">Catat penjualan</button>` : ''}<div class="sl-u" id="slp"></div>
   <label class="uang" style="margin-top:.8rem">Rp<input id="slh" inputmode="decimal" autocomplete="off" aria-label="Harga stop loss" aria-describedby="slk" value="${awal ? F0.format(awal) : ''}"></label><p class="keterangan" id="slk" style="margin-top:.6rem" aria-live="polite"></p><button class="pil emas lebar" id="slb" data-act="stopsimpan" style="margin-top:.8rem">Simpan stop loss</button>${x.sl ? '<button class="tautan" data-act="stophapus" style="margin-top:.3rem">Hapus stop loss</button>' : ''}
-  <p class="halus">Stop loss membatasi rugi, tidak menambah return. Harga jual bisa di bawah level.</p><p class="halus" style="margin-top:.4rem">Pengingat saja, tidak ada order ke sekuritas.</p>`, { label: 'Stop loss ' + s, ulang: () => stopLembar(s) }); kepingStop(!h); kataStop(); if (!h) lantaiStop(s);
+  <p class="halus">Stop loss membatasi rugi, tidak menambah return. Harga jual bisa di bawah level.</p><p class="halus" style="margin-top:.4rem">Pengingat saja, tidak ada order ke sekuritas.</p>`, { label: 'Stop loss ' + s, ulang: () => stopLembar(s) }); ST.mepet = mepet; kepingStop(!h); kataStop(); if (!h) lantaiStop(s);
 }
 // Support dibaca dari riwayat harga, jadi menyusul. Tempatnya disediakan supaya tombol di bawahnya tidak bergeser
 const riwayatStop = {};
-async function lantaiStop(s) { const at = DATA.at; let lantai = 0; try { const h = await loadHist(s), z = (h.z || []).find((x) => x.j === 'b'); lantai = z ? z.lo / (h.q || 1) : 0; riwayatStop[s] = { at, lantai }; } catch (e) {} if (!ST || ST.s !== s || !$('#slp')) return; ST.l = ASLI.usulStop(BY[s].p, { plan: ST.plan, avg: ST.avg, lantai }); kepingStop(); kataStop(); }
+async function lantaiStop(s) { const at = DATA.at; let lantai = 0; try { const h = await loadHist(s), z = (h.z || []).find((x) => x.j === 'b'); lantai = z ? z.lo / (h.q || 1) : 0; riwayatStop[s] = { at, lantai }; } catch (e) {} if (!ST || ST.s !== s || !$('#slp')) return; ST.l = ASLI.usulStop(BY[s].p, { plan: ST.plan, avg: ST.avg, dv: ST.dv, lantai }); kepingStop(); kataStop(); }
 // Tiap pilihan memuat hasilnya terhadap modal, karena persen di namanya dihitung dari harga sekarang
 const dariLast = (u) => /%$/.test(u.n);
 const kepingStop = (tunggu) => { const x = posisiRiil(ST.s); $('#slp').innerHTML = `${ST.l.length || tunggu ? '<p><span>Usulan</span><span>Harga</span><span>P/L dari modal</span></p>' : ''}${ST.l.map((u) => { const r = x && POSISI.hasil(x, u.h * 100); return `<button data-act="stopusul" data-h="${u.h}" aria-pressed="false"><span>${u.n}${dariLast(u) ? ' dari last' : ''}</span><b>${num(u.h)}</b><b class="${r ? warnaUang(r.u) : ''}">${r ? pct(r.pct) : '–'}</b></button>`; }).join('')}${tunggu ? '<button disabled><span>Support</span><b>–</b><b>–</b></button>' : ''}`; };
 function kataStop() {
   const e = $('#slk'), x = ST && posisiRiil(ST.s), b = ST && BY[ST.s]; if (!e || !x || !b) return null; const h = seratus($('#slh').value), c = ASLI.cekStop(h, b.p); $$('#slp [data-h]').forEach((k) => k.setAttribute('aria-pressed', +k.dataset.h * 100 === h)); $('#slb').disabled = !!c.salah; if (ST.yakin !== h) { ST.yakin = 0; $('#slb').textContent = 'Simpan stop loss'; }
-  if (c.salah) { e.textContent = { kosong: 'Isi harga stop loss.', atas: `Harus di bawah last price ${num(b.p)}.`, fraksi: `Tidak sesuai fraksi harga. Terdekat ${num(c.dekat)}.` }[c.salah]; return null; }
+  if (c.salah) { e.textContent = { kosong: ST.mepet ? 'Jarak usulan kurang dari 1 ATR, isi harga sendiri.' : 'Isi harga stop loss.', atas: `Harus di bawah last price ${num(b.p)}.`, fraksi: `Tidak sesuai fraksi harga. Terdekat ${num(c.dekat)}.` }[c.salah]; return null; }
   const { u: r, pct: persen } = POSISI.hasil(x, h), u = !ST.lama && ST.l.find((k) => k.h * 100 === h), turun = ST.lama > h && ASLI.terima(x.q, ST.lama) - ASLI.terima(x.q, h);
   e.textContent = `${u ? `Usulan ${u.n}, belum tersimpan. ` : ''}Jarak ${F1.format(c.jarak)}%. ${r < 0 ? 'Rugi' : 'Untung'} jika kena: ${rp(Math.abs(r))} (${pct(persen)} dari modal), belum termasuk slippage.${dalam(h) ? ' Melewati batas rugi 20%.' : ''}${turun ? ` Turun dari ${num(ST.lama / 100)}. Potensi rugi bertambah ${rp(turun)}.` : ''}`; return h;
 }
 // Stop loss di bawah batas rugi 20%
-const dalam = (h) => ST.avg > BY[ST.s].p && h < ASLI.lantaiRugi(ST.avg) * 100;
+const dalam = (h) => h < ASLI.lantaiRugi(ST.avg) * 100;
 // Hanya medan saham itu yang ditulis; catatan yang berubah di jendela lain tetap utuh
 function tulisStop(s, x, kata) {
   bacaAsli(); const dulu = AS.sl && AS.sl[s], pasang = (v) => { bacaAsli(); const oke = tulisAsli(ASLI.pasangStop(AS, s, v)); segarAsli(); return oke; }, oke = pasang(x); buzz(12); ST = null; if (tumpuk.length) history.back(); else closeSheet();

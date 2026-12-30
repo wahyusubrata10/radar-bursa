@@ -48,9 +48,10 @@ const CEKBELI = (() => {
     ${us(s) ? '<p class="halus" style="margin-top:.4rem">Portofolio riil hanya mencatat saham BEI.</p>' : '<button class="pil lebar" data-act="cbcatat" style="margin-top:1rem">Lanjut ke Catat pembelian</button>'}`, { label: 'Cek sebelum beli ' + s.s, ulang: lembarnya }); gambar();
   }
   // Average sesudah pembelian ini kalau sahamnya sudah dimiliki, supaya stop loss averaging down tidak dihitung dari last price
+  const berDividen = (s) => { const x = us(s) ? null : posisiRiil(s.s); return !!x && x.dvSisa > 0; };
   const rerata = (s, q, h) => { const x = us(s) ? null : posisiRiil(s.s); return x ? (POSISI.impas(x) * x.q + (q && h ? ASLI.bayar(q, h) : 0)) / (x.q + (q && h ? q : 0)) : 0; };
   function gambar() {
-    const e = $('#cb-i', SB), s = S && BY[S.s]; if (!e || !s) return; const h = seratus(S.h), q = lembar(s, S.lot), x = { s: s.s, q, h }, l = CEKBH.stop(s, h / 100, { plan: plan(s), avg: rerata(s, q, h), lantai: S.lantai, pasang: terpasang(s) });
+    const e = $('#cb-i', SB), s = S && BY[S.s]; if (!e || !s) return; const h = seratus(S.h), q = lembar(s, S.lot), x = { s: s.s, q, h }, l = CEKBH.stop(s, h / 100, { plan: plan(s), dv: berDividen(s), avg: rerata(s, q, h), lantai: S.lantai, pasang: terpasang(s) });
     const st = l.find((k) => k.n === S.stop) || l.find((k) => k.awal) || l[0] || null, bisa = !!CEKBH.beli(B(), x);
     $('#cb-p', SB).innerHTML = l.map((k) => `<button class="keping" data-cbstop="${esc(k.n)}" aria-pressed="${k === st}">${esc(k.n)} ${harga(s, k.h)}</button>`).join(''); $('#cb-sl', SB).hidden = !l.length;
     $('#cb-k', SB).innerHTML = bisa ? `Total bayar <b>${rp(CEKBH.cek(bacaAsli(), B(), x, 0).bayar)}</b>, termasuk fee beli 0,15%.` : us(s) && seratus(S.lot) % 100 ? 'Jumlah lembar harus bilangan bulat.' : q && h ? 'Nilai terlalu besar.' : q ? 'Isi harga per saham.' : `Isi jumlah ${satuan(s)}.`; [e.innerHTML, $('#cb-c', SB).innerHTML] = isi(s, x, st);
@@ -64,7 +65,7 @@ const CEKBELI = (() => {
   function formulir() {
     const e = $('#cb-f', SB), f = FA, s = e && f && BY[f.s]; if (!e) return; if (!s || f.a !== 'beli' || f.lama) { e.innerHTML = ''; return; }
     if (dicari !== f) { dicari = f; muatKor(); }
-    const h = seratus(f.h), l = CEKBH.stop(s, f.t >= s.day ? h / 100 : 0, { plan: plan(s), avg: rerata(s, seratus(f.lot), h), pasang: terpasang(s) }), t = isi(s, { s: s.s, q: seratus(f.lot), h, t: f.t }, l.find((k) => k.awal) || l[0] || null).join(''); if (e.isi !== t) e.innerHTML = e.isi = t;
+    const h = seratus(f.h), l = CEKBH.stop(s, f.t >= s.day ? h / 100 : 0, { plan: plan(s), dv: berDividen(s), avg: rerata(s, seratus(f.lot), h), pasang: terpasang(s) }), t = isi(s, { s: s.s, q: seratus(f.lot), h, t: f.t }, l.find((k) => k.awal) || l[0] || null).join(''); if (e.isi !== t) e.innerHTML = e.isi = t;
   }
   document.addEventListener('input', (e) => { const t = e.target; if (!S || (t.id !== 'cb-lot' && t.id !== 'cb-h')) return; if (t.id === 'cb-lot') S.lot = t.value; else { S.h = t.value; S.tangan = true; } gambar(); });
   document.addEventListener('keydown', (e) => { if (e.key === 'Enter' && /^cb-(lot|h)$/.test(e.target.id)) e.target.blur(); });

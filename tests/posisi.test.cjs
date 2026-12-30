@@ -54,7 +54,13 @@ test('jarak ke stop loss: satu rumus di semua layar', () => {
   const baca = (f) => fs.readFileSync(path.join(__dirname, '../site', f), 'utf8'), lajur = baca('lajur.js'), asli = baca('asli.js'); assert.ok(!/s\.p \/ h - 1|% di atas stop loss/.test(lajur)); assert.match(lajur, /Jarak ke stop loss \$\{F1\.format\(POSISI\.jarak\(/);
   assert.match(lajur, /POSISI\.PL\(r\)/); assert.ok(!/\br\.untung \//.test(lajur)); assert.match(asli, /pl = POSISI\.PL\(x\)/); assert.ok(!/x\.untung \/ \(x\.beli/.test(asli), 'daftar posisi tidak memakai total');
 });
-test('batas rugi memakai average dikurangi dividen net sejak posisi dibuka', () => {
-  const o = { q: 100, modal: 100000, buka: '2026-05-04', dvl: [{ t: '2026-01-02', q: 100, b: 9000 }, { t: '2026-06-01', q: 200, b: 20000 }] }; assert.equal(P.impas(o), 900); assert.equal(P.impas({ ...o, dvl: [] }), 1000); assert.equal(P.impas({ q: 0 }), 0);
-  assert.equal(P.lewatBatas(o, 766), false); assert.equal(P.lewatBatas(o, 765), true); assert.equal(P.lewatBatas({ ...o, dvl: [] }, 850), true);
+test('batas rugi memakai average dikurangi dividen net dari lembar yang masih dipegang', () => {
+  assert.equal(P.impas({ q: 100, modal: 100000, dvSisa: 10000 }), 900); assert.equal(P.impas({ q: 0 }), 0); assert.equal(P.lewatBatas({ q: 100, modal: 100000, dvSisa: 10000 }, 766), false); assert.equal(P.lewatBatas({ q: 100, modal: 100000, dvSisa: 10000 }, 765), true);
+  const b = (t, q) => ({ id: t + q, s: 'X', a: 'beli', t, q, h: 475000 }), j = (t, q) => ({ ...b(t, q), id: 'j' + t, a: 'jual' }), ex = ['2026-05-10', 377], D = 377 * .9, h = (tx, pecah = []) => P.impas(A.jalan(tx, { pecah, dv: [ex] }, '2026-12-01', 400000, null)) / 100, M = 4750 * 1.0015;
+  const sama = (x, y) => assert.ok(Math.abs(x - y) < .5, `${x} ${y}`);
+  sama(h([b('2026-05-04', 1000), b('2026-06-01', 3000), j('2026-07-01', 2000)]), M - D / 4); // tambah lalu jual separuh
+  sama(h([b('2026-05-04', 2000), j('2026-06-01', 1000), b('2026-07-01', 1000)]), M - D / 2); // jual lalu beli lagi
+  sama(h([b('2026-05-04', 2000), j('2026-07-01', 8000)], [['2026-06-01', 5, 1]]), (M - D) / 5); // split lalu jual sebagian
+  sama(h([b('2026-05-04', 2000)], [['2026-06-01', 1, 5]]), (M - D) * 5); // reverse split
+  sama(h([b('2026-05-04', 1000), j('2026-05-10', 1000), b('2026-05-10', 1000)]), M); // tutup lalu buka lagi di ex-date
 });

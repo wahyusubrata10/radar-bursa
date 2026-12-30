@@ -7,8 +7,8 @@ const POSISI = (() => {
   // ada di Total P/L. Posisi ditutup: totalnya. null: tanpa harga, jadi tidak bisa dihitung
   const PL = (o) => { if (!o.q) return { u: o.untung, pct: (o.untung / (o.beli || 1)) * 100 }; if (!o.adaHarga || !(o.modal > 0)) return null; const u = o.nilai - o.modal; return { u, pct: (u / o.modal) * 100 }; };
   const rugiBesar = (o) => { const r = o.q > 0 && PL(o); return !!r && r.pct <= -10; }; // "sesuai plan" tidak dipakai untuk kerugian sebesar ini
-  // Average dikurangi dividen net yang sudah diterima sejak posisi ini dibuka, per lembar. Dasar semua batas rugi: harga turun karena dividen bukan rugi. Lembar yang sudah dijual membawa dividennya sendiri
-  const impas = (o) => (o.q > 0 ? (o.modal - (o.dvl || []).filter((d) => o.buka && d.t >= o.buka).reduce((a, d) => a + d.b * Math.min(1, o.q / d.q), 0)) / o.q : 0);
+  // Average dikurangi dividen net yang melekat pada lembar yang masih dipegang (dvSisa dihitung ASLI.jalan, berkurang sebanding tiap penjualan). Dasar semua batas rugi: harga turun karena dividen bukan rugi
+  const impas = (o) => (o.q > 0 ? (o.modal - (o.dvSisa || 0)) / o.q : 0);
   // Harga p (rupiah) sudah di batas rugi 15% atau lebih rendah
   const lewatBatas = (o, p) => { const d = impas(o); return d > 0 && p <= d * .85; };
   // Berapa persen harga p (rupiah) masih boleh turun sampai stop loss (sen). Negatif: sudah lewat
