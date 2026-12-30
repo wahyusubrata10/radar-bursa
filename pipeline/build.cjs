@@ -83,6 +83,8 @@ function pack(s, mk, rules, behind) {
   const jk = mk === 'id' && { ...(BETUL[JK(s.sym)] ? { k: BETUL[JK(s.sym)] } : {}), ...(LELANG[s.sym] >= J.AMBANG ? { l: LELANG[s.sym] } : {}) }; if (jk && Object.keys(jk).length) o.jg = jk;
   o.f = G; o.hi = sig(q(f.hi52)); o.lo = sig(q(f.lo52));
   const piv = s.F && s.F.st ? s.F.st.piv : [], Z = zones(s.cd, piv, I.atr(s.cd.h, s.cd.l, s.cd.c, 14), s.cd.c.length - 1, { tick: A.tick }), at = [...Z.inside, ...Z.sup].find((z) => z.lo <= now), up = Z.res.find((z) => z.lo > now);
+  // Peringatan 'Dekat resistance' berasal dari satu swing high; halaman saham memakai zona yang diuji minimal dua kali. Kalau zonanya jauh, peringatannya dilepas supaya keduanya tidak bertentangan
+  if (f.atrPct > 0 && ![...Z.inside, ...Z.res].some((z) => z.hi > now && (z.lo / now - 1) * 100 <= f.atrPct)) o.warn = o.warn.filter((x) => x !== 'Dekat resistance.');
   // Riwayat dividen dua tahun (tanggal bursa tanpa hak dividen, jumlah per lembar), terbaru di depan
   const dv = (DIV[mk === 'us' ? s.sym : JK(s.sym)] || []).filter((x) => x[1] > 0).sort((a, b) => b[0] - a[0]).slice(0, 8).map(([t, a]) => [dayOf(t, mk === 'us' ? 0 : 25200), +a.toPrecision(5)]); if (dv.length) o.dv = dv;
   // Return total 1 hari, 1 minggu, 1 bulan: hanya ditulis bila ada ex-date di rentangnya. Tanpa ini, dividen terbaca sebagai kerugian

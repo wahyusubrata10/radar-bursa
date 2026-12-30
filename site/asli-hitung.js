@@ -62,11 +62,17 @@ const ASLI = (() => {
   // P/L posisi terbuka bila dijual di harga sen, setelah fee. Laba transaksi lama dan dividen tidak ikut, supaya rugi yang sedang berjalan tidak tertutup
   const hasilDi = (o, sen) => terima(o.q, sen) - o.modal;
   const tik = (x) => (x < 200 ? 1 : x < 500 ? 2 : x < 2000 ? 5 : x < 5000 ? 10 : 25), bawah = (x) => { const t = tik(x); return Math.floor(x / t + 1e-9) * t; }, dekat = (x) => { const t = tik(x); return Math.round(x / t) * t; };
-  // Usulan dari harga sekarang p (rupiah). Yang pertama terpilih adalah yang bertanda awal. o: {lantai: batas bawah support, plan: stop loss trading plan}
+  /* Usulan dari harga sekarang p (rupiah). Yang pertama terpilih adalah yang bertanda awal. o: {lantai: batas bawah support, plan: stop loss trading plan, avg: average posisi yang sudah ada}
+     Posisi yang sedang rugi dihitung dari average, bukan dari last: −15% dari last berarti rugi 28% dari modal kalau posisinya sudah minus 15%. Yang rugi totalnya melewati RUGI_MAKS tidak diusulkan.
+     Batas 15% sudah lewat: tidak ada yang bertanda awal, jadi isiannya kosong dan pemakai memutuskan sendiri */
+  const RUGI_MAKS = .2;
   function usulStop(p, o = {}) {
-    const l = []; for (const [n, h, awal] of [['−10%', bawah(p * .9)], ['−15%', bawah(p * .85), true], ['Support', o.lantai > 0 ? bawah(o.lantai) : 0], ['Trading plan', o.plan > 0 ? dekat(o.plan) : 0]]) if (h > 0 && h < p && !l.some((x) => x.h === h)) l.push({ n, h, ...(awal ? { awal } : {}) }); return l;
+    const rugi = o.avg > p, d = rugi ? o.avg : p, k = rugi ? ' dari average' : '', atas = (x) => { const t = tik(x); return Math.ceil(x / t - 1e-9) * t; };
+    const l = []; for (const [n, h, awal] of [['−10%' + k, rugi ? atas(d * .9) : bawah(p * .9)], ['−15%' + k, rugi ? atas(d * .85) : bawah(p * .85), true], ['Support', o.lantai > 0 ? bawah(o.lantai) : 0], ['Trading plan', o.plan > 0 ? dekat(o.plan) : 0]]) if (h > 0 && h < p && !(rugi && h < d * (1 - RUGI_MAKS)) && !l.some((x) => x.h === h)) l.push({ n, h, ...(awal ? { awal } : {}) }); return l;
   }
   // Harga yang diketik (sen) terhadap harga sekarang p (rupiah)
+  // Level terendah yang rugi totalnya masih dalam RUGI_MAKS, dibulatkan ke atas ke fraksi
+  const lantaiRugi = (avg) => { const x = avg * (1 - RUGI_MAKS), t = tik(x); return Math.ceil(x / t - 1e-9) * t; };
   const cekStop = (h, p) => { if (!(h > 0)) return { salah: 'kosong' }; if (h >= p * 100) return { salah: 'atas' }; const t = dekat(h / 100); return Math.abs(t * 100 - h) > 1e-6 ? { salah: 'fraksi', dekat: t < p ? Math.max(1, t) : bawah(h / 100) } : { salah: null, jarak: (1 - h / 100 / p) * 100 }; };
 
   const indeksDeposito = (awal) => (t) => (1 + BUNGA) ** ((Date.parse(t) - Date.parse(awal)) / HARI / 365);
@@ -95,6 +101,6 @@ const ASLI = (() => {
     const hr = new Date(n * HARI).toISOString().slice(0, 10), F = [...((r && r.p) || []).map(([w, a, b]) => [w, a / b]), ...((r && r.r) || []).map(([w, a]) => [w, 1 / a])].reduce((a, [w, x]) => (w > hr ? a * x : a), 1), p = (h.c[k] / (h.q || 1)) * F;
     const tk = p < 200 ? 1 : p < 500 ? 2 : p < 2000 ? 5 : p < 5000 ? 10 : 25, z = Math.round(p / tk) * tk, pas = Math.abs(p - z) <= Math.max(.02, .012 * F, r && r.r ? p * 1e-4 : 0); return { t: hr, p: pas ? z : Math.round(p), pas };
   }
-  return { bersih, fakta, faktaDari, jalan, hitung, punya, periksa, pasang, buang, stop, pasangStop, hasilDi, usulStop, cekStop, hargaHari, bayar, terima, kotor, kali, tik, tglSah, cari, BUNGA };
+  return { bersih, fakta, faktaDari, jalan, hitung, punya, periksa, pasang, buang, stop, pasangStop, hasilDi, usulStop, RUGI_MAKS, lantaiRugi, cekStop, hargaHari, bayar, terima, kotor, kali, tik, tglSah, cari, BUNGA };
 })();
 if (typeof module === 'object') module.exports = ASLI;

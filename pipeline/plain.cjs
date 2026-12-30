@@ -31,7 +31,9 @@ exports.report = (s) => {
   const r = (x) => (x == null || !ok(x) ? null : Math.round(clamp(x)));
   return { arah: r(mix(['trend', 'rs', 'mom', 'struct', 'pa'])), minat: r(c.vol && ok(c.vol.score) ? 0.5 * c.vol.score + 0.5 * acc : acc), usaha: r(f.qualityScore), wajar: r(val.length ? val.reduce((a, b) => a + b, 0) / val.length : null), cair: r(c.liq ? c.liq.score : null) };
 };
-exports.total = (rep) => { let a = 0, w = 0; for (const k in exports.WEIGHT) if (rep[k] != null) { a += rep[k] * exports.WEIGHT[k]; w += exports.WEIGHT[k]; } return w ? Math.round(a / w) : 0; };
+// Tanpa skor fundamental dan valuasi, 35% bobotnya kosong dan arah harga mendominasi: skornya dibatasi 50 supaya tidak mengalahkan emiten yang datanya lengkap
+exports.KOSONG = 50;
+exports.total = (rep) => { let a = 0, w = 0; for (const k in exports.WEIGHT) if (rep[k] != null) { a += rep[k] * exports.WEIGHT[k]; w += exports.WEIGHT[k]; } const n = w ? Math.round(a / w) : 0; return rep.usaha == null && rep.wajar == null ? Math.min(n, exports.KOSONG) : n; };
 
 // Ambang likuiditas memakai median 20 hari
 const likuid = (f) => f.medValue20 ?? f.avgValue20;

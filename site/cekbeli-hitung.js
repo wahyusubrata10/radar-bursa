@@ -32,7 +32,7 @@ const CEKBH = (() => {
   /* Pilihan stop loss dalam harga asli saham itu (rupiah atau dolar). harga: harga beli yang direncanakan, 0 bila pembeliannya sudah lewat.
      Order di bawah harga sekarang baru terisi di harga itu, jadi persennya dihitung dari sana. pasang: stop loss yang sudah terpasang */
   function stop(s, harga, o = {}) {
-    const p = harga > 0 ? Math.min(harga, s.p) : s.p, k = s.mk === 'us' ? 100 : 1, l = A.usulStop(p * k, { lantai: (o.lantai || 0) * k, plan: (o.plan || 0) * k }).map((x) => ({ ...x, h: x.h / k }));
+    const p = harga > 0 ? Math.min(harga, s.p) : s.p, k = s.mk === 'us' ? 100 : 1, l = A.usulStop(p * k, { lantai: (o.lantai || 0) * k, plan: (o.plan || 0) * k, avg: (o.avg || 0) * k }).map((x) => ({ ...x, h: x.h / k }));
     return o.pasang > 0 ? [{ n: 'Terpasang', h: o.pasang, awal: true }, ...l.filter((x) => x.h !== o.pasang).map(({ awal, ...x }) => x)] : l;
   }
 
