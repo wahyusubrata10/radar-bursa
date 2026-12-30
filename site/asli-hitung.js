@@ -66,13 +66,13 @@ const ASLI = (() => {
      Posisi yang sedang rugi dihitung dari average, bukan dari last: −15% dari last berarti rugi 28% dari modal kalau posisinya sudah minus 15%. Yang rugi totalnya melewati RUGI_MAKS tidak diusulkan.
      Batas 15% sudah lewat: tidak ada yang bertanda awal, jadi isiannya kosong dan pemakai memutuskan sendiri */
   const RUGI_MAKS = .2;
+  // Level terendah yang rugi totalnya masih dalam RUGI_MAKS sesudah fee jual, dibulatkan ke atas ke fraksi
+  const lantaiRugi = (avg) => { const x = (avg * (1 - RUGI_MAKS)) / (1 - JUAL / 10000), t = tik(x); return Math.ceil(x / t - 1e-9) * t; };
   function usulStop(p, o = {}) {
     const rugi = o.avg > p, d = rugi ? o.avg : p, k = rugi ? ' dari average' : '', atas = (x) => { const t = tik(x); return Math.ceil(x / t - 1e-9) * t; };
-    const l = []; for (const [n, h, awal] of [['−10%' + k, rugi ? atas(d * .9) : bawah(p * .9)], ['−15%' + k, rugi ? atas(d * .85) : bawah(p * .85), true], ['Support', o.lantai > 0 ? bawah(o.lantai) : 0], ['Trading plan', o.plan > 0 ? dekat(o.plan) : 0]]) if (h > 0 && h < p && !(rugi && h < d * (1 - RUGI_MAKS)) && !l.some((x) => x.h === h)) l.push({ n, h, ...(awal ? { awal } : {}) }); return l;
+    const l = []; for (const [n, h, awal] of [['−10%' + k, rugi ? atas(d * .9) : bawah(p * .9)], ['−15%' + k, rugi ? atas(d * .85) : bawah(p * .85), true], ['Support', o.lantai > 0 ? bawah(o.lantai) : 0], ['Trading plan', o.plan > 0 ? dekat(o.plan) : 0]]) if (h > 0 && h < p && !(rugi && h < lantaiRugi(d)) && !l.some((x) => x.h === h)) l.push({ n, h, ...(awal ? { awal } : {}) }); return l;
   }
   // Harga yang diketik (sen) terhadap harga sekarang p (rupiah)
-  // Level terendah yang rugi totalnya masih dalam RUGI_MAKS, dibulatkan ke atas ke fraksi
-  const lantaiRugi = (avg) => { const x = avg * (1 - RUGI_MAKS), t = tik(x); return Math.ceil(x / t - 1e-9) * t; };
   const cekStop = (h, p) => { if (!(h > 0)) return { salah: 'kosong' }; if (h >= p * 100) return { salah: 'atas' }; const t = dekat(h / 100); return Math.abs(t * 100 - h) > 1e-6 ? { salah: 'fraksi', dekat: t < p ? Math.max(1, t) : bawah(h / 100) } : { salah: null, jarak: (1 - h / 100 / p) * 100 }; };
 
   const indeksDeposito = (awal) => (t) => (1 + BUNGA) ** ((Date.parse(t) - Date.parse(awal)) / HARI / 365);

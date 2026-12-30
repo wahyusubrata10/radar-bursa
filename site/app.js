@@ -109,7 +109,8 @@ const missed = (d) => { let n = 0; const end = Date.parse(wib()); for (let t = D
 // harga hari itu sudah harga penutupan?
 const final = (s) => !(s.sb && DATA.jalan) && DATA.at >= Date.parse(s.day + (s.mk === 'us' ? 'T21:05:00Z' : 'T09:20:00Z'));
 // Harga cadangan tidak membawa dividen. Di hari ex-date harganya turun sebesar dividen, jadi stop loss bisa tampak kena padahal belum
-const kataExit = (s) => (s.sb ? 'Cek ex-date dulu, dividen terbaru belum tercatat.' : 'Sesuai plan: exit.'), kataTunggu = (s) => (s.sb ? 'Tunggu closing dan cek ex-date, dividen terbaru belum tercatat.' : 'Tunggu closing, exit jika tetap di bawah.');
+const basiHarga = (s) => s.mk !== 'us' && s.day < hariData(), kataBasi = (s) => `Harga terakhir ${day(s.day)}, cek harga terbaru dulu.`;
+const kataExit = (s) => (basiHarga(s) ? kataBasi(s) : s.sb ? 'Cek ex-date dulu, dividen terbaru belum tercatat.' : 'Sesuai plan: exit.'), kataTunggu = (s) => (basiHarga(s) ? kataBasi(s) : s.sb ? 'Tunggu closing dan cek ex-date, dividen terbaru belum tercatat.' : 'Tunggu closing, exit jika tetap di bawah.');
 const word = (x) => (x >= 65 ? 'Kuat' : x >= 40 ? 'Netral' : 'Lemah');
 // Kabar tentang saham milik sendiri sejak aplikasi terakhir dibuka
 function kabar() {

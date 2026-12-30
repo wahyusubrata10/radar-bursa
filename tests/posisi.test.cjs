@@ -54,3 +54,7 @@ test('jarak ke stop loss: satu rumus di semua layar', () => {
   const baca = (f) => fs.readFileSync(path.join(__dirname, '../site', f), 'utf8'), lajur = baca('lajur.js'), asli = baca('asli.js'); assert.ok(!/s\.p \/ h - 1|% di atas stop loss/.test(lajur)); assert.match(lajur, /Jarak ke stop loss \$\{F1\.format\(POSISI\.jarak\(/);
   assert.match(lajur, /POSISI\.PL\(r\)/); assert.ok(!/\br\.untung \//.test(lajur)); assert.match(asli, /pl = POSISI\.PL\(x\)/); assert.ok(!/x\.untung \/ \(x\.beli/.test(asli), 'daftar posisi tidak memakai total');
 });
+test('batas rugi memakai average dikurangi dividen net sejak posisi dibuka', () => {
+  const o = { q: 100, modal: 100000, buka: '2026-05-04', dvl: [{ t: '2026-01-02', q: 100, b: 9000 }, { t: '2026-06-01', q: 200, b: 20000 }] }; assert.equal(P.impas(o), 900); assert.equal(P.impas({ ...o, dvl: [] }), 1000); assert.equal(P.impas({ q: 0 }), 0);
+  assert.equal(P.lewatBatas(o, 766), false); assert.equal(P.lewatBatas(o, 765), true); assert.equal(P.lewatBatas({ ...o, dvl: [] }, 850), true);
+});

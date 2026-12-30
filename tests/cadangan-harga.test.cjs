@@ -106,10 +106,10 @@ test('stop loss saat harga cadangan: diminta cek ex-date, bukan langsung exit', 
   eq.match(isi({ sb: 1 }), /ex-date/); eq.doesNotMatch(isi({ dv: [['2025-06-01', 0]] }), /ex-date/);
 });
 test('selama harga cadangan aktif, tidak ada kalimat yang langsung menyuruh exit atau menyebut closing yang belum terjadi', () => {
-  const t = fs.readFileSync(path.join(__dirname, '../site/app.js'), 'utf8'), ambil = (n) => t.match(new RegExp(`^const (?:day|jam|final|sejakData|kataExit) =.*$`, 'gm')).join('\n'), f = (D) => new Function('DATA', `${ambil()}; return { sejakData, final, kataExit, kataTunggu };`)(D);
+  const t = fs.readFileSync(path.join(__dirname, '../site/app.js'), 'utf8'), ambil = (n) => t.match(new RegExp(`^const (?:day|jam|final|sejakData|basiHarga|kataExit) =.*$`, 'gm')).join('\n'), f = (D) => new Function('DATA', `const hariData = () => DATA.id.day; ${ambil()}; return { sejakData, final, kataExit, kataTunggu };`)(D);
   const at = wib('2026-12-28T16:30:00'), s = { day: '2026-12-28', mk: 'id' }, d = { at, id: { day: '2026-12-28' } }, A = f({ ...d, jalan: wib('2026-12-28T15:20:00') }), B = f(d);
   eq.equal(A.final({ ...s, sb: 1 }), false); eq.equal(A.final(s), true); eq.equal(B.final({ ...s, sb: 1 }), true); eq.match(A.sejakData({ ...d, at: wib('2026-12-29T08:00:00'), jalan: wib('2026-12-28T15:20:00') }), /^Data 28 Des, 15.20/); eq.match(B.sejakData({ ...d, at: wib('2026-12-29T08:00:00') }), /^Closing/);
-  for (const k of ['kataExit', 'kataTunggu']) { eq.match(A[k]({ sb: 1 }), /ex-date/); eq.doesNotMatch(A[k]({ sb: 1 }), /exit/); eq.match(A[k]({}), /exit/); }
+  for (const k of ['kataExit', 'kataTunggu']) { eq.match(A[k]({ sb: 1 }), /ex-date/); eq.doesNotMatch(A[k]({ sb: 1 }), /exit/); eq.match(A[k]({}), /exit/); } for (const k of ['kataExit', 'kataTunggu']) { eq.match(A[k]({ mk: 'id', day: '2026-12-23' }), /23 Des, cek harga terbaru/); eq.doesNotMatch(A[k]({ mk: 'id', day: '2026-12-23' }), /exit/); }
 });
 test('sekring: jawaban yang tersendat sesudah header, dan jawaban sah yang sangat lambat, ikut dihitung', () => {
   eq.equal(jalan(tanda(), 10, "return{ok:true,status:200,headers:new Headers(),text:async()=>{throw new Error('tersendat')}}"), '16 10');
