@@ -107,7 +107,7 @@ const BAGI = (() => {
     <div class="bilah bgi-a${ios ? ' dua' : ''}"><button class="pil emas" data-act="bagikirim" disabled>Share</button><button class="pil" data-act="bagisalin" disabled>Salin caption</button>${ios ? '' : '<button class="pil" data-act="bagisimpan" disabled>Simpan</button>'}</div>`, { label: `Share ${k}`, ulang: () => buka(k) });
     kolom().value = U.cap; tinggi(); if (U.D) buat(); else muat();
   }
-  const salin = async (diam) => { const t = kolom()?.value || ''; try { await navigator.clipboard.writeText(t); if (!diam) toast('Caption disalin'); return true; } catch (e) { if (!diam) toast('Caption belum bisa disalin'); return false; } };
+  const salin = async (diam) => { const t = (kolom()?.value || '').trim(); if (!t) { if (!diam) toast('Caption masih kosong'); return false; } try { await navigator.clipboard.writeText(t); if (!diam) toast('Caption disalin'); return true; } catch (e) { if (!diam) toast('Caption belum bisa disalin'); return false; } };
   const berkas = () => new File([U.blob], `${U.s.s}-${U.s.day}-${U.bentuk}.png`, { type: 'image/png' });
   function simpan(pesan) { if (!U?.url) return; const a = document.createElement('a'); a.href = U.url; a.download = berkas().name; a.click(); toast(pesan || 'Gambar disimpan'); }
   // Gambar sudah siap sebelum tombol ditekan: menu share di iPhone hanya terbuka langsung dari ketukan, tanpa menunggu apa pun

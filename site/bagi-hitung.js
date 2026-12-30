@@ -15,7 +15,7 @@ const BAGIH = (() => {
     if (P.stoch) T('Stochastic 14, 3', F0.format(P.stoch[2]), P.stoch[2] > 80 ? 'Overbought' : P.stoch[2] < 20 ? 'Oversold' : ambil('stoch'));
     if (P.adx) T('ADX 14', F0.format(P.adx[2]), P.adx[2] < 20 ? 'Tanpa tren' : ambil('adx'));
     if (P.mfi) T('MFI 14', F0.format(P.mfi[2]), P.mfi[2] >= 80 ? 'Overbought' : P.mfi[2] <= 20 ? 'Oversold' : ambil('mfi'));
-    if (P.bb) T('Bollinger %B', F0.format(P.bb[2]), P.bb[2] > 100 ? 'Atas band' : P.bb[2] < 0 ? 'Bawah band' : ambil('bb'));
+    if (P.bb) T('Bollinger %B', String(Math.round(P.bb[2]) || 0).replace('-', '−'), P.bb[2] > 100 ? 'Atas band' : P.bb[2] < 0 ? 'Bawah band' : ambil('bb'));
     if (st.s[i]) T('SuperTrend 10, 3', hp(st.v[i]), st.s[i]);
     if (ada(a) && ada(b)) T('Ichimoku', `${hp(b)}–${hp(a)}`, c > a ? 1 : c < b ? -1 : 0);
     if (ada(vw[i])) T('VWAP 20', hp(vw[i]), arah(c / vw[i] - 1, .005));
@@ -23,7 +23,7 @@ const BAGIH = (() => {
     const plan = s.v !== 'hindari' && s.plan && !s.tp ? s.plan : null, z = h.z || [], L = [], tg = (x) => (x.lo + x.hi) / 2 / q, lv = (nm, sg, v, w, x = 0) => { if (v > 0) L.push({ nm, sg, v: fraksi(s, v), w, x }); };
     z.filter((x) => x.j === 'a').slice(0, 2).forEach((x, k) => lv(`Resistance ${k + 1}`, `R${k + 1}`, tg(x), 'air', x.n)); z.filter((x) => x.j === 'b').slice(0, 2).forEach((x, k) => lv(`Support ${k + 1}`, `S${k + 1}`, tg(x), 'air', x.n));
     if (plan) { lv('Target 2', 'TP2', plan.t2, 'naik'); lv('Target 1', 'TP1', plan.t1, 'naik'); lv('Stop loss', 'SL', plan.cut, 'turun'); }
-    const pf = i > 40 ? TK.profil(h, Math.max(0, i - 119), i) : null; if (pf) lv('Point of control', 'POC', Math.min(Math.max((pf.ramai[0] + pf.ramai[1]) / 2 / q, s.lo || 0), s.hi || Infinity), 'ungu'); lv('High 52 minggu', '', s.hi, 'redup'); lv('Low 52 minggu', '', s.lo, 'redup');
+    const pf = i > 40 ? TK.profil(h, Math.max(0, i - 119), i) : null; if (pf) lv('Point of control', 'POC', poc(s, pf, q), 'ungu'); lv('High 52 minggu', '', s.hi, 'redup'); lv('Low 52 minggu', '', s.lo, 'redup');
     const sn = [], sc = SCAN.punya(s), pl = POLA.punya(s); if (pl) sn.push([POLAH.JENIS[pl[0]][0] + (pl[2] ? '' : ', belum breakout'), pl[1]]);
     if (sc) SCANH.KUNCI.filter((k) => k in sc).sort((x, y) => sc[x] - sc[y]).forEach((k) => sn.push([SCANH.JENIS[k][1], SCANH.JENIS[k][2]])); if (!sc) (s.sg || []).forEach((k) => SINYAL[k] && sn.push([SINYAL[k].n, 1]));
     let mj = null; try { const k = MEJA.uji.putusan(s.s); if (k) mj = [{ buy: 'Buy', wait: 'Wait', avoid: 'Avoid' }[k], MEJA.uji.J().d[s.s][7], MEJA.uji.J().n]; } catch { mj = null; }
@@ -32,6 +32,7 @@ const BAGIH = (() => {
   }
 
   const uang = (v, mk) => { if (!ada(v)) return 'n/a'; if (mk === 'us') v /= DATA.usd; const [b, u] = v >= 1e12 ? [1e12, 'T'] : v >= 1e9 ? [1e9, mk === 'us' ? 'B' : 'M'] : [1e6, mk === 'us' ? 'M' : 'jt'], z = v / b; return `${mk === 'us' ? '$' : 'Rp'}${(z >= 100 ? F0 : F1).format(z)} ${u}`; };
+  const poc = (s, f, q) => Math.min(Math.max((f.ramai[0] + f.ramai[1]) / 2 / q, s.lo || 0), s.hi || Infinity); // tengah kelompok harga teramai, tidak pernah di luar rentang 52 minggu
   const kali = (v) => (ada(v) ? `${F1.format(v)}x` : 'n/a');
   const tgl = (t) => { const d = new Date(`${t}T00:00:00Z`); return `${d.getUTCDate()} ${BLN[d.getUTCMonth()]} ${d.getUTCFullYear()}`; };
 
@@ -43,5 +44,5 @@ const BAGIH = (() => {
     o.push('', 'Fin Sabana. Bukan rekomendasi investasi.'); return o.join('\n');
   }
 
-  return { potret, caption, uang, tgl, kali };
+  return { potret, caption, uang, tgl, kali, poc };
 })();
