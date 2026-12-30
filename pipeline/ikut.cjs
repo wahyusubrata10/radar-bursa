@@ -18,7 +18,7 @@ const wajar = (v) => Math.abs(v) < .45;
 exports.hitung = (h, ambang) => {
   const ix = gerak(akhir(h['^JKSE'])), hasil = {}; let uji = 0;
   for (const [id, [sym, plus, minus]] of Object.entries(PASANG)) {
-    if (!h[sym] || berhenti(h[sym].t, h[sym].c, 1000 * h['^JKSE'].t.at(-1), 30)) continue; const k = gerak(akhir(h[sym], true)), l = [];
+    if (!h[sym] || berhenti(h[sym].t, h[sym].c, 1000 * h['^JKSE'].t.at(-1), 30)) continue; const k = gerak(akhir(require('./jaga.cjs').kurs(h[sym]), true)), l = [];
     for (const [daftar, arah] of [[plus, 1], [minus, -1]]) for (const s of daftar.split(' ').filter(Boolean)) {
       const d = h[s + '.JK']; if (!d) continue; const g = gerak(akhir(d)), w = [...g.keys()].filter((v) => k.has(v) && ix.has(v) && wajar(g.get(v)) && wajar(k.get(v))).sort((a, b) => a - b);
       if (w.length < 80) { l.push({ s, arah, n: w.length }); continue; } // baru melantai: riwayatnya belum cukup

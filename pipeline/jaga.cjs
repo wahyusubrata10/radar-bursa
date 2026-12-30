@@ -29,6 +29,8 @@ exports.lelang = (r) => {
   r.timestamp.forEach((t, i) => { if (!(q.volume[i] > 0)) return; const x = new Date((t + 25200) * 1000).toISOString(), j = x.slice(11, 16); hari[x.slice(0, 10)] = 1; c[j] = (c[j] || 0) + 1; n++; });
   const h = Object.keys(hari).length; if (h < 10 || n / h < 3) return null; return Math.round((100 * Object.values(c).sort((a, b) => b - a).slice(0, 6).reduce((a, b) => a + b, 0)) / n);
 };
+// Yahoo menandai bar harian kurs dengan awal hari di London. Selama musim panas itu 23.00 UTC hari sebelumnya, jadi dimajukan sejam supaya tanggalnya benar
+exports.kurs = (x) => (x && Array.isArray(x.t) ? { ...x, t: x.t.map((t) => (t % 86400 === 82800 ? t + 3600 : t)) } : x);
 exports.AMBANG = 80;
 // Simpanan harga lima tahun: {'KODE.JK': {t,o,h,l,c,v,ev}}. Aman diulang karena harga yang sudah betul tidak disentuh
 exports.betulkanSimpanan = (m) => { for (const s in m || {}) if (s.endsWith('.JK')) { const x = m[s]; exports.betulkan({ timestamp: x.t, events: x.ev || {}, indicators: { quote: [{ open: x.o, high: x.h, low: x.l, close: x.c, volume: x.v }] } }); } return m; };

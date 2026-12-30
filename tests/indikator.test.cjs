@@ -25,3 +25,8 @@ test('bacaan: arah, dan kosong bila riwayat pendek', () => {
 });
 test('awan dipecah tepat di titik silang', () => { const A = [1, 2, 3], B = [2, 2.5, 1], a = H.awan(A, B, 0, 2); eq.equal(a.length, 2); eq.deepEqual(a.map((x) => x[0]), [-1, 1]); const t = a[0][1].at(-1); sama(t[1], t[2]); sama(t[0], a[1][1][0][0]); sama(t[0], 1.2); eq.deepEqual(H.awan([NaN, 1], [1, 1], 0, 1), []); });
 test('riwayat pendek dan harga diam tidak menghasilkan galat', () => { for (const n of [1, 2, 15]) { const d = buat(n, () => 0), r = H.deret(d); r.st; r.ic; r.vw; r.ha; eq.equal(r.st.v.length, n); } eq.ok(TK); });
+test('Anchored VWAP: mulai dari low, high setahun, atau awal tahun, dan sama dengan rata-rata tertimbang sejak itu', () => {
+  const t0 = Date.UTC(2025, 0, 1) / 864e5, N = 600, d = { t: [], c: [], h: [], l: [], vol: [] }; for (let i = 0; i < N; i++) { const p = 100 + 20 * Math.sin(i / 40); d.t.push(t0 + i); d.c.push(p); d.h.push(p + 1); d.l.push(p - 1); d.vol.push(1 + (i % 7)); }
+  d.l[10] = 1; const a = H.jangkar(d, 'low'), b = H.jangkar(d, 'high'), y = H.jangkar(d, 'ytd'); eq.ok(a >= N - 366 && d.l[a] === Math.min(...d.l.slice(N - 366))); eq.equal(d.h[b], Math.max(...d.h.slice(N - 366))); eq.equal(new Date(d.t[y] * 864e5).toISOString().slice(0, 10), '2026-01-01');
+  const v = H.avwap(d, a); eq.ok(Number.isNaN(v[a - 1])); let s = 0, w = 0; for (let i = a; i < N; i++) { s += ((d.h[i] + d.l[i] + d.c[i]) / 3) * d.vol[i]; w += d.vol[i]; } eq.ok(Math.abs(v[N - 1] - s / w) < 1e-9); const r = H.deret({ ...d, o: d.c }); eq.equal(r.av('high').i, b); eq.equal(r.av('low').i, a);
+});

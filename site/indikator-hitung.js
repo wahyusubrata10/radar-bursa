@@ -30,6 +30,14 @@ const INDH = (() => {
     return o;
   }
 
+  // Titik awal Anchored VWAP: bar dengan low atau high ekstrem dalam setahun terakhir, atau bar pertama tahun ini. d.t: hari sejak 1970
+  function jangkar(d, k) {
+    const N = d.c.length - 1, akhir = d.t[N]; let a = 0; if (k === 'ytd') { const y = Date.UTC(new Date(akhir * 864e5).getUTCFullYear(), 0, 1) / 864e5; while (d.t[a] < y) a++; return a; }
+    while (d.t[a] < akhir - 365) a++; let z = a; for (let i = a; i <= N; i++) if (k === 'high' ? d.h[i] >= d.h[z] : d.l[i] <= d.l[z]) z = i; return z;
+  }
+  // Harga rata-rata tertimbang volume sejak bar i0
+  function avwap(d, i0) { const N = d.c.length, o = kosong(N); let s = 0, v = 0; for (let i = i0; i < N; i++) { s += ((d.h[i] + d.l[i] + d.c[i]) / 3) * d.vol[i]; v += d.vol[i]; if (v > 1e-6) o[i] = s / v; } return o; }
+
   // Heikin Ashi: rata-rata lilin, arahnya lebih mudah dibaca. Harganya bukan harga transaksi
   function heikin(d) {
     const N = d.c.length, o = new Array(N), h = new Array(N), l = new Array(N), c = new Array(N);
@@ -37,7 +45,7 @@ const INDH = (() => {
     return { o, h, l, c };
   }
 
-  const deret = (d) => { let st, ic, vw, ha; return { get st() { return (st ||= superTrend(d)); }, get ic() { return (ic ||= ichimoku(d)); }, get vw() { return (vw ||= vwap(d)); }, get ha() { return (ha ||= heikin(d)); } }; };
+  const deret = (d) => { let st, ic, vw, ha, av; return { get st() { return (st ||= superTrend(d)); }, get ic() { return (ic ||= ichimoku(d)); }, get vw() { return (vw ||= vwap(d)); }, get ha() { return (ha ||= heikin(d)); }, av(k) { if (av?.k !== k) { const i = jangkar(d, k); av = { k, i, v: avwap(d, i) }; } return av; } }; };
 
   // Bacaan satu lilin: [arah -1/0/1, angka, lilin mulai]. null: riwayat belum cukup
   function baca(k, d, r, i = d.c.length - 1) {
@@ -59,6 +67,6 @@ const INDH = (() => {
     }
     tutup(); return o;
   }
-  return { superTrend, ichimoku, vwap, heikin, deret, baca, awan };
+  return { superTrend, ichimoku, vwap, jangkar, avwap, heikin, deret, baca, awan };
 })();
 if (typeof module !== 'undefined') module.exports = INDH;

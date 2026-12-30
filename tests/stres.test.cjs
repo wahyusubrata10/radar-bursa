@@ -21,3 +21,9 @@ test('rentang: poin di sekitar perkiraan menurut jumlah saham efektif, rugi maks
   const rk = { n: 25, maks: 25, sd: [[1, -10, 10], [5, -5, 6], [10, -4, 5]] }; eq.deepEqual(H.rentang(rk, -20, [7]), [-30, -10]); eq.deepEqual(H.rentang(rk, -20, [1, 1, 1, 1, 1]).map(Math.round), [-25, -14]); eq.deepEqual(H.rentang(rk, -20, Array(50).fill(1)), [-24, -15]); eq.deepEqual(H.rentang(rk, -98, [1]), [-100, -88]);
   const [a] = H.rentang(rk, -20, [1, 1, 1]); eq.ok(a > -30 && a < -25); const [b] = H.rentang(rk, -20, [98, 1, 1]); eq.ok(b < -29); eq.equal(H.rentang({ sd: [[1, null, 2]] }, -5, [1]), null); eq.equal(H.rentang(null, -5, [1]), null);
 });
+test('kurs: bar yang ditandai 23.00 UTC (musim panas London) dihitung sebagai hari berikutnya', () => {
+  const J = require('../pipeline/jaga.cjs'), t = Date.UTC(2026, 6, 1) / 1000, x = J.kurs({ t: [t - 3600, t + 86400, t + 5000], c: [1, 2, 3] }); eq.deepEqual(x.t, [t, t + 86400, t + 5000]); eq.deepEqual(x.c, [1, 2, 3]); eq.equal(J.kurs(null), null);
+});
+test('saham yang tidak ditransaksikan sepanjang episode tidak dianggap tahan turun', () => {
+  const d = { t: [1, 2, 3, 4], c: [50, 50, 50, 60], v: [9, 0, 0, 5] }; eq.ok(P.diam(d, 1, 3)); eq.ok(!P.diam(d, 1, 4)); eq.ok(!P.diam({ t: [1, 2], c: [1, 1] }, 1, 2), 'tanpa data volume tidak ditebak');
+});

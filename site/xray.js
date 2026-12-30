@@ -57,5 +57,5 @@ const XRAY = (() => {
   }
   document.addEventListener('click', (e) => { const b = e.target.closest?.('[data-seg=xrc] button,[data-seg=xrw] button'); if (!b) return; const g = b.parentNode.dataset.seg; if (g === 'xrc') X.cara = b.dataset.v; else X.w = +b.dataset.v; catat(); gambarR(g === 'xrc'); });
   document.addEventListener('input', (e) => { if (e.target.id !== 'xr-d') return; X.dana = e.target.value; catat(); gambarR(false); });
-  ACT.xray = buka; return { pintu, siap: () => !DATA.demo && siap(), banding, buka, posisi: () => (DATA.demo || !siap() ? [] : posisi()) };
+  ACT.xray = buka; return { pintu, riil, siap: () => !DATA.demo && siap(), banding, buka, posisi: () => (DATA.demo || !siap() ? [] : posisi()) };
 })();
