@@ -2,7 +2,7 @@ const test = require('node:test'), eq = require('node:assert/strict'), fs = requ
 const B = (f) => fs.readFileSync(path.join(__dirname, '../site', f), 'utf8'), baris = (f, awal) => B(f).split('\n').find((x) => x.startsWith(awal));
 // Rumus aslinya dipakai, hanya data dan layarnya yang diganti
 const C = vm.createContext({ console });
-vm.runInContext(['teknikal.js', 'indikator-hitung.js', 'mtf-hitung.js', 'pola-hitung.js', 'scan-hitung.js'].map(B).join('\n') + '\n' + [baris('app.js', 'const nf ='), baris('app.js', 'const num ='), baris('app.js', 'const pct ='), baris('app.js', 'const fraksi =')].join('\n') + `
+vm.runInContext(['teknikal.js', 'indikator-hitung.js', 'mtf-hitung.js', 'pola-hitung.js', 'scan-hitung.js'].map(B).join('\n') + '\n' + [baris('app.js', 'const nf ='), baris('app.js', 'const num ='), baris('app.js', 'const pct ='), baris('app.js', 'const fraksi ='), baris('app.js', 'const money =')].join('\n') + `
 const RATING = { 2: 'Strong bullish', 1: 'Bullish', 0: 'Netral', '-1': 'Bearish', '-2': 'Strong bearish' }, SINYAL = {}, DATA = { usd: 16000 }; let tutup = true;
 const final = () => tutup, SCAN = { punya: (s) => s.sc || null }, POLA = { punya: () => null }, MEJA = { uji: { putusan: () => null, J: () => null } }, JUDUL = (s) => ['x', s.v === 'hindari' ? 'Hindari' : 'Belum ada setup teknikal', 'Volatilitas tinggi.'];
 ` + B('bagi-hitung.js') + '\nthis.H = BAGIH; this.tutup = (v) => { tutup = v; };', C);
@@ -19,10 +19,11 @@ test('saham Hindari dan saham di luar daftar utama tanpa trading plan', () => {
   const h = lilin(260); for (const x of [{ v: 'hindari' }, { tp: 1 }, { plan: null }]) { const D = H.potret(S(h, x), h, null), t = H.caption(D); eq.equal(D.plan, null); eq.ok(!t.includes('Entry') && !t.includes('Stop loss'), t); eq.ok(!D.lv.some((l) => /Target|Stop/.test(l.nm))); bersih(t); }
 });
 test('riwayat pendek dan volume yang belum ada ditulis n/a, bukan angka karangan', () => {
-  const h = lilin(4), D = H.potret(S(h, { plan: null, f: {}, x: {} }), h, null), t = H.caption(D); bersih(t); eq.ok(t.includes('MA20 n/a')); eq.ok(t.includes('RSI n/a'));
+  const h = lilin(4), D = H.potret(S(h, { plan: null, f: {}, x: {} }), h, null), t = H.caption(D); bersih(t); eq.ok(t.includes('MA20 n/a')); eq.ok(t.includes('RSI n/a, MACD n/a, Stochastic n/a'), t);
   const a = lilin(120); a.vol[119] = 0; const E = H.potret(S(a, { sb: 1 }), a, null); eq.ok(H.caption(E).includes('RVOL n/a')); eq.equal(E.sumber, 'CNBC Indonesia');
 });
 test('harga berjalan tidak disebut closing', () => { C.tutup(false); const h = lilin(120), t = H.caption(H.potret(S(h), h, null)); C.tutup(true); eq.ok(t.includes(', harga 30 Des 2026')); eq.ok(!t.includes('closing')); });
+test('harga saham US di caption memakai dolar', () => { const h = lilin(260), t = H.caption(H.potret(S(h, { s: 'BRK-B', mk: 'us', p: 587.84 }), h, null)); eq.ok(t.startsWith('*BRK-B* US$587,84 ('), t); });
 test('uang: rupiah dan dolar', () => { eq.equal(H.uang(577.6e9, 'id'), 'Rp578 M'); eq.equal(H.uang(3.1e12, 'id'), 'Rp3,1 T'); eq.equal(H.uang(16e12, 'us'), '$1,0 B'); eq.equal(H.uang(undefined, 'id'), 'n/a'); });
 test('posisi dan simulasi pengguna tidak pernah dibaca', () => { for (const f of ['bagi-hitung.js', 'bagi.js']) eq.ok(!/posisiRiil|statusRiil|\bposisi\(|simulasi\(|rencana\(|isiPutus|ambilGaris|\bASLI\b|dompet/.test(B(f).replace(/\/\*[\s\S]*?\*\//g, '')), f); });
 test('tombolnya ada di setiap halaman saham dan berkasnya ikut disimpan offline', () => { eq.ok(B('app.js').includes('data-bagi="${s.s}"')); for (const f of ['bagi-hitung.js', 'bagi.js']) { eq.ok(B('index.html').includes(`src="${f}"`)); eq.ok(B('sw.js').includes(`'${f}'`)); } });
