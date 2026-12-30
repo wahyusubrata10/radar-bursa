@@ -69,7 +69,7 @@ const BURSA = (() => {
   const lut = (r, a = acuan()) => LUT[Math.round((Math.max(-1, Math.min(1, r / a)) + 1) * 40)];
   // Ukuran layar berubah (HP diputar): petak yang tadi di tengah tetap di tengah
   function ukur(P, W, Hh, zM) {
-    tuju = null; vx = vy = 0; if (cam.z <= 1.01) { cam = { z: 1, x: 0, y: 0 }; return; } let k = null, m = 1e9; for (const [n, a] of T) { const q = P.o.get(n), j = Math.hypot(a.X - C.W / 2, a.Y - C.H / 2); if (q && q[3] && j < m) { m = j; k = q; } }
+    K.langsung = true; tuju = null; vx = vy = 0; if (cam.z <= 1.01) { cam = { z: 1, x: 0, y: 0 }; return; } let k = null, m = 1e9; for (const [n, a] of T) { const q = P.o.get(n), j = Math.hypot(a.X - C.W / 2, a.Y - C.H / 2); if (q && q[3] && j < m) { m = j; k = q; } }
     const s = (C.P.s / P.s) ** (1 / P.k), z = Math.max(1, Math.min(zM, cam.z * (Number.isFinite(s) ? s : 1))); cam = k ? H.jepit({ z, x: W / 2 - (k[0] + PAD) * z, y: Hh / 2 - k[1] * z }, W, Hh, zM) : { z: 1, x: 0, y: 0 };
   }
   function lukis({ g, W, H: Hh, w, hu, garis, huruf }) {
