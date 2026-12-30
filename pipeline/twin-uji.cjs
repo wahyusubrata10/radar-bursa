@@ -1,7 +1,7 @@
 /* Pustaka dan rekam jejak Chart Twin. Dijalankan manual, sekali setahun.
    node pipeline/twin-uji.cjs --harian riwayat.json --pustaka     membuat pipeline/twin-pustaka.bin (berkas riwayat sama dengan bagger-latih.cjs)
    node pipeline/twin-uji.cjs --w 60                               uji walk-forward satu jendela, hasilnya digabung ke pipeline/twin-model.json
-   Cara uji: tiap 42 hari bursa sejak 2012, tiap saham bertransaksi minimal Rp1 miliar sehari dicarikan 40 twin yang sudah selesai sebelum hari itu. Rentang dan arah dari twin dibandingkan dengan yang benar-benar terjadi 20 dan 60 hari kemudian.
+   Cara uji: tiap 40 hari bursa sejak 2012, tiap saham bertransaksi minimal Rp1 miliar sehari dicarikan 40 twin yang sudah selesai sebelum hari itu. Rentang dan arah dari twin dibandingkan dengan yang benar-benar terjadi 20 dan 60 hari kemudian.
    Keluaran per jendela: { n, h20|h60: { bawah: % di bawah P10, atas: % di atas P90, tengah: % di dalam P25-P75, kal: [[batas atas bagian twin yang naik, jumlah, % yang benar naik]], naik: % semua yang naik, ic: rata-rata korelasi peringkat per tanggal, t } } */
 const fs = require('fs'), path = require('path'), G = require('./bagger.cjs'), BL = require('./bagger-latih.cjs'), T = require('./twin.cjs'), H = require('../site/twin-hitung.js'), PB = path.join(__dirname, 'twin-pustaka.bin'), FM = path.join(__dirname, 'twin-model.json'), arg = (k) => { const i = process.argv.indexOf(k); return i < 0 ? null : process.argv[i + 1]; }, rata = (l) => l.reduce((a, x) => a + x, 0) / l.length;
 if (process.argv.includes('--pustaka')) {
