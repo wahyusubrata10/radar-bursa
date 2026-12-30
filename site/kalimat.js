@@ -114,7 +114,7 @@ const KALIMAT = (() => {
   const LEX = new Map(), VOC = new Set(), P = (j, k, t) => { for (const x of t.split('|')) { LEX.set(x, { j, k }); if (j !== 'huruf') for (const w of x.split(' ')) if (w.length > 2) VOC.add(w); } };
   P('lewat', '', 'biasanya|biasa|cocok|kayaknya|yang|yg|saham|sahamnya|emiten|perusahaan|cari|carikan|cariin|tolong|dong|donk|deh|sih|ya|aja|saja|itu|ini|apa|apakah|mana|adalah|ada|punya|dengan|dgn|untuk|buat|di|ke|dari|pada|juga|lagi|sedang|masih|sudah|udah|telah|akan|mau|ingin|pengen|aku|saya|gue|gua|kita|kamu|tampilkan|tunjukkan|lihat|kasih|mohon|sangat|sekali|banget|terlalu|agak|cukup|lumayan|sektor|bidang|industri saham|jenis|semua|daftar|list|sekarang|belakangan ini|akhir akhir ini|terakhir|per tahun|setahun sekali|tiap|setiap|para|sebuah|beberapa|mulai|baru|bisa|beli|dibeli|nya|kalau|kalo|jika|harganya|berapa|namanya|the|kak|min dong|pls|please|gitu|tapi|tetapi|namun|serta|maupun|sama|hasil|nilainya|modal usaha|kode|persahaman|terbaru');
   P('mirip', '', 'mirip|sejenis|seperti|kayak|setipe|pesaing|saingan|serupa');
-  P('sela', '', 'dan|atau|&|,|/|+');
+  P('sela', '', 'dan|atau|or|&|,|/|+');
   P('bukan', '', 'bukan|selain|kecuali|tanpa|tidak|tak|gak|ga|ngga|nggak|enggak|jangan|non|belum|kurang');
   P('op', '<', 'di bawah|dibawah|bawah|kurang dari|di bawahnya|maksimal|maksimum|max|maks|paling banyak|tidak lebih dari|gak lebih dari|<|<=|≤|lebih kecil dari|lebih rendah dari|dibawahnya'); P('op', '>', 'di atas|diatas|atas|lebih dari|lebih|minimal|min|minimum|paling sedikit|setidaknya|sedikitnya|melebihi|melewati|>|>=|≥|lebih besar dari|lebih tinggi dari|minim'); P('op', '~', 'sekitar|kira kira|kisaran|kurang lebih|harga sekitar|sekitaran|kira'); P('op', 'antara', 'antara'); P('sampai', '', 'sampai|hingga|sampe|sd|-');
   P('ekor', '>', 'ke atas|keatas|lebih besar'); P('ekor', '<', 'ke bawah|kebawah');
@@ -256,8 +256,13 @@ const KALIMAT = (() => {
     // Dua sifat yang sama disebut dua kali cukup sekali
     const unik = []; for (const p of paham) { const q = unik.find((y) => y.j === p.j && y.n === p.n); if (q) q.kata.push(...p.kata); else unik.push(p); }
     unik.forEach((p) => p.kata.sort((a, b) => a - b)); unik.sort((a, b) => a.kata[0] - b.kata[0]);
-    // "golden cross atau death cross": dua sifat yang tepat di kiri dan kanan "atau" digabung menjadi satu syarat
-    for (let i = 0; i + 1 < unik.length; ) { const a = unik[i], b = unik[i + 1], w = [a.kata.at(-1), b.kata[0]]; if (a.j === 'syarat' && b.j === 'syarat' && Object.hasOwn(SIFAT, a.k) && Object.hasOwn(SIFAT, b.k) && a.q && b.q && w[1] === w[0] + 2 && tk[w[0] + 1].t === 'atau') { const g = { ...a, ks: [...(a.ks || [a.k]), b.k], n: `${a.n} atau ${kecilkan(b.n)}`, q: `${a.q}; atau ${b.q}`, awas: a.awas || b.awas, f: (s) => a.f(s) || b.f(s), r: (s) => [a, b].filter((x) => x.r && x.f(s)).map((x) => x.r(s)).filter(Boolean).join(', '), kata: [...a.kata, w[0] + 1, ...b.kata] }; if (urut && (urut.p === a || urut.p === b)) urut.p = g; unik.splice(i, 2, g); } else i++; }
+    // "golden cross atau death cross", "murah atau dividen tinggi": syarat dan bidang yang tepat di kiri dan kanan "atau" digabung menjadi satu syarat. Bidang saja ("bank atau tambang") memang sudah saling melengkapi
+    const bisa = (x) => (x.j === 'syarat' || x.j === 'tema') && !!x.f && !/^Bukan /.test(x.n), sela = (a, b) => b.kata[0] === a.kata.at(-1) + 2 && /^(atau|or)$/.test(tk[a.kata.at(-1) + 1].t);
+    for (let i = 0; i < unik.length; i++) {
+      let j = i; while (j + 1 < unik.length && bisa(unik[j]) && bisa(unik[j + 1]) && sela(unik[j], unik[j + 1])) j++; const l = unik.slice(i, j + 1); if (l.length < 2 || l.every((x) => x.j === 'tema')) continue;
+      const g = { j: 'syarat', k: l[0].k, ks: l.map((x) => x.k), n: l.map((x, z) => (z ? kecilkan(x.n) : x.n)).join(' atau '), q: l.map((x) => x.q).filter(Boolean).join('; atau '), awas: l.find((x) => x.awas)?.awas, f: (s) => l.some((x) => x.f(s)), r: (s) => l.filter((x) => x.r && x.f(s)).map((x) => x.r(s)).filter(Boolean).join(', '), kata: [] };
+      for (let z = l[0].kata[0]; z <= l.at(-1).kata.at(-1); z++) g.kata.push(z); if (urut && l.includes(urut.p)) urut.p = g; unik.splice(i, l.length, g);
+    }
     return { teks, tk, paham: unik, abai: abai.sort((a, b) => a.a - b.a), koreksi, urut, batas, ctx };
   }
 
