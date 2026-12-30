@@ -11,6 +11,8 @@
   }
   // Pasar turun x persen: nilai kali beta. L sudah dari satu pasar
   function pasar(L, D, x) { const l = L.map((a) => ({ ...a, b: D[a.s] && ada(D[a.s][0]) ? D[a.s][0] : null })), y = l.filter((a) => a.b !== null), v = y.reduce((s, a) => s + a.v, 0); return v > 0 ? { v, beta: y.reduce((s, a) => s + a.v * a.b, 0) / v, u: -y.reduce((s, a) => s + Math.min(a.v, (a.v * a.b * x) / 100), 0), l: y.map((a) => ({ ...a, u: -Math.min(a.v, (a.v * a.b * x) / 100) })).sort((a, b) => a.u - b.u), tanpa: l.filter((a) => a.b === null).map((a) => a.s) } : null; }
+  /* Rentang 80% di sekitar perkiraan r (persen, negatif): rk dari pipeline, v: nilai tiap saham. Jumlah saham efektif 1 / jumlah kuadrat bobot. Hasil: [bawah, atas] dalam persen, atau null */
+  function rentang(rk, r, v) { if (!rk || !Array.isArray(rk.sd) || !rk.sd.length || !rk.sd.every((x) => Array.isArray(x) && x.length === 3 && x.every(ada))) return null; const t = v.reduce((a, x) => a + x, 0), n = 1 / v.reduce((a, x) => a + (x / t) ** 2, 0), l = rk.sd, i = Math.max(0, l.findLastIndex ? l.findLastIndex((x) => x[0] <= n + 1e-9) : l.filter((x) => x[0] <= n + 1e-9).length - 1), a = l[i], b = l[i + 1] || a, f = b === a ? 0 : (n - a[0]) / (b[0] - a[0]); return [1, 2].map((k) => Math.max(-100, r + a[k] + (b[k] - a[k]) * f)); }
   const utuh = (j) => !!j && Array.isArray(j.ep) && j.ep.length > 0 && j.ep.every((e) => Array.isArray(e) && ada(e[0]) && e[1] > e[0] && (ada(e[2]) || ada(e[3]))) && !!j.d && typeof j.d === 'object' && Object.values(j.d).every((x) => Array.isArray(x) && x.length === j.ep.length + 1 && x.every((y) => y === null || ada(y)));
-  return { N, turun, episode, pasar, utuh };
+  return { N, turun, episode, pasar, rentang, utuh };
 });

@@ -64,7 +64,7 @@ const IOS = (() => {
     const cari = (jeda) => { if (Date.now() - cek < jeda || nav.onLine === false) return; cek = Date.now(); sw.getRegistration().then((r) => r && r.update()).catch(() => {}); };
     for (const k of ['pointerdown', 'keydown']) addEventListener(k, () => { sentuh = true; }, { capture: true, passive: true });
     sw.addEventListener('controllerchange', () => { if (!punya) { punya = true; return; } baru = true; if (document.hidden || !sentuh) { if (!ganti()) tawarkan(); } else tawarkan(); });
-    document.addEventListener('visibilitychange', () => { if (document.hidden) { lencana(); ganti(); return; } sentuh = false; if (ganti()) return; ikuti(); ketik(); cari(6e4); });
+    document.addEventListener('visibilitychange', () => { if (document.hidden) { lencana(); ganti(); return; } sentuh = false; if (ganti()) return; tawarkan(); ikuti(); ketik(); cari(6e4); });
     addEventListener('online', () => cari(5000)); setInterval(() => { if (!document.hidden) cari(9 * 6e4); }, 10 * 6e4);
     const t = sesi('ios.tab'); sesi('ios.tab', null); if (t && t !== 'home') document.querySelector(`#tabs [data-tab="${t}"]`)?.click();
     // Sesudah berganti versi, sekali saja dikabari

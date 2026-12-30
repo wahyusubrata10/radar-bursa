@@ -15,5 +15,9 @@ test('return di episode memakai harga terakhir yang diketahui, paling lama 7 har
 test('susun: satu baris per emiten dengan jumlah episode yang sama, bentuknya lolos pemeriksaan HP', () => {
   let z = 3; const r = () => ((z = (z * 16807) % 2147483647) / 2147483647) - .5, n = 500, t = Array.from({ length: n }, (_, i) => 1000 + i), g = t.map((_, i) => r() * .01 + (i > 300 && i < 312 ? -.02 : 0)), buat = (b) => { let c = 100; return { t, c: g.map((x) => (c *= 1 + b * x + r() * .002)) }; };
   const I = { id: buat(1), us: buat(.2), kurs: buat(0) }, S = Array.from({ length: 60 }, (_, i) => ({ s: `S${i}`, us: false, ...buat(i % 2 ? 1.5 : .5) })), o = P.susun(S, I); eq.ok(H.utuh({ ...o })); eq.ok(o.ep.some((e) => e[2] < -15)); const k = o.ep.findIndex((e) => e[2] < -15); eq.ok(o.d.S1[k + 1] < o.d.S0[k + 1]); eq.ok(o.d.S1[0] > 1 && o.d.S0[0] < 1); eq.equal(H.utuh({ ep: o.ep, d: { A: [1] } }), false);
-  const u = P.uji(S, I.id, o.ep); if (u) eq.ok(u.p10 <= u.p50 && u.p50 <= u.p90);
+  eq.equal(P.uji(S, I.id), null, 'episode terlalu sedikit');
+});
+test('rentang: poin di sekitar perkiraan menurut jumlah saham efektif, rugi maksimal 100%', () => {
+  const rk = { n: 25, maks: 25, sd: [[1, -10, 10], [5, -5, 6], [10, -4, 5]] }; eq.deepEqual(H.rentang(rk, -20, [7]), [-30, -10]); eq.deepEqual(H.rentang(rk, -20, [1, 1, 1, 1, 1]).map(Math.round), [-25, -14]); eq.deepEqual(H.rentang(rk, -20, Array(50).fill(1)), [-24, -15]); eq.deepEqual(H.rentang(rk, -98, [1]), [-100, -88]);
+  const [a] = H.rentang(rk, -20, [1, 1, 1]); eq.ok(a > -30 && a < -25); const [b] = H.rentang(rk, -20, [98, 1, 1]); eq.ok(b < -29); eq.equal(H.rentang({ sd: [[1, null, 2]] }, -5, [1]), null); eq.equal(H.rentang(null, -5, [1]), null);
 });

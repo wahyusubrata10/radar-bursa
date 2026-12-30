@@ -106,6 +106,11 @@ jobs:
       - run: node pipeline/stres.cjs
         continue-on-error: true
         timeout-minutes: 1
+
+      # Dividend screener: dividen per tahun dan perkiraan ex-date. Kalau gagal, layarnya menulis belum bisa dimuat
+      - run: node pipeline/yield.cjs
+        continue-on-error: true
+        timeout-minutes: 1
       # Seasonality: return per bulan sampai 20 tahun. Yahoo ditanya sekali sebulan. Kalau gagal, lembarnya menulis bahwa riwayat belum tersedia
       - run: node pipeline/musim.cjs
         continue-on-error: true
