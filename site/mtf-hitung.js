@@ -15,6 +15,8 @@ const MTFH = (() => {
     const k = h.q / l.q, n = l.t.findIndex((t) => t >= h.t[0]), pas = n < 0 ? 0 : n, o = { ...h }; if (n >= 0 && Math.abs((l.c[n] * k) / h.c[l.t[n] === h.t[0] ? 0 : 1] - 1) > .1) return o;
     for (const f of ['t', 'o', 'h', 'l', 'c', 'vol']) o[f] = [...l[f].slice(0, pas).map((x) => ('ohlc'.includes(f) ? x * k : x)), ...h[f]]; return o;
   }
+  // Riwayat dua tahun yang terisi penuh, jadi riwayat lima tahunnya mestinya ada. Diukur dengan tanggal: dua tahun di BEI hanya sekitar 476 candle, di Amerika 501
+  const penuh = (h) => h.t.at(-1) - h.t[0] >= 700;
   // Bacaan semua indikator per timeframe. h: riwayat dua tahun; p: riwayat yang sudah disambung; sb: candle terakhir belum bervolume penuh
   const tiga = (h, p, sb) => Object.fromEntries(TF.map((k) => [k, T.baca(k === 'D' ? h : T.lipat(p, k), undefined, undefined, sb ? (k === 'D' ? +h.open || 0 : 1) : 0)]));
   const nilai = (h, l, sb) => { const b = tiga(h, l ? sambung(h, l) : h, sb); return TF.map((k) => T.rating(b[k])); };
@@ -27,6 +29,6 @@ const MTFH = (() => {
     return o;
   }
   const utuh = (x) => Array.isArray(x) && x.length === 3 && x.every((v) => v === null || (Number.isInteger(v) && Math.abs(v) <= 2)) && x.some((v) => v !== null);
-  return { JENIS, KUNCI, TF, kunci, sambung, tiga, nilai, kejadian, utuh };
+  return { JENIS, KUNCI, TF, kunci, penuh, sambung, tiga, nilai, kejadian, utuh };
 })();
 if (typeof module !== 'undefined') module.exports = MTFH;

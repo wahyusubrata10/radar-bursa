@@ -22,11 +22,11 @@ const TFRAME = (() => {
   }
   function layar(o = {}, tetap) { st = { ...st, ...o }; if (!tetap) n = 30; openSheet(`<h2>Multi-timeframe</h2>${DATA.us ? `<div class="er-p">${seg('tfpas', [['id', 'Indonesia'], ['us', 'Amerika']], st.mk)}</div>` : ''}<div id="tf-i"></div>`, { label: 'Multi-timeframe', ulang: () => layar({}, true) }); isi(); if (!D || at !== DATA.at) muat(); }
   document.addEventListener('click', (e) => {
-    const b = e.target.closest?.('button'); if (!b || !isOpen) return; const d = b.dataset; if (d.tfsama && cur) { buzz(4); return layar({ mk: cur.mk, k: d.tfsama, u: 'val' }); } if (!$('#tf-i', SB)) return;
+    const b = e.target.closest?.('button'); if (!b || !isOpen) return; const d = b.dataset; if (d.tfsama && cur) { buzz(4); API.asal = cur.s; return layar({ mk: cur.mk, k: d.tfsama, u: 'val' }); } if (!$('#tf-i', SB)) return;
     const s = b.parentNode?.dataset?.seg, ganti = (o, q) => { Object.assign(st, o); n = 30; buzz(4); isi(); if (q) $(q, SB)?.focus({ preventScroll: true }); };
     if (s === 'tfpas') ganti({ mk: d.v }); else if (s === 'tfurut') ganti({ u: d.v }, `[data-seg=tfurut] [data-v=${d.v}]`); else if (d.tfk != null) ganti({ k: d.tfk }, `[data-tfk="${d.tfk}"]`);
     else if (d.tfs) { SEBELAH.isi(cocok(semua()).map((x) => x.s), d.tfs); BAG[d.tfs] = 'grafik'; BAG._ = null; openStock(d.tfs); }
   });
   Object.assign(ACT, { mtf: () => layar({ k: 'mtn', u: 'val', ...(cur ? { mk: cur.mk } : {}) }), tfulang: () => { gagal = false; isi(); muat(); }, tflagi: () => { const a = n; n += 30; isi(); $$('[data-tfs]', SB)[a]?.focus({ preventScroll: true }); } });
-  return { siap: () => !!D, muat, pasang, punya, layar };
+  const API = { siap: () => !!D, muat, pasang, punya, layar, asal: '' }; return API; // asal: saham yang rincian indikatornya dibuka lagi saat kembali
 })();

@@ -10,7 +10,7 @@ const tandaRentang = (n, semua) => { const N = hist ? hist.c.length : 510, p = h
 let panjang = null;
 // Riwayat lima tahun disambung di depan riwayat dua tahun, yang lebih segar
 async function muatPanjang(s, h = hist, masih = () => cur === s) {
-  if (panjang && panjang.s === s.s) return panjang; const r = await fetch(`data/l/${encodeURIComponent(s.s)}.json`); if (!r.ok) throw new Error(r.status); const l = uraiLilin(await r.json()); if (!h || !masih()) return null; return (panjang = { ...MTFH.sambung(h, l), s: s.s });
+  if (panjang && panjang.s === s.s) return panjang; const r = await fetch(`data/l/${encodeURIComponent(s.s)}.json`, { signal: batasWaktu(15000) }); if (!r.ok) throw new Error(r.status); const l = uraiLilin(await r.json()); if (!h || !masih()) return null; return (panjang = { ...MTFH.sambung(h, l), s: s.s });
 }
 async function rentang(n) { if (n < 1260) return G.tampil(n); const s = cur; try { const d = await muatPanjang(s); if (!d || cur !== s || !G) return; if (G.S.asli.c.length !== d.c.length) G.ganti(d); G.tampil(1260); } catch (e) { toast('Data 5 tahun belum bisa dimuat'); G?.tampil(510); } }
 // Garis gambaran sendiri disimpan per saham. Kalau sahamnya dipecah, harganya ikut dibagi
@@ -51,8 +51,8 @@ async function muatMtf(s) {
 document.addEventListener('toggle', (e) => { if (e.target.id === 'l-tek' && e.target.open && cur && hist) muatMtf(cur); }, true);
 Object.assign(ACT, { mtfulang: () => { if (cur && hist) muatMtf(cur); } });
 function gambarTeknikal() {
-  const e = $('#tek-s'), s = cur; if (!e || !s || !hist) return; const w = TF[ui.tkw] ? ui.tkw : 'D', mi = MTF && MTF.s === s && MTF.h === hist ? MTF : null; if (!mi && $('#l-tek')?.open) return muatMtf(s); /* rinciannya sudah dibuka sebelum harganya datang */
-  const fokus = $('.mt-s', e)?.contains(document.activeElement), penuh = hist.c.length >= 480, nunggu = penuh && mi?.st === 'muat', pj = mi?.d || hist, B = MTFH.tiga(hist, pj, s.sb);
+  const e = $('#tek-s'), s = cur; if (!e || !s || !hist) return; if (TFRAME.asal === s.s) { TFRAME.asal = ''; const r = $('#l-tek', SB); if (r) r.open = true; } /* kembali dari Emiten lain */ const w = TF[ui.tkw] ? ui.tkw : 'D', mi = MTF && MTF.s === s && MTF.h === hist ? MTF : null; if (!mi && $('#l-tek')?.open) return muatMtf(s); /* rinciannya sudah dibuka sebelum harganya datang */
+  const fokus = $('.mt-s', e)?.contains(document.activeElement), penuh = MTFH.penuh(hist), nunggu = penuh && mi?.st === 'muat', pj = mi?.d || hist, B = MTFH.tiga(hist, pj, s.sb);
   const b = B[w], u = TF[w][1], n = TK.jumlah(b), P = Object.fromEntries(b.map((x) => [x[0], x])), buka = $$('details[open][data-bc]', e).map((x) => x.dataset.bc), rt = Object.fromEntries(Object.keys(TF).map((k) => [k, TK.rating(B[k])])), nada = (r) => (r > 0 ? 'naik' : r < 0 ? 'turun' : 'diam'), kata = (r) => (r === undefined ? 'Memuat' : r == null ? 'Data kurang' : RATING[r]); if (nunggu) rt.W = rt.M = undefined;
   const t = TEK && TEK.bacaan, bukti = t && t.naik && t.naik.untung != null ? `<p class="halus" style="margin-top:.7rem">Backtest BEI, 1 bulan: win rate rating harian bullish ${t.naik.untung}%, semua saham ${t.semua.untung}%. ${Math.abs(t.naik.t || 0) >= 2.5 ? 'Signifikan, tetapi selisihnya kecil.' : 'Selisihnya belum signifikan.'}</p>` : '';
   const kel = Object.entries(BACAAN).map(([k, [nm, isi]]) => { const l = Object.keys(isi).filter((x) => P[x]); if (!l.length) return ''; const j = TK.jumlah(l.map((x) => P[x])), [c, a] = ARAHKATA(j[0] - j[2]); return `<details data-bc="${k}" ${buka.includes(k) ? 'open' : ''}><summary><b>${nm}</b><span class="${c}">${a === 'Netral' ? 'Campur' : a}</span></summary><div>${l.map((x) => { const [, ar, v] = P[x], q = isi[x], [c2, a2] = ARAHKATA(ar), y = q[3 - ar], g = q[1](v); return `<div class="bc"><b>${q[0](u)}${g ? ` <i>${g}</i>` : ''}</b><strong class="${c2}">${a2}</strong><small>${typeof y === 'function' ? y(v) : y}</small></div>`; }).join('')}</div></details>`; }).join('');
