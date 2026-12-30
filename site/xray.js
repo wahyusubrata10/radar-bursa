@@ -6,6 +6,8 @@ const XRAY = (() => {
   // Posisi terbuka dari mode yang sedang dipakai, dengan harga rupiah per lembar
   const posisi = () => (riil() ? ASLI.hitung(AS, bahan()).l.filter((x) => x.q > 0 && !x.salah) : W.pos).map((x) => { const b = BY[x.s]; return { s: x.s, q: x.q, b, m: (riil() ? x.modal : x.cost) / x.q, p: b ? idr(b) : 0, v: b ? x.q * idr(b) : 0, lot: b ? unit(b) : 100 }; }).filter((x) => x.v > 0).sort((a, b) => b.v - a.v);
   const siap = () => (riil() ? asliAda() && !kurangRiwayat() : W.pos.length > 0) && posisi().length > 0;
+  // Riwayat transaksi lama ada di berkas terpisah: '' siap, 'muat' masih diunduh, 'gagal' tidak bisa diunduh
+  const status = () => (riil() && asliAda() && kurangRiwayat() ? (RWgagal ? 'gagal' : 'muat') : '');
   const pintu = () => { const l = (DATA.demo || !siap() ? '' : '<button class="lanjut" data-act="xray"><b>Portfolio X-ray</b><span>Sumber return, eksposur, valuasi, rebalancing</span></button>') + JURNAL.baris(); return l && `<section class="bagian lanjutan">${l}</section>`; };
 
   /* Tiga batang: portofolio, IHSG termasuk dividen, deposito. Keduanya selalu tampil, jadi tidak ada yang bisa memilih pembanding yang paling enak dilihat */
@@ -57,5 +59,5 @@ const XRAY = (() => {
   }
   document.addEventListener('click', (e) => { const b = e.target.closest?.('[data-seg=xrc] button,[data-seg=xrw] button'); if (!b) return; const g = b.parentNode.dataset.seg; if (g === 'xrc') X.cara = b.dataset.v; else X.w = +b.dataset.v; catat(); gambarR(g === 'xrc'); });
   document.addEventListener('input', (e) => { if (e.target.id !== 'xr-d') return; X.dana = e.target.value; catat(); gambarR(false); });
-  ACT.xray = buka; return { pintu, riil, siap: () => !DATA.demo && siap(), banding, buka, posisi: () => (DATA.demo || !siap() ? [] : posisi()) };
+  ACT.xray = buka; return { pintu, riil, status, siap: () => !DATA.demo && siap(), banding, buka, posisi: () => (DATA.demo || !siap() ? [] : posisi()) };
 })();
