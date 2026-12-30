@@ -91,6 +91,11 @@ jobs:
       - run: node pipeline/mtf.cjs
         continue-on-error: true
         timeout-minutes: 1
+
+      # Pasangan saham sesektor: rasio, z-score, dan rekam jejaknya, dari berkas dan simpanan harga di atas. Kalau gagal, daftarnya tidak tampil
+      - run: node pipeline/pairs.cjs
+        continue-on-error: true
+        timeout-minutes: 1
       # Seasonality: return per bulan sampai 20 tahun. Yahoo ditanya sekali sebulan. Kalau gagal, lembarnya menulis bahwa riwayat belum tersedia
       - run: node pipeline/musim.cjs
         continue-on-error: true

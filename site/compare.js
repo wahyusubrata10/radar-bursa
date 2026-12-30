@@ -15,7 +15,7 @@ const COMPARE = (() => {
   function layar(kode) {
     if (kode) L = H.kode(kode.filter((c) => BY[c])); if (L.length < 2) return pilih(); D = null; const S = saham();
     openSheet(`<h2>Compare</h2><div class="geser cp-k">${L.map((c, i) => `<button class="keping" data-cpbuang="${c}" aria-label="Lepas ${c}">${kotak(i)}${c}${ICON.x}</button>`).join('')}${L.length < H.MAKS ? '<button class="keping" data-act="cptambah">+ Saham</button>' : ''}</div>
-    <div class="cp" style="--n:${L.length}"><div class="cp-w" id="cp-w"><div id="cp-g"><p class="keterangan">Memuat grafik</p></div></div>${seg('cprg', RG, rg)}
+    <div class="cp" style="--n:${L.length}"><div class="cp-w" id="cp-w"><div id="cp-g"><p class="keterangan">Memuat grafik</p></div></div>${seg('cprg', RG, rg)}${L.length === 2 ? `<button class="tautan" data-prb="${L.join(',')}">Rasio dan z-score</button>` : ''}
     <div class="cp-t" id="cp-t">${tabel(S)}</div></div>`, { label: 'Compare', ulang: () => layar() }); grafik(); wajar(S);
   }
   function tabel(S) {

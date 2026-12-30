@@ -3,7 +3,7 @@
    setara: dari open besok, dikurangi rata-rata 10 saham yang trennya paling mirip hari itu (sisi MA50 sama, momentum 20 hari terdekat). Tanpa ini, sinyal yang hanya muncul di saham naik terlihat unggul padahal yang unggul trennya.
    S: [{ d, bagi: dividen per lembar per hari, cair(i), k: { kunci: [indeks] } }]. t dari rata-rata per blok 20 hari bursa, supaya hari yang berdekatan tidak dihitung berkali-kali */
 const DEKAT = 10, rata = (l) => l.reduce((a, x) => a + x, 0) / l.length;
-const uji = (B) => { const m = [...B.entries()].sort((a, b) => a[0] - b[0]).map((x) => rata(x[1])), n = m.length; if (n < 12) return null; const mu = rata(m), sb = Math.sqrt(m.reduce((a, x) => a + (x - mu) ** 2, 0) / (n - 1) / n), t = sb > 0 ? mu / sb : 0, hf = n >> 1, dua = [rata(m.slice(0, hf)), rata(m.slice(hf))]; return { mu, t, n, arah: Math.abs(t) > 3.5 && dua.every((x) => Math.sign(x) === Math.sign(t)) ? Math.sign(t) : 0 }; };
+const uji = exports.uji = (B) => { const m = [...B.entries()].sort((a, b) => a[0] - b[0]).map((x) => rata(x[1])), n = m.length; if (n < 12) return null; const mu = rata(m), sb = Math.sqrt(m.reduce((a, x) => a + (x - mu) ** 2, 0) / (n - 1) / n), t = sb > 0 ? mu / sb : 0, hf = n >> 1, dua = [rata(m.slice(0, hf)), rata(m.slice(hf))]; return { mu, t, n, arah: Math.abs(t) > 3.5 && dua.every((x) => Math.sign(x) === Math.sign(t)) ? Math.sign(t) : 0 }; };
 exports.rekam = (S, KUNCI, arah, { M = 10, min = 40, blok = 20, dari = 60 } = {}) => {
   const hari = new Map(), E = Object.fromEntries(KUNCI.map((k) => [k, []])); let total = 0;
   S.forEach(({ d, bagi, cair, k: K }, no) => {
