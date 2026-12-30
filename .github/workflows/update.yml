@@ -59,6 +59,10 @@ jobs:
       - run: node pipeline/waktu.cjs
         continue-on-error: true
         timeout-minutes: 4
+      # Peluang bagger 3 dan 6 bulan untuk tab Bagger, dari data/s dan bobot di bagger-model.json
+      - run: node pipeline/bagger.cjs
+        continue-on-error: true
+        timeout-minutes: 2
       # Uji harga masa lalu, diulang paling sering sekali sehari. Kalau gagal, situs tetap terbit tanpa angka itu
       - run: node pipeline/uji.cjs
         continue-on-error: true
@@ -172,7 +176,8 @@ jobs:
           elif [ $k -eq 0 ]; then git fetch --depth 1 origin catatan:refs/remotes/origin/catatan; git worktree add -B catatan .catatan origin/catatan
           else echo "::warning::cabang catatan tidak terbaca"; exit 1; fi
           node pipeline/catat.cjs --catatan .catatan/catatan.jsonl
-          cd .catatan && git add catatan.jsonl && (git diff --cached --quiet || (git commit -qm "Catatan $(date -u +%F)" && git push -q origin catatan))
+          node pipeline/bagger.cjs --catatan .catatan/bagger.jsonl || echo "::warning::Pilihan Bagger bulan ini belum tercatat"
+          cd .catatan && git add catatan.jsonl && ([ ! -f bagger.jsonl ] || git add bagger.jsonl) && (git diff --cached --quiet || (git commit -qm "Catatan $(date -u +%F)" && git push -q origin catatan))
       - uses: actions/cache/save@v4
         with:
           path: .cache
