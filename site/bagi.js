@@ -33,7 +33,7 @@ const BAGI = (() => {
     /* chart */
     const penuh = bentuk === 'lengkap', n = Math.min(125, h.c.length), a0 = h.c.length - n, KR = 178, x1 = W - M - KR, lb = (x1 - M) / n, X = (i) => M + (i - a0 + .5) * lb;
     const yl = y + 138; let lx = M; [['MA20', 'm20', 'emas'], ['MA50', 'm50', 'air'], ['MA200', 'm200', 'ungu']].forEach(([t, k, c]) => { const v = r[k][D.i]; if (!ada(v)) return; x.fillStyle = K[c]; x.fillRect(lx, yl - 11, 26, 6); lx += 36; lx += tulis(t, lx, yl, 25, 500, 'redup') + 9; lx += tulis(num(fraksi(s, v / q)), lx, yl, 25, 700, 'ink') + 34; });
-    const ya = yl + 28, yb = penuh ? 778 : 745; let hi = -Infinity, lo = Infinity; for (let i = a0; i <= D.i; i++) { hi = Math.max(hi, h.h[i]); lo = Math.min(lo, h.l[i]); }
+    const ya = yl + 28, yb = (penuh ? 778 : 745) - (D.plan ? (penuh ? 50 : 34) : 0); let hi = -Infinity, lo = Infinity; for (let i = a0; i <= D.i; i++) { hi = Math.max(hi, h.h[i]); lo = Math.min(lo, h.l[i]); }
     const batasA = hi + (hi - lo) * .22, batasB = lo - (hi - lo) * .22, plot = D.lv.filter((l) => l.sg && l.sg !== 'POC').map((l) => ({ ...l, y0: l.v * q })).filter((l) => l.y0 <= batasA && l.y0 >= batasB); for (const l of plot) { hi = Math.max(hi, l.y0); lo = Math.min(lo, l.y0); } if (D.plan) { lo = Math.min(lo, D.plan.lo * q); }
     const pad = (hi - lo) * .035 || hi * .03 || 1; /* harga yang tidak bergerak tetap punya rentang */ hi += pad; lo -= pad; const Y = (v) => ya + ((hi - v) / (hi - lo)) * (yb - ya);
     x.save(); x.beginPath(); x.rect(0, ya, W, yb - ya); x.clip();
@@ -57,6 +57,7 @@ const BAGI = (() => {
 
     /* trading plan */
     y = yp + 20; garis(y); const P = D.plan, kol = (W - 2 * M) / 5;
+    if (P) { const w = tulis(D.status[0], M, y + 37, 29, 750, s.v === 'menarik' ? 'naik' : 'ink'); if (D.status[1]) pas(D.status[1], M + w + 18, y + 37, 25, 500, 'redup', 'left', W - 2 * M - w - 18); y += 50; garis(y); }
     if (P) [['Entry', `${num(P.lo)}–${num(P.hi)}`, s.p > P.hi ? 'Last di atas area' : s.p < P.lo ? 'Last di bawah area' : 'Last di area entry', 'ink'], ['Stop loss', num(P.cut), persen((P.cut / P.hi - 1) * 100), 'turun'], ['Target 1', num(P.t1), persen((P.t1 / P.hi - 1) * 100), 'naik'], ['Target 2', P.t2 ? num(P.t2) : 'n/a', P.t2 ? persen((P.t2 / P.hi - 1) * 100) : '', 'naik'], ['Risk/reward', `1 : ${F1.format(P.rr)}`, `dari ${num(P.hi)}`, 'ink']].forEach(([t, v, k, c], j) => { const X0 = M + [0, 1.5, 2.45, 3.4, 4.2][j] * kol; tulis(t, X0, y + 40, 25, 450, 'redup'); tulis(v, X0, y + 80, 33, 750, c); tulis(k, X0, y + 112, 24, 500, 'redup'); });
     else { tulis('Trading plan', M, y + 40, 25, 450, 'redup'); tulis(D.status[0] || 'n/a', M, y + 80, 33, 750, s.v === 'hindari' ? 'turun' : 'ink'); tulis(D.status.slice(1).join(' '), M, y + 112, 24, 500, 'redup', 'left', W - 2 * M); }
     y += 130; garis(y);
