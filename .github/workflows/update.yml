@@ -63,6 +63,14 @@ jobs:
       - run: node pipeline/bagger.cjs
         continue-on-error: true
         timeout-minutes: 2
+      # Fase harga dan metrik risiko untuk tab Bagger dan halaman saham, dari data/s. Kalau gagal, bagian itu tidak tampil
+      - run: node pipeline/risiko.cjs
+        continue-on-error: true
+        timeout-minutes: 1
+      # Overview pasar: indeks sektoral BEI dari Yahoo dan foreign flow dari berita CNBC Indonesia. Riwayatnya dicatat sendiri. Kalau gagal, bagian itu tidak tampil
+      - run: node pipeline/pasar.cjs
+        continue-on-error: true
+        timeout-minutes: 2
       # Uji harga masa lalu, diulang paling sering sekali sehari. Kalau gagal, situs tetap terbit tanpa angka itu
       - run: node pipeline/uji.cjs
         continue-on-error: true
@@ -93,6 +101,10 @@ jobs:
         timeout-minutes: 1
       # Technical scan lima hari terakhir dan rekam jejaknya, dari simpanan harga di atas. Kalau gagal, daftarnya tidak tampil
       - run: node pipeline/scan.cjs
+        continue-on-error: true
+        timeout-minutes: 1
+      # Setup swing (SMC, VWAP 20, EMA, RSI, SuperTrend) dan volume spike, dari berkas dan simpanan harga di atas. Kalau gagal, daftarnya tidak tampil
+      - run: node pipeline/swing.cjs
         continue-on-error: true
         timeout-minutes: 1
       # Rating teknikal 1D, 1W, dan 1M dan rekam jejaknya, dari berkas dan simpanan harga di atas. Kalau gagal, daftarnya tidak tampil
@@ -191,7 +203,8 @@ jobs:
           node pipeline/bagger.cjs --catatan .catatan/bagger.jsonl || echo "::warning::Pilihan Bagger bulan ini belum tercatat"
           node pipeline/meja.cjs --catatan .catatan/meja.jsonl || echo "::warning::Portofolio Analyst Desk bulan ini belum tercatat"
           node pipeline/lab.cjs --catatan .catatan/lab.jsonl || echo "::warning::Potret Strategy Lab bulan ini belum tercatat"
-          cd .catatan && git add catatan.jsonl && for f in bagger.jsonl meja.jsonl lab.jsonl; do [ ! -f $f ] || git add $f; done && (git diff --cached --quiet || (git commit -qm "Catatan $(date -u +%F)" && git push -q origin catatan))
+          node pipeline/pasar.cjs --catatan .catatan/pasar.json || echo "::warning::Riwayat indeks sektoral dan foreign flow belum tercatat"
+          cd .catatan && git add catatan.jsonl && for f in bagger.jsonl meja.jsonl lab.jsonl pasar.json; do [ ! -f $f ] || git add $f; done && (git diff --cached --quiet || (git commit -qm "Catatan $(date -u +%F)" && git push -q origin catatan))
       - uses: actions/cache/save@v4
         with:
           path: .cache

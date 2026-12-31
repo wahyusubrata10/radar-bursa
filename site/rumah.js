@@ -80,6 +80,7 @@ function home() {
     ${nilai ? bagianR(nilai, 'jawab rm-atas') + bagianR(tindakan, 'rm-t') : tindakan ? bagianR(tindakan, 'jawab') + bagianR(kosong, 'rm-t') : bagianR(kosong, 'jawab rm-t')}
     ${MEJA.strip()}
     ${bagianR(DAFTAR.strip(), 'dw-h')}
+    ${bagianR(SPIKE.strip(), 'vs-h')}
     ${BRIEF.pintu()}
     ${bagianR(`<div class="rm-dd"><h2>${pasar}</h2><span class="k"><small>IHSG</small> <b>${num(ix.p)}</b> <b class="${kls(ix.d)}">${pct(ix.d)}</b></span></div><div class="meter"><span class="jalur"><i></i><i></i><i></i><b style="--x:${home.x ?? reg}"></b></span></div><div class="rm-dd kecil"><button data-act="why" aria-label="Skor pasar ${reg} dari 100. Lihat komponennya">Skor <b>${reg}</b>/100</button><span class="k">${day(d.id.day)}: <b>${d.id.adv}</b> naik, <b>${d.id.dec}</b> turun</span></div>`, 'rm-p')}
     ${pekan ? bagianR(`<button class="baru" data-act="minggu"><span><b>Ringkasan mingguan</b>IHSG ${pct(CEK.ubah(ix.sp, 5))} dalam 5 hari bursa. Kinerja portofolio dan fokus minggu depan.</span><i>Buka</i></button>`) : ''}

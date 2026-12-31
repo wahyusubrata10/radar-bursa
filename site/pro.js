@@ -1,7 +1,7 @@
 /* Alat teknikal: grafik besar, bacaan teknikal, tangga harga, uji aturan, tabel, sektor, dan risiko dompet. Rumusnya di teknikal.js. */
 'use strict';
 let TEK = null; // hasil uji aturan dan bacaan di semua saham, dari pipeline/panjang.cjs
-const LP = Object.assign({ rencana: true, lantai: true, lilin: true, m20: true, m50: true, m200: false, bb: false, ramai: true, profil: false, rsi: true, macd: false, tanda: false, acara: true, pola: true, cdl: false, strend: false, ichi: false, vwap: false, avwap: false, heikin: false, stoch: false, adx: false, mfi: false, obv: false }, store.get('lapis', null) || {});
+const LP = Object.assign({ rencana: true, lantai: true, lilin: true, m20: true, m50: true, m200: false, bb: false, ramai: true, profil: false, rsi: true, macd: false, tanda: false, acara: true, pola: true, cdl: false, strend: false, ichi: false, vwap: false, avwap: false, heikin: false, stoch: false, adx: false, mfi: false, obv: false, smc: false }, store.get('lapis', null) || {});
 const juta1 = (x) => `Rp${x >= 1 ? F2.format(x) + ' juta' : F0.format(Math.round(x * 1000)) + ' ribu'}`, tglT = (t, o = { day: 'numeric', month: 'short', year: '2-digit' }) => new Date(t * 864e5).toLocaleDateString('id-ID', { ...o, timeZone: 'UTC' });
 
 /* ---------- grafik besar ---------- */
