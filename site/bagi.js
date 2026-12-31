@@ -8,7 +8,7 @@ const BAGI = (() => {
   };
   const BLN = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
 
-  function gambar(D, { tema = 'terang', bentuk = 'lengkap', ikon } = {}) {
+  function gambar(D, { tema = 'terang', bentuk = 'lengkap' } = {}) {
     const H = bentuk === 'lengkap' ? 1920 : 1350, cv = document.createElement('canvas'), K = WARNA[tema], { s, h, r, q } = D; cv.width = W; cv.height = H; const x = cv.getContext('2d');
     const huruf = (px, w = 500) => { x.font = `${w} ${px}px Mona, system-ui, sans-serif`; };
     const tulis = (t, X, Y, px, w, c, rata = 'left', maks = 0) => { huruf(px, w); x.fillStyle = K[c] || c; x.textAlign = rata; x.textBaseline = 'alphabetic'; t = String(t); if (maks) { while (x.measureText(t).width > maks && t.length > 2) t = t.replace(/.…?$/, '…'); } x.fillText(t, X, Y); return x.measureText(t).width; };
@@ -33,7 +33,7 @@ const BAGI = (() => {
     /* chart */
     const penuh = bentuk === 'lengkap', n = Math.min(125, h.c.length), a0 = h.c.length - n, KR = 178, x1 = W - M - KR, lb = (x1 - M) / n, X = (i) => M + (i - a0 + .5) * lb;
     const yl = y + 138; let lx = M; [['MA20', 'm20', 'emas'], ['MA50', 'm50', 'air'], ['MA200', 'm200', 'ungu']].forEach(([t, k, c]) => { const v = r[k][D.i]; if (!ada(v)) return; x.fillStyle = K[c]; x.fillRect(lx, yl - 11, 26, 6); lx += 36; lx += tulis(t, lx, yl, 25, 500, 'redup') + 9; lx += tulis(num(fraksi(s, v / q)), lx, yl, 25, 700, 'ink') + 34; });
-    const ya = yl + 28, yb = (penuh ? 778 : 745) - (D.plan ? (penuh ? 50 : 34) : 0); let hi = -Infinity, lo = Infinity; for (let i = a0; i <= D.i; i++) { hi = Math.max(hi, h.h[i]); lo = Math.min(lo, h.l[i]); }
+    const ya = yl + 28, yb = (penuh ? 836 : 803) - (D.plan ? (penuh ? 50 : 34) : 0); let hi = -Infinity, lo = Infinity; for (let i = a0; i <= D.i; i++) { hi = Math.max(hi, h.h[i]); lo = Math.min(lo, h.l[i]); }
     const batasA = hi + (hi - lo) * .22, batasB = lo - (hi - lo) * .22, plot = D.lv.filter((l) => l.sg && l.sg !== 'POC').map((l) => ({ ...l, y0: l.v * q })).filter((l) => l.y0 <= batasA && l.y0 >= batasB); for (const l of plot) { hi = Math.max(hi, l.y0); lo = Math.min(lo, l.y0); } if (D.plan) { lo = Math.min(lo, D.plan.lo * q); }
     const pad = (hi - lo) * .035 || hi * .03 || 1; /* harga yang tidak bergerak tetap punya rentang */ hi += pad; lo -= pad; const Y = (v) => ya + ((hi - v) / (hi - lo)) * (yb - ya);
     x.save(); x.beginPath(); x.rect(0, ya, W, yb - ya); x.clip();
@@ -75,24 +75,22 @@ const BAGI = (() => {
       const I = Object.fromEntries(D.ind.map((z) => [z[0].split(' ')[0], z])), sel = [['MACD', I.MACD], ['Stochastic', I.Stochastic], ['ADX', I.ADX], ['SuperTrend', I.SuperTrend], ['MFI', I.MFI]].filter((z) => z[1]); sel.slice(0, 5).forEach(([t, z], j) => { const X0 = M + j * kol; tulis(t, X0, y + 38, 25, 450, 'redup'); tulis(kata(z[2]), X0, y + 74, 28, 700, typeof z[2] === 'string' ? 'ink' : nada(z[2]), 'left', kol - 8); }); y += 94;
     }
     if (!penuh) sinyal();
-    /* kaki */
-    const yk = H - 40; garis(yk - 48); if (ikon) x.drawImage(ikon, M, yk - 27, 36, 36); tulis('Fin Sabana', M + (ikon ? 48 : 0), yk, 27, 700, 'ink'); tulis(`Bukan rekomendasi investasi. Data ${D.sumber}.`, W - M, yk, 24, 450, 'redup', 'right'); cv.sisa = yk - 48 - y; return cv;
+    cv.sisa = H - 30 - y; return cv;
   }
 
   /* ---------- layar ---------- */
-  let U = null, ikon = null; const st = { b: store.get('bagi', '') === 'ringkas' ? 'ringkas' : 'lengkap' }, tema = () => (document.documentElement.hasAttribute('data-gelap') ? 'gelap' : 'terang');
+  let U = null; const st = { b: store.get('bagi', '') === 'ringkas' ? 'ringkas' : 'lengkap' }, tema = () => (document.documentElement.hasAttribute('data-gelap') ? 'gelap' : 'terang');
   const lepas = () => { if (U?.url) URL.revokeObjectURL(U.url); if (U) { U.url = ''; U.blob = null; } };
-  const muatIkon = () => (ikon ? null : new Promise((ok) => { const g = new Image(); g.onload = () => { ikon = g; ok(); }; g.onerror = ok; g.src = 'icons/icon-192.png'; }));
   async function data(s) {
     const h = uraiLilin(await loadHist(s.s)); if (!h.c?.length) throw new Error('kosong'); let l = null; // 1W dan 1M memakai riwayat 5 tahun bila ada, sama dengan Indikator teknikal
     const lima = MTFH.penuh(h) ? fetch(`data/l/${encodeURIComponent(s.s)}.json`, { signal: batasWaktu(12e3) }).then((r) => (r.ok ? r.json() : null)).then((j) => { if (j) l = MTFH.sambung(h, uraiLilin(j)); }).catch(() => {}) : null;
-    await Promise.all([lima, SCAN.muat(), POLA.muat(), MEJA.muat(), document.fonts?.load('700 30px Mona').catch(() => {}), muatIkon()]);
+    await Promise.all([lima, SCAN.muat(), POLA.muat(), MEJA.muat(), document.fonts?.load('700 30px Mona').catch(() => {})]);
     return BAGIH.potret(s, h, l);
   }
   const kotak = () => $('#bgi-g', SB), kolom = () => $('#bgi-t', SB), tombol = (mati) => { for (const b of $$('.bgi-a button', SB)) b.disabled = mati; };
   const salah = () => { const e = kotak(); if (e) e.innerHTML = '<div class="kosong">Gambar belum bisa dibuat, data historis belum termuat.<br><button class="tautan" data-act="bagiulang">Coba lagi</button></div>'; };
   async function buat() {
-    const u = U, bentuk = st.b, warna = tema(); if (!u?.D || !kotak()) return; const no = (u.no = (u.no || 0) + 1), cv = gambar(u.D, { tema: warna, bentuk, ikon }), blob = await new Promise((ok) => cv.toBlob(ok, 'image/png')); cv.width = cv.height = 0;
+    const u = U, bentuk = st.b, warna = tema(); if (!u?.D || !kotak()) return; const no = (u.no = (u.no || 0) + 1), cv = gambar(u.D, { tema: warna, bentuk }), blob = await new Promise((ok) => cv.toBlob(ok, 'image/png')); cv.width = cv.height = 0;
     if (U !== u || no !== u.no || !kotak()) return; if (!blob) return salah();
     lepas(); u.blob = blob; u.url = URL.createObjectURL(blob); u.tema = warna; u.bentuk = bentuk; const g = new Image(); g.alt = `Gambar teknikal ${u.s.s}`; g.src = u.url; kotak().replaceChildren(g); tombol(false);
   }

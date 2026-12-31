@@ -35,7 +35,7 @@ const BAGIH = (() => {
     if (sc) SCANH.KUNCI.filter((k) => k in sc).sort((x, y) => sc[x] - sc[y]).forEach((k) => sn.push([SCANH.JENIS[k][1], SCANH.JENIS[k][2]])); if (!sc) (s.sg || []).forEach((k) => SINYAL[k] && sn.push([SINYAL[k].n, 1]));
     let mj = null; try { const k = MEJA.uji.putusan(s.s); if (k) mj = [{ buy: 'Buy', wait: 'Wait', avoid: 'Avoid' }[k], MEJA.uji.J().d[s.s][7], MEJA.uji.J().n]; } catch { mj = null; }
     const v20 = h.vol.slice(-21, -1).reduce((x, y) => x + y, 0) / 20;
-    return { s, h, r, q, i, rt: MTFH.TF.map((k) => TK.rating(B[k])), jml: TK.jumlah(B.D), ind: o, plan, lv: L, zona: z, sn, mj, atr: (atr / c) * 100, rvol: h.vol[i] > 0 && v20 > 0 ? h.vol[i] / v20 : NaN, waktu: final(s) ? 'Closing' : 'Harga', sumber: s.sb ? 'CNBC Indonesia' : 'Yahoo Finance', gerak: [['1 minggu', s.w], ['1 bulan', s.m], ['3 bulan', s.x?.m3], ['1 tahun', s.y]].filter((x) => ada(x[1])), f, status: status(s, plan) };
+    return { s, h, r, q, i, rt: MTFH.TF.map((k) => TK.rating(B[k])), jml: TK.jumlah(B.D), ind: o, plan, lv: L, zona: z, sn, mj, atr: (atr / c) * 100, rvol: h.vol[i] > 0 && v20 > 0 ? h.vol[i] / v20 : NaN, waktu: final(s) ? 'Closing' : 'Harga', gerak: [['1 minggu', s.w], ['1 bulan', s.m], ['3 bulan', s.x?.m3], ['1 tahun', s.y]].filter((x) => ada(x[1])), f, status: status(s, plan) };
   }
 
   const uang = (v, mk) => { if (!ada(v)) return 'n/a'; if (mk === 'us') v /= DATA.usd; const [b, u] = v >= 1e12 ? [1e12, 'T'] : v >= 1e9 ? [1e9, mk === 'us' ? 'B' : 'M'] : [1e6, mk === 'us' ? 'M' : 'jt'], z = v / b; return `${mk === 'us' ? '$' : 'Rp'}${(z >= 100 ? F0 : F1).format(z)} ${u}`; };
@@ -48,7 +48,7 @@ const BAGIH = (() => {
     o.push(`*${s.s}* ${s.mk === 'us' ? money(s.p, 'us') : num(s.p)} (${pct(s.d)})`, `${s.n}, ${D.waktu.toLowerCase()} ${tgl(s.day)}`, '', `Rating: ${['1D', '1W', '1M'].map((t, i) => `${t} ${rt[i] == null ? 'n/a' : RATING[rt[i]]}`).join(', ')}`, `MA20 ${ma('m20')}, MA50 ${ma('m50')}, MA200 ${ma('m200')}`, `RSI ${ada(r.rsi[D.i]) ? F0.format(r.rsi[D.i]) : 'n/a'}, MACD ${k(I.MACD?.[2])}, Stochastic ${k(I.Stochastic?.[2])}, RVOL ${kali(D.rvol)}`);
     const a = ['R1', 'R2'].map(L).filter(Boolean).map((l) => num(l.v)), b = ['S1', 'S2'].map(L).filter(Boolean).map((l) => num(l.v)); if (a.length) o.push(`Resistance: ${a.join(', ')}`); if (b.length) o.push(`Support: ${b.join(', ')}`); if (D.sn.length) o.push(`Sinyal: ${D.sn.slice(0, 4).map((z) => z[0]).join(', ')}`);
     if (P) o.push('', `Status: ${D.status[0]}`, ...(D.status[1] ? [D.status[1]] : []), '', 'Trading plan', `Entry ${num(P.lo)}–${num(P.hi)}`, `Stop loss ${num(P.cut)} (${pct((P.cut / P.hi - 1) * 100)})`, `Target ${num(P.t1)}${P.t2 ? `, ${num(P.t2)}` : ''}`, `Risk/reward 1 : ${F1.format(P.rr)}`); else if (D.status[0]) o.push('', `${D.status.join('. ')}`);
-    o.push('', 'Fin Sabana. Bukan rekomendasi investasi.'); return o.join('\n');
+    return o.join('\n');
   }
 
   return { potret, caption, uang, tgl, kali, poc };

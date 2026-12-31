@@ -12,7 +12,7 @@ const bersih = (t) => eq.ok(!/NaN|undefined|null|Infinity/.test(t), t);
 
 test('caption memuat rating, MA, level, dan trading plan; angkanya sama dengan plan', () => {
   const h = lilin(260), D = H.potret(S(h), h, null), t = H.caption(D); bersih(t);
-  for (const x of ['*ABCD* ', 'closing 30 Des 2026', 'Rating: 1D ', 'MA200 ', 'Resistance: 1.300', 'Support: 1.000', 'Entry 1.180–1.200', 'Stop loss 1.140 (−5,0%)', 'Target 1.300, 1.400', 'Risk/reward 1 : 1,7', 'Bukan rekomendasi investasi.']) eq.ok(t.includes(x), x + '\n' + t);
+  for (const x of ['*ABCD* ', 'closing 30 Des 2026', 'Rating: 1D ', 'MA200 ', 'Resistance: 1.300', 'Support: 1.000', 'Entry 1.180–1.200', 'Stop loss 1.140 (−5,0%)', 'Target 1.300, 1.400', 'Risk/reward 1 : 1,7']) eq.ok(t.includes(x), x + '\n' + t); eq.ok(!/Fin Sabana|rekomendasi/i.test(t) && !/Fin Sabana|rekomendasi/i.test(B('bagi.js')), 'tanpa nama aplikasi dan disclaimer, sesuai permintaan');
   eq.equal(D.ind.length, 10); eq.equal(D.gerak.length, 3, 'return 1 tahun kosong tidak ditulis');
 });
 test('saham Hindari dan saham di luar daftar utama tanpa trading plan', () => {
@@ -20,7 +20,7 @@ test('saham Hindari dan saham di luar daftar utama tanpa trading plan', () => {
 });
 test('riwayat pendek dan volume yang belum ada ditulis n/a, bukan angka karangan', () => {
   const h = lilin(4), D = H.potret(S(h, { plan: null, f: {}, x: {} }), h, null), t = H.caption(D); bersih(t); eq.ok(t.includes('MA20 n/a')); eq.ok(t.includes('RSI n/a, MACD n/a, Stochastic n/a'), t);
-  const a = lilin(120); a.vol[119] = 0; const E = H.potret(S(a, { sb: 1 }), a, null); eq.ok(H.caption(E).includes('RVOL n/a')); eq.equal(E.sumber, 'CNBC Indonesia');
+  const a = lilin(120); a.vol[119] = 0; const E = H.potret(S(a, { sb: 1 }), a, null); eq.ok(H.caption(E).includes('RVOL n/a'));
 });
 test('harga berjalan tidak disebut closing', () => { C.tutup(false); const h = lilin(120), t = H.caption(H.potret(S(h), h, null)); C.tutup(true); eq.ok(t.includes(', harga 30 Des 2026')); eq.ok(!t.includes('closing')); });
 test('trading plan tidak pernah tampil tanpa status', () => {
