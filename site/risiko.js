@@ -2,10 +2,10 @@
 'use strict';
 const RISIKO = (() => {
   const H = RISIKOH; let J = null, at = 0, sedang = null, volU = [];
-  function muat(sesudah) { if (J && at === DATA.at) return Promise.resolve(); if (sedang) return sedang; const t = DATA.at; return (sedang = kecil('risiko', 1, H.utuh).then((j) => { sedang = null; if (j) { J = j; at = t; volU = Object.values(j.d).map((x) => x[4]).sort((a, b) => a - b); } const e = $('#rs-s', SB); if (e && cur) e.innerHTML = isi(cur); sesudah?.(); })); }
+  function muat(sesudah) { if (J && at === DATA.at) return Promise.resolve(); if (sedang) return sedang.then(() => sesudah?.()); const t = DATA.at; return (sedang = kecil('risiko', 1, H.utuh).then((j) => { sedang = null; if (j) { J = j; at = t; volU = Object.values(j.d).map((x) => x[4]).sort((a, b) => a - b); } const e = $('#rs-s', SB); if (e && cur) e.innerHTML = isi(cur); sesudah?.(); })); }
   const punya = (k) => { const x = J && J.d[k]; return x ? { f: x[0], high: x[1], low: x[2], lama: x[3], vol: x[4], r20: x[5], nol: x[6], ara: x[7], arb: x[8], ff: J.ff[k], sus: x[6] || !(BY[k]?.val >= 1e9) ? null : H.suspensi(J.u.sus, x[5]) } : null; }; // diuji hanya pada saham yang rutin ditransaksikan
   const bul = (x) => `${F1.format(x)}%`, b0 = (x) => `${F0.format(x)}%`, PENDEK = { netral: 'Netral', uptrend: 'Confirmed Uptrend', extended: 'Extended', akum: 'Early Accumulation', bottom: 'Bottoming', down: 'Downtrend' }, URUT = ['akum', 'bottom', 'uptrend', 'extended', 'down', 'netral'];
-  const nama = (k) => { const x = punya(k); return x ? H.FASE[x.f][1] : ''; }, ff = (x, pj) => (x.ff === undefined ? (pj ? '15% ke atas' : '≥15%') : x.ff ? bul(x.ff) : 'n/a');
+  const nama = (k) => { const x = punya(k); return x ? H.FASE[x.f][1].replace('Early Accumulation', 'Early Accum.') : ''; }, ff = (x, pj) => (x.ff === undefined ? (pj ? '15% ke atas' : '≥15%') : x.ff ? bul(x.ff) : 'n/a');
   // Hanya yang perlu dilihat sebelum membeli; saham biasa tidak punya tanda
   const tanda = (k) => { const x = punya(k), s = BY[k], l = []; if (!x || !s) return l; if (s.kd === 'fca') l.push('Pemantauan khusus'); if (x.sus && x.sus[2] >= 10 && x.r20 > 0) l.push(`Suspensi ${b0(x.sus[2])}`); if (x.arb >= 3) l.push(`ARB ${x.arb}x`); if (x.ara >= 3) l.push(`ARA ${x.ara}x`); if (x.ff && x.ff < 7.5) l.push(`Free float ${bul(x.ff)}`); if (x.nol >= 3) l.push(`${x.nol} hari tanpa transaksi`); if (s.p <= 60) l.push('Dekat Rp50'); return l; };
 

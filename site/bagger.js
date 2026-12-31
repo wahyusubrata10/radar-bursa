@@ -6,6 +6,7 @@ const BAGGER = (() => {
   if (!['30', '50', '100'].includes(st.t)) st.t = '50'; if (!['3', '6'].includes(st.h)) st.h = '6'; if (!['peluang', 'rasio'].includes(st.u)) st.u = 'peluang';
   const tj = () => `${st.h}_${st.t}`, bul = (x) => `${F0.format(x)}%`, simpan = () => store.set('bagger', { t: st.t, h: st.h, u: st.u }), p0 = (x) => `${F0.format(x * 100)}%`, tgl = (t) => new Date(t).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }), bln = (t) => new Date(t).toLocaleDateString('id-ID', { month: 'short', year: 'numeric', timeZone: 'UTC' }), rata = (l) => l.reduce((a, x) => a + x, 0) / (l.length || 1);
   const URUT = [['peluang', 'Peluang'], ['rasio', 'Peluang / risiko']], SARING = { laba: ['Laba positif', (s) => s.f && s.f.pe > 0], likuid: ['Transaksi min. Rp5 M', (s) => s.val >= 5e9], risiko: ['Risiko di bawah rata-rata', (s, x, m) => x.r < m.r] };
+  const muatR = () => RISIKO.muat(() => { if (J && $('#bg-l')) { fase(); daftar(); K?.minta(); } });
   function muat() { if (J && at === DATA.at) return Promise.resolve(); if (sedang) return sedang; const t = DATA.at; gagal = false; return (sedang = kecil('bagger', 1, H.utuh).then((j) => { sedang = null; if (j) { J = j; at = t; if (!$('#bg-cw')) V = null; hitung(); } else gagal = !J; isi(); const e = $('#bg-s', SB); if (e && cur) e.innerHTML = pintu(cur); })); }
   const lulus = (x) => st.f.every((f) => SARING[f][1](BY[x.k], x, L.m)) && RISIKO.lolos(st.fs, x.k), fase = () => { const e = $('#bg-fs'); if (!e || !J) return; const y = e.scrollLeft; e.innerHTML = RISIKO.keping(L, st.fs); e.scrollLeft = y; e.hidden = !e.innerHTML; };
   function hitung() { L = H.susun(J, tj(), st.u).filter((x) => BY[x.k]); no = new Map(L.map((x, i) => [x.k, i + 1])); L.m = { p: rata(L.map((x) => x.p)), r: rata(L.map((x) => x.r)) }; }
@@ -14,7 +15,7 @@ const BAGGER = (() => {
 
   /* ---------- halaman ---------- */
   function gambar() {
-    const v = $('#v-bagger'); if (!v.firstChild) { v.innerHTML = `<header class="atas"><h1>Bagger</h1>${TEMUKAN.tombol}</header><div class="isi" id="bg"></div>`; } if (J) hitung(); isi(); muat(); RISIKO.muat(() => { if (J && $('#bg-l')) { fase(); daftar(); K?.minta(); } });
+    const v = $('#v-bagger'); if (!v.firstChild) { v.innerHTML = `<header class="atas"><h1>Bagger</h1>${TEMUKAN.tombol}</header><div class="isi" id="bg"></div>`; } if (J) hitung(); isi(); muat(); muatR();
   }
   function isi() {
     const e = $('#bg'); if (!e) return; if (!J) { K = KY = null; e.innerHTML = `<section class="bagian">${gagal ? '<p class="keterangan">Data belum bisa dimuat.</p><button class="tautan" data-act="bgulang">Coba lagi</button>' : '<p class="keterangan">Memuat data</p>'}</section>`; return; }
@@ -36,7 +37,7 @@ const BAGGER = (() => {
   function daftar() {
     const l = L.filter(lulus), pg = milik(); pgKini = [...pg].join(); const e = $('#bg-l');
     const rk = st.s === 'k' && RISIKO.siap(), sr = st.f.length || st.fs; e.innerHTML = l.length ? `${rk ? '' : `<div class="bg-h"><span>${sr ? `${F0.format(l.length)} saham lolos` : `${F0.format(L.length)} saham`}</span><span><i class="np"></i>Naik ${st.t}%</span><span><i class="tp"></i>Turun 30%</span></div>`}<div class="penuh">${rk ? RISIKO.kepala : ''}${l.slice(0, st.n).map((x) => (rk ? RISIKO.baris(x.k) : baris(x, pg))).join('')}</div>${l.length > st.n ? `<button class="pil lebar" data-act="bglagi" style="margin-top:.8rem">Tampilkan ${Math.min(20, l.length - st.n)} lagi</button>` : ''}${rk ? RISIKO.kaki() : ''}` : '<div class="kosong"><b>Tidak ada saham</b>Belum ada yang memenuhi filter ini.</div>'; const c = uji().likuid.top;
-    if (st.s === 'k' && !RISIKO.siap()) e.insertAdjacentHTML('afterbegin', `<p class="keterangan kecil bg-fn">${RISIKO.tunggu() ? 'Memuat metrik risiko' : 'Metrik risiko belum bisa dimuat.'}</p>`);
+    if (st.s === 'k' && !RISIKO.siap()) e.insertAdjacentHTML('afterbegin', `<p class="keterangan kecil bg-fn">${RISIKO.tunggu() ? 'Memuat metrik risiko' : 'Metrik risiko belum bisa dimuat. <button class="tautan" data-act="bgrisiko">Coba lagi</button>'}</p>`);
     if (st.fs && RISIKO.siap()) e.insertAdjacentHTML('afterbegin', `<p class="keterangan kecil bg-fn">${RISIKO.kalimat(st.fs)}</p>`); else if (st.f.length) e.insertAdjacentHTML('afterbegin', `<p class="keterangan kecil bg-fn">${st.f.length === 1 && st.f[0] === 'likuid' ? `Rekam jejak min. Rp5 M: naik ${st.t}% ${bul(c[0])}, turun 30% ${bul(c[1])}, median return ${pct(c[2], 1)}.` : 'Rekam jejak di bawah tidak berlaku untuk daftar yang difilter.'}</p>`);
   }
   /* ---------- rekam jejak ---------- */
@@ -113,6 +114,6 @@ const BAGGER = (() => {
     if (d.bgf) { st.f = st.f.includes(d.bgf) ? st.f.filter((x) => x !== d.bgf) : [...st.f, d.bgf]; st.n = 20; b.setAttribute('aria-pressed', st.f.includes(d.bgf)); buzz(5); daftar(); return K.minta(); }
     if (s === 'bgt' || s === 'bgh' || s === 'bgu') { st[s[2]] = d.v; st.n = 20; simpan(); hitung(); isi(); } else if (s === 'bgs') { st.s = d.v; daftar(); } else if (s === 'bgy') { st.y = d.v; teksTahun(); KY.minta(); } else if (s === 'bgv' && V) { st.u = d.v; simpan(); hitung(); isi(); bulan(); }
   });
-  Object.assign(ACT, { bagger: () => { if (isOpen) closeSheet(); go('bagger'); }, bgulang: () => { gagal = false; isi(); muat(); }, bglepas: () => { st.pilih = null; kartu(); K.minta(); }, bglagi: () => { const a = st.n; st.n += 20; daftar(); $$('.bg-r')[a]?.focus({ preventScroll: true }); }, bglalu: lalu });
+  Object.assign(ACT, { bgrisiko: () => { muatR(); daftar(); }, bagger: () => { if (isOpen) closeSheet(); go('bagger'); }, bgulang: () => { gagal = false; isi(); muat(); }, bglepas: () => { st.pilih = null; kartu(); K.minta(); }, bglagi: () => { const a = st.n; st.n += 20; daftar(); $$('.bg-r')[a]?.focus({ preventScroll: true }); }, bglalu: lalu });
   return { gambar, pintu, tanda, uji: { st, L: () => L, titik: () => titik } };
 })();
