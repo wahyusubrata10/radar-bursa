@@ -58,7 +58,7 @@ const RUMAH = (() => {
   /* Tindakan diurutkan menurut u (kecil = mendesak). Yang pertama menjadi kartu, sisanya baris. u >= 9 hanya keterangan, tidak pernah menjadi kartu.
      Saham yang sama di dompet yang sama hanya sekali; alert tidak diulang untuk saham yang sudah disebut lebih mendesak. */
   // Uang riil selalu di depan simulasi
-  const U = { stop: 1, tahan: 2, alert: 3, tanpa: 4, stopsim: 5, target: 6, lolos: 7, tunggu: 8, lain: 9 }, nilai = (x) => U[x.j === 'stop' && x.d === 'sim' ? 'stopsim' : x.j];
+  const U = { stop: 1, tahan: 2, alert: 3, kill: 3.5, tanpa: 4, stopsim: 5, target: 6, lolos: 7, tunggu: 8, lain: 9 }, nilai = (x) => U[x.j === 'stop' && x.d === 'sim' ? 'stopsim' : x.j];
   function urut(l) {
     const a = l.map((x, i) => [x, i]).sort(([x, i], [y, j]) => nilai(x) - nilai(y) || i - j).map((x) => x[0]), lihat = new Set(), sebut = new Set(), o = [];
     for (const x of a) { const k = `${x.s}|${x.d || ''}`; if (lihat.has(k) || (x.j !== 'stop' && !x.d && sebut.has(x.s))) continue; lihat.add(k); sebut.add(x.s); o.push(x); }

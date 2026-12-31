@@ -14,7 +14,7 @@ const INDIKATOR = (() => {
   // Sekali ketuk: mengganti semua indikator, tidak menyentuh trading plan, S/R, dan penanda
   const PRESET = { swing: ['Swing', 'lilin m20 m50 bb rsi ramai'], tren: ['Trend following', 'lilin strend m50 m200 adx'], volume: ['Volume', 'lilin vwap ramai profil obv mfi'], awan: ['Ichimoku', 'lilin ichi ramai'], bersih: ['Bersih', 'lilin'] };
   const PENDEK = { smc: 'SMC', pola: 'Pattern', cdl: 'Candle pattern', ichi: 'Ichimoku', adx: 'ADX', vwap: 'VWAP', avwap: 'AVWAP' }, SEMUA = GRUP.flatMap((x) => x[1]), I = Object.fromEntries(SEMUA.map((x) => [x[0], x])), LAMA = ['rencana', 'lantai', 'lilin', 'm20', 'm50', 'm200', 'bb', 'ramai', 'profil', 'rsi', 'macd', 'tanda', 'acara', 'pola'];
-  const JANGKAR = [['low', 'Low 1Y'], ['high', 'High 1Y'], ['ytd', 'Awal tahun']]; let jk = store.get('avwap', 'low'); if (!JANGKAR.some((x) => x[0] === jk)) jk = 'low'; const jangkar = () => jk;
+  const JANGKAR = [['low', 'Low 1Y'], ['high', 'High 1Y'], ['ytd', 'Awal tahun'], ['acc', 'Akumulasi']]; let jk = store.get('avwap', 'low'); if (!JANGKAR.some((x) => x[0] === jk)) jk = 'low'; const jangkar = () => (jk === 'acc' ? EDGE.jangkar(cur?.s) ?? 'low' : jk);
   let ada = () => true, urut = [], fokus = null;
   const kotak = (w) => (w ? `<i class="kotakwarna" style="--w:${w === 'teks' ? 'currentColor' : `var(--${w})`}"></i>` : '');
   const kepingnya = (k) => `<button class="keping" data-lapis="${k}" aria-pressed="${!!LP[k]}">${kotak(I[k][3])}${PENDEK[k] || I[k][1]}</button>`;
@@ -47,7 +47,7 @@ const INDIKATOR = (() => {
   function bacaan() { // kunci -> [kelas, teks]
     const o = {}; if (!G || !G.S.d || G.S.kosong) return o; const [d, r, x] = G.bacaan(), n = d.c.length - 1, q = d.q, sat = { D: 'hari', W: 'minggu', M: 'bulan' }[G.S.tf], tanpa = cur.sb ? (G.S.tf === 'D' ? +hist?.open || 0 : 1) : 0;
     for (const [k, a, v] of TK.baca(d, undefined, r, tanpa)) { if (!I[k]) continue; const [w, t] = AR[a]; o[k] = [w, /^m\d/.test(k) ? pct(v) : k === 'macd' || k === 'obv' ? t : k === 'bb' ? (v > 100 ? 'Di atas upper band' : v < 0 ? 'Di bawah lower band' : t) : `${F0.format(v)}, ${k === 'adx' ? (v < 20 ? 'tanpa tren' : t.toLowerCase()) : k === 'rsi' ? (v >= 70 ? 'overbought' : v <= 30 ? 'oversold' : t.toLowerCase()) : v >= 80 ? 'overbought' : v <= 20 ? 'oversold' : t.toLowerCase()}`]; }
-    const st = INDH.baca('strend', d, x), ic = INDH.baca('ichi', d, x), vw = INDH.baca('vwap', d, x, n - tanpa), ha = INDH.baca('heikin', d, x), av = x.av(jk), at = d.t[av.i], c = d.c[n], w = av.v[n];
+    const st = INDH.baca('strend', d, x), ic = INDH.baca('ichi', d, x), vw = INDH.baca('vwap', d, x, n - tanpa), ha = INDH.baca('heikin', d, x), av = x.av(jangkar()), at = d.t[av.i], c = d.c[n], w = av.v[n];
     if (Number.isFinite(w)) o.avwap = [c > w ? 'naik' : c < w ? 'turun' : '', `${harga(w, q)}<small>${pct((c / w - 1) * 100)} sejak ${tglT(at)}</small>`];
     if (st) o.strend = [AR[st[0]][0], `${st[0] > 0 ? 'Uptrend' : 'Downtrend'} ${n - st[2] + 1} ${sat}`]; if (ic) o.ichi = [AR[ic[0]][0], ic[0] > 0 ? 'Di atas cloud' : ic[0] < 0 ? 'Di bawah cloud' : 'Di dalam cloud']; if (vw) o.vwap = [AR[vw[0]][0], harga(vw[1], q)]; if (ha && ha[0]) o.heikin = [AR[ha[0]][0], `${ha[1]} ${sat} ${ha[0] > 0 ? 'hijau' : 'merah'}`];
     return o;
@@ -65,5 +65,7 @@ const INDIKATOR = (() => {
   document.addEventListener('click', (e) => { const b = e.target.closest?.('[data-inpre]'); if (b) return preset(b.dataset.inpre); const v = e.target.closest?.('[data-seg=inav] button')?.dataset.v; if (v && v !== jk) { jk = v; store.set('avwap', v); setSeg($('[data-seg=inav]', LB), v); const m = $('[data-lapis=avwap] em', $('#ind', LB)), t = bacaan().avwap; if (m && t) { m.className = t[0]; m.innerHTML = t[1]; } G?.minta(); buzz(4); } });
   document.addEventListener('pointerdown', (e) => { if ($('#ind', LB) && !e.target.closest?.('#ind') && !e.target.closest?.('#cv')) tutup(); }, true);
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && $('#ind', LB)) { e.stopPropagation(); tutup(); } }, true);
-  return { keping, alih, tutup, buka, jangkar };
+  // Dari halaman saham: AVWAP dengan titik awal yang sama dengan Anchored Accumulation Cost
+  const akumulasi = () => { jk = 'acc'; store.set('avwap', jk); pasang('avwap', true); store.set('lapis', LP); G.minta(); };
+  return { akumulasi, keping, alih, tutup, buka, jangkar };
 })();

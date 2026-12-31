@@ -8,9 +8,9 @@ const PASAR = (() => {
 
   function gambar() {
     const e = $('#pasar-r'); if (!e || e.hidden) return; if (!J && !gagal) muat(); else if (J && at !== DATA.at) muat(); const l = semua(), [a, b, c] = H.sebaran(l), I = DATA.id, w = [...MAKRO.map((k) => DATA.world.find((x) => x.id === k)).filter(Boolean), ...DATA.world.filter((x) => !MAKRO.includes(x.id) && x.g === 'k')].slice(0, 5), sel = (n, p, d, at2, kl = kls(d)) => `<button ${at2}><small>${n}</small><b>${num(p)}</b><span class="${kl}">${pct(d)}</span></button>`;
-    e.innerHTML = `<div class="isi"><section class="bagian"><div class="ps-m">${sel('IHSG', I.ix.p, I.ix.d, 'data-act="ulang"')}${w.map((x) => sel(esc(x.n), x.p, x.d, `data-w="${x.id}"`, x.id === 'IDRX' || x.id === 'VIX' ? 'diam' : kls(x.d))).join('')}</div>
+    e.innerHTML = `<div class="isi"><section class="bagian"><p class="lu">${terakhir()}</p><div class="ps-m">${sel('IHSG', I.ix.p, I.ix.d, 'data-act="ulang"')}${w.map((x) => sel(esc(x.n), x.p, x.d, `data-w="${x.id}"`, x.id === 'IDRX' || x.id === 'VIX' ? 'diam' : kls(x.d))).join('')}</div>
       <div class="ps-ad"><div class="ps-b" role="img" aria-label="${a} saham naik, ${b} turun, ${c} tetap"><i class="np" style="flex:${a}"></i><i style="flex:${c}"></i><i class="tp" style="flex:${b}"></i></div><div class="ps-k"><span><b class="naik">${F0.format(a)}</b> advancer</span><span>A/D ratio <b>${b ? num(Math.round((a / b) * 100) / 100) : 'n/a'}</b></span><span><b class="turun">${F0.format(b)}</b> decliner</span></div></div></section>
-      <section class="bagian" id="ps-f">${asing()}</section>${sektoral(l)}${aliran()}</div>`;
+      <section class="bagian" id="ps-f">${asing()}</section>${EDGE.pasar()}${sektoral(l)}${aliran()}</div>`;
     K?.buang(); K = null; const cv = $('#ps-cv'); if (cv) { K = Kanvas(cv, lukis); cv.addEventListener('click', ketuk); K.minta(); }
   }
 

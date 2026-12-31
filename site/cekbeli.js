@@ -54,7 +54,7 @@ const CEKBELI = (() => {
     const e = $('#cb-i', SB), s = S && BY[S.s]; if (!e || !s) return; const h = seratus(S.h), q = lembar(s, S.lot), x = { s: s.s, q, h }, l = CEKBH.stop(s, h / 100, { plan: plan(s), dv: berDividen(s), avg: rerata(s, q, h), lantai: S.lantai, pasang: terpasang(s) });
     const st = l.find((k) => k.n === S.stop) || l.find((k) => k.awal) || l[0] || null, bisa = !!CEKBH.beli(B(), x);
     $('#cb-p', SB).innerHTML = l.map((k) => `<button class="keping" data-cbstop="${esc(k.n)}" aria-pressed="${k === st}">${esc(k.n)} ${harga(s, k.h)}</button>`).join(''); $('#cb-sl', SB).hidden = !l.length;
-    $('#cb-k', SB).innerHTML = bisa ? `Total bayar <b>${rp(CEKBH.cek(bacaAsli(), B(), x, 0).bayar)}</b>, termasuk fee beli 0,15%.` : us(s) && seratus(S.lot) % 100 ? 'Jumlah lembar harus bilangan bulat.' : q && h ? 'Nilai terlalu besar.' : q ? 'Isi harga per saham.' : `Isi jumlah ${satuan(s)}.`; [e.innerHTML, $('#cb-c', SB).innerHTML] = isi(s, x, st);
+    $('#cb-k', SB).innerHTML = bisa ? `Total bayar <b>${rp(CEKBH.cek(bacaAsli(), B(), x, 0).bayar)}</b>, termasuk fee beli ${feeKata('b')}.` : us(s) && seratus(S.lot) % 100 ? 'Jumlah lembar harus bilangan bulat.' : q && h ? 'Nilai terlalu besar.' : q ? 'Isi harga per saham.' : `Isi jumlah ${satuan(s)}.`; [e.innerHTML, $('#cb-c', SB).innerHTML] = isi(s, x, st);
   }
   // Formulir menggantikan lembar ini di tumpukan: sesudah disimpan kembalinya ke halaman saham, bukan ke cek dengan isian lama
   function catat() {

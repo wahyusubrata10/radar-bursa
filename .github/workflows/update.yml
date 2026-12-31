@@ -107,6 +107,10 @@ jobs:
       - run: node pipeline/swing.cjs
         continue-on-error: true
         timeout-minutes: 1
+      # Edge metrics: Stealth Absorption, Trap Risk, Anchored Accumulation Cost, rotasi free float, dan laggard radar. Kalau gagal, bagian itu tidak tampil
+      - run: node pipeline/edge.cjs
+        continue-on-error: true
+        timeout-minutes: 1
       # Rating teknikal 1D, 1W, dan 1M dan rekam jejaknya, dari berkas dan simpanan harga di atas. Kalau gagal, daftarnya tidak tampil
       - run: node pipeline/mtf.cjs
         continue-on-error: true

@@ -31,7 +31,9 @@ const INDH = (() => {
   }
 
   // Titik awal Anchored VWAP: bar dengan low atau high ekstrem dalam setahun terakhir, atau bar pertama tahun ini. d.t: hari sejak 1970
+  // k bilangan: hari titik awal yang sudah ditentukan (Anchored Accumulation Cost); dipakai bar terakhir yang mulai di hari itu atau sebelumnya
   function jangkar(d, k) {
+    if (typeof k === 'number') { let i = 0; while (i + 1 < d.t.length && d.t[i + 1] <= k) i++; return i; }
     const N = d.c.length - 1, akhir = d.t[N]; let a = 0; if (k === 'ytd') { const y = Date.UTC(new Date(akhir * 864e5).getUTCFullYear(), 0, 1) / 864e5; while (d.t[a] < y) a++; return a; }
     while (d.t[a] < akhir - 365) a++; let z = a; for (let i = a; i <= N; i++) if (k === 'high' ? d.h[i] >= d.h[z] : d.l[i] <= d.l[z]) z = i; return z;
   }

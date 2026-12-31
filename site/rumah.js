@@ -33,7 +33,7 @@ function blokNilai(nama, k, x) {
 function daftarTindakan(R) {
   const l = [], buka = (s) => `data-open="${s}"`;
   if (R?.tahan) l.push({ s: '', d: 'riil', j: 'tahan', t: R.tahan === 'gagal' ? 'Posisi riil belum bisa diperiksa' : 'Memeriksa posisi riil', k: R.tahan === 'gagal' ? 'Data historis belum bisa dimuat. Riwayat transaksi aman.' : 'Memuat data dividen dan stock split.', a: R.tahan === 'gagal' ? 'Coba lagi' : '', o: 'data-act="asliulang"' });
-  for (const [x, st, p] of R ? R.P : []) { const o = `data-act="aslipos" data-kode="${x.s}"`; if (st === 'sell') l.push({ s: x.s, d: 'riil', j: 'stop', t: `${x.s} di bawah stop loss`, k: p, a: 'Lihat', o }); else if (st === 'tanpa') l.push({ s: x.s, d: 'riil', j: 'tanpa', t: `${x.s} tanpa stop loss`, k: 'Posisi riil belum punya batas rugi.', a: 'Pasang', o: `data-act="stoplembar" data-kode="${x.s}"` }); else if (st === 'lain') l.push({ s: x.s, d: 'riil', j: 'lain', t: `${x.s}: ${p[0].toLowerCase()}${p.slice(1)}`, a: 'Lihat', o }); }
+  for (const [x, st, p] of R ? R.P : []) { const o = `data-act="aslipos" data-kode="${x.s}"`; if (st === 'sell') l.push({ s: x.s, d: 'riil', j: 'stop', t: `${x.s} di bawah stop loss`, k: p, a: 'Lihat', o }); else if (st === 'kill') l.push({ s: x.s, d: 'riil', j: 'kill', t: `Kill Switch ${x.s}`, k: `${p.replace('Kill Switch. ', '')} Acuan jual tetap stop loss.`, a: 'Lihat', o }); else if (st === 'tanpa') l.push({ s: x.s, d: 'riil', j: 'tanpa', t: `${x.s} tanpa stop loss`, k: 'Posisi riil belum punya batas rugi.', a: 'Pasang', o: `data-act="stoplembar" data-kode="${x.s}"` }); else if (st === 'lain') l.push({ s: x.s, d: 'riil', j: 'lain', t: `${x.s}: ${p[0].toLowerCase()}${p.slice(1)}`, a: 'Lihat', o }); }
   for (const x of W.pos) { const [st, p] = advice(x), s = BY[x.s], o = `data-pos="${x.s}"`, u = hasilPos(x), n = s && st !== 'macet' ? ` ${u < 0 ? 'Rugi' : 'Untung'} berjalan ${rp(Math.abs(u))}, termasuk biaya.` : ''; if (st === 'macet') l.push({ s: x.s, d: 'sim', j: 'lain', t: `${x.s} (simulasi): tidak diperdagangkan`, a: 'Lihat', o }); else if (st) l.push({ s: x.s, d: 'sim', j: st === 'win' ? 'target' : 'stop', t: `${x.s} (simulasi): ${st === 'win' ? 'target tercapai' : x.plan && s.p < x.plan.cut ? 'di bawah stop loss' : 'exit'}`, k: p + n, surat: x.surat, a: 'Lihat', o }); else if (!x.plan) l.push({ s: x.s, d: 'sim', j: 'lain', t: `${x.s} (simulasi): tanpa stop loss`, a: 'Lihat', o }); }
   for (const a of AL) if (a.kena && !a.baca && BY[a.s]) l.push({ s: a.s, j: 'alert', t: `${a.s} ${a.j === 'turun' ? 'turun' : 'naik'} ke ${num(a.p)}`, k: `Alert di ${num(a.h)} terpicu.`, a: 'Lihat', o: buka(a.s) });
   for (const a of ALT) if (!a.baca && a.picu.length && BY[a.s]) { const d = a.picu.at(-1), x = angkaTek(BY[a.s], d); l.push({ s: a.s, j: 'alert', t: `${a.s}: ${AH.nama(a.k)}`, k: `Alert teknikal terpicu di closing ${day(d)}${x ? `. ${x}` : ''}.`, a: 'Lihat', o: buka(a.s) }); }
@@ -42,7 +42,7 @@ function daftarTindakan(R) {
 const barisT = (x) => `<button class="rm-b ${x.j}" ${x.o}><span>${esc(x.t)}</span><b>${x.a}</b></button>`;
 const semuaTindakan = () => { const { utama, sisa } = tindakanKini(), l = [utama, ...sisa].filter((x) => x && x.a); openSheet(`<h2>Semua tindakan</h2><div style="margin-top:.4rem">${l.length ? l.map(barisT).join('') : '<p class="keterangan">Tidak ada tindakan.</p>'}</div>`, { label: 'Semua tindakan', ulang: semuaTindakan }); };
 const tindakanKini = () => daftarTindakan(riilRingkas());
-const WARNA_T = { stop: 'merah', target: 'hijau', alert: 'tanda', tanpa: 'tanda' };
+const WARNA_T = { stop: 'merah', target: 'hijau', alert: 'tanda', kill: 'tanda', tanpa: 'tanda' };
 // Ex-date saham yang dipegang, mulai H-7. Tanggal dan jumlahnya sama dengan Kalender
 const agendaPosisi = () => { const r = new Set(pegangRiil().map((x) => x.s)), l = RUMAH.agenda(acaraKu(false, 7), wib()); return `${l.slice(0, 3).map((x) => `<button class="rm-b" data-act="kalender"><span>Est. ex-date ${esc(x.s)}${r.has(x.s) ? '' : ' (simulasi)'} ${day(x.t)}, ±${rp(dividenNet(x))} net</span><b>Kalender</b></button>`).join('')}${l.length > 3 ? `<button class="rm-b" data-act="kalender"><span>${l.length - 3} ex-date lain</span><b>Kalender</b></button>` : ''}`; };
 function blokTindakan({ utama: x, sisa }, R) {
@@ -62,7 +62,12 @@ function bahanStatus() {
 const statusBursa = () => RUMAH.status(...bahanStatus());
 // Dipasang di kartu yang bergantung pada harga segar (stop loss, target, alert)
 const kataTunda = () => { const n = RUMAH.tunda(...bahanStatus()); return n ? `Harga tertunda ${RUMAH.lama(n)}, bisa sudah berubah.` : ''; };
-const pasangStatus = () => { const e = $('#stt'); if (!e || !DATA) return; const [t, p] = statusBursa(); if (e.firstChild.textContent !== t) e.firstChild.textContent = t; e.classList.toggle('penting', p); };
+// Waktu data untuk semua tab: jam WIB, ditambah jam setempat bila HP memakai WITA atau WIT, lalu keadaan bursa
+function terakhir() {
+  if (!DATA) return ''; const t = DATA.jalan || DATA.at, z = { Makassar: ['WITA', 8], Ujung_Pandang: ['WITA', 8], Jayapura: ['WIT', 9] }[(Intl.DateTimeFormat().resolvedOptions().timeZone || '').split('/')[1]], u = new Date(t + 7 * 36e5).toISOString().slice(0, 10), hd = hariData(), j = (n) => new Date(t + n * 36e5).toISOString().slice(11, 16).replace(':', '.'), o = bahanStatus()[1], [s] = statusBursa();
+  return `Last Updated ${day(u)}, ${j(7)} WIB${z ? ` (${j(z[1])} ${z[0]})` : ''}. ${u === hd ? '' : `Closing ${day(hd)}. `}${o.contoh ? 'Data contoh' : o.luring ? 'Offline, memakai cache' : o.buka ? 'Bursa libur' : /^Buka/.test(s) ? 'Bursa buka' : /^Istirahat/.test(s) ? 'Istirahat sesi' : /^Tutup/.test(s) ? 'Bursa tutup' : 'Data belum diperbarui'}.`;
+}
+const pasangStatus = () => { const e = $('#stt'); if (!e || !DATA) return; for (const x of $$('.lu')) x.textContent = terakhir(); const [t, p] = statusBursa(); if (e.firstChild.textContent !== t) e.firstChild.textContent = t; e.classList.toggle('penting', p); };
 setInterval(() => { if (!document.hidden) pasangStatus(); }, 6e4); document.addEventListener('visibilitychange', () => { if (!document.hidden) pasangStatus(); });
 
 /* ---------- halaman ---------- */
@@ -75,12 +80,13 @@ function home() {
   const kosong = `<div class="rm-ak"><${tindakan ? 'h2' : 'h1'}>Belum ada posisi</${tindakan ? 'h2' : 'h1'}><p>Catat transaksi untuk memantau P/L dan stop loss.</p></div><button class="pil emas lebar" data-act="aslibeli" style="margin-top:.6rem">Catat pembelian</button>`;
   $('#v-home').innerHTML = `
   <header class="atas"><span class="merek"><img src="icons/icon-192.png" alt="" width="26" height="26" decoding="sync">Fin Sabana</span><button class="segar ${penting ? 'penting' : ''}" id="stt" data-act="refresh" aria-label="Perbarui data. ${sejakData(d)}"><span>${st}</span></button>${TEMUKAN.tombol}<button class="ikon" data-act="settings" aria-label="Pengaturan">${ICON.gear}</button></header>
-  <div class="isi rumah">
+  <div class="isi rumah"><p class="lu">${terakhir()}</p>
     ${missed(hariData()) > 0 && !d.demo ? bagianR(`<p class="contoh">Data terakhir ${day(d.id.day)}, jangan dipakai untuk keputusan hari ini.</p>`, 'jawab') : ''}
     ${nilai ? bagianR(nilai, 'jawab rm-atas') + bagianR(tindakan, 'rm-t') : tindakan ? bagianR(tindakan, 'jawab') + bagianR(kosong, 'rm-t') : bagianR(kosong, 'jawab rm-t')}
     ${MEJA.strip()}
     ${bagianR(DAFTAR.strip(), 'dw-h')}
     ${bagianR(SPIKE.strip(), 'vs-h')}
+    ${EDGE.strip()}
     ${BRIEF.pintu()}
     ${bagianR(`<div class="rm-dd"><h2>${pasar}</h2><span class="k"><small>IHSG</small> <b>${num(ix.p)}</b> <b class="${kls(ix.d)}">${pct(ix.d)}</b></span></div><div class="meter"><span class="jalur"><i></i><i></i><i></i><b style="--x:${home.x ?? reg}"></b></span></div><div class="rm-dd kecil"><button data-act="why" aria-label="Skor pasar ${reg} dari 100. Lihat komponennya">Skor <b>${reg}</b>/100</button><span class="k">${day(d.id.day)}: <b>${d.id.adv}</b> naik, <b>${d.id.dec}</b> turun</span></div>`, 'rm-p')}
     ${pekan ? bagianR(`<button class="baru" data-act="minggu"><span><b>Ringkasan mingguan</b>IHSG ${pct(CEK.ubah(ix.sp, 5))} dalam 5 hari bursa. Kinerja portofolio dan fokus minggu depan.</span><i>Buka</i></button>`) : ''}

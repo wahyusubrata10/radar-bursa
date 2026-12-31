@@ -115,7 +115,7 @@ const persen = (v) => `<span class="${kls(v)}">${v == null ? '–' : pct(v)}</sp
 };
 KOLOM.rapor = ['Report Card', [['Lulus', (s) => RAPOR.persen(s), polos((v) => F0.format(v) + '%')], ...[['Valuasi', 'valuasi'], ['Growth', 'tumbuh'], ['Sehat', 'sehat']].map(([t, k]) => [t, (s) => { const h = RAPOR.ringkas(s); return h && h.aspek[k][1] ? h.aspek[k][0] / h.aspek[k][1] : null; }, polos((v) => F0.format(v * 100) + '%')])]];
 const TB = Object.assign({ k: 'harga', i: 1, a: -1 }, store.get('tabel', null) || {}); if (!KOLOM[TB.k] || !(TB.i >= -1 && TB.i < 4)) Object.assign(TB, { k: 'harga', i: 1, a: -1 });
-const barisTabel = (s) => `<button class="tb" data-open="${s.s}"><span><b>${s.s}</b></span>${KOLOM[TB.k][1].map((c) => c[2](c[1](s))).join('')}</button>`;
+const barisTabel = (s) => `<button class="tb" data-open="${s.s}"><span><b>${s.s}</b></span>${KOLOM[TB.k][1].map((c) => c[2](c[1](s), s)).join('')}</button>`;
 function gambarTabel(l) {
   const K = KOLOM[TB.k][1], v = (s) => (TB.i < 0 ? null : K[TB.i][1](s)); l = TB.i < 0 ? l.slice().sort((a, b) => TB.a * (a.s < b.s ? -1 : 1)) : l.slice().sort((a, b) => { const x = v(a), y = v(b); return (x == null) - (y == null) || TB.a * (x - y); });
   $('#urut').innerHTML = SUSUN.pasar() + Object.entries(KOLOM).map(([k, x]) => `<button class="keping" data-kolom="${k}" aria-pressed="${TB.k === k}">${x[0]}</button>`).join(''); const jd = (i, t) => { const on = TB.i === i; return `<button data-urutkol="${i}" aria-pressed="${on}" ${on ? `aria-label="${t}, urut dari yang ${TB.a < 0 ? 'terbesar' : 'terkecil'}"` : ''}>${t}${on ? (TB.a < 0 ? ' ↓' : ' ↑') : ''}</button>`; };

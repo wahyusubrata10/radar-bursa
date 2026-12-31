@@ -3,7 +3,10 @@
    Catatan ditulis apa adanya seperti di hari jual beli. Pemecahan dan dividen tidak pernah mengubah catatan; keduanya dihitung ulang dari awal setiap kali,
    jadi tidak mungkin terhitung dua kali. */
 const ASLI = (() => {
-  const BELI = 15, JUAL = 25, PAJAK = 1000, BUNGA = .03, HARI = 864e5, MAKS = 1e15; // biaya dan pajak per 10.000
+  const FEE = { b: 15, s: 25 }; let BELI = FEE.b, JUAL = FEE.s; // fee broker per 10.000, bisa diganti dari pengaturan portofolio. Fee jual sudah termasuk pajak final 0,1%, jadi tidak pernah di bawah 10
+  const PAJAK = 1000, BUNGA = .03, HARI = 864e5, MAKS = 1e15; // biaya dan pajak per 10.000
+  const TESIS = ['Stealth Absorption', 'Laggard Play', 'Breakout', 'Bagger Play', 'Lainnya'], feeSah = (f) => (f && Number.isSafeInteger(f.b) && Number.isSafeInteger(f.s) && f.b >= 0 && f.b <= 200 && f.s >= 10 && f.s <= 200 ? { b: f.b, s: f.s } : null);
+  const aturFee = (f) => { const x = feeSah(f) || FEE; BELI = x.b; JUAL = x.s; }, fee = () => ({ b: BELI, s: JUAL });
   const kali = (a, b, c) => Number((BigInt(a) * BigInt(b) * 2n + BigInt(c)) / (BigInt(c) * 2n)); // a × b ÷ c, dibulatkan
   const tglSah = (t) => typeof t === 'string' && /^20\d\d-\d\d-\d\d$/.test(t) && !Number.isNaN(Date.parse(t)) && new Date(Date.parse(t)).toISOString().slice(0, 10) === t;
   const bulatPos = (x, m) => Number.isSafeInteger(x) && x > 0 && x <= m;
@@ -20,7 +23,9 @@ const ASLI = (() => {
     if (tx.some((x) => x.a === 'jual' && !(awal[x.s] <= x.t))) return null; // menjual yang tidak pernah dibeli
     // Stop loss hanya pengingat: yang rusak dilewati saja, catatan transaksinya tetap dipakai. Simpanan lama tidak punya medan ini
     const sl = {}; if (j.sl && typeof j.sl === 'object' && !Array.isArray(j.sl)) for (const [s, x] of Object.entries(j.sl)) if (Object.hasOwn(awal, s) && x && typeof x === 'object' && bulatPos(x.h, 1e10) && tglSah(x.at)) sl[s] = { h: x.h, at: x.at };
-    return { v: 1, banding: j.banding || null, tx, ...(Object.keys(sl).length ? { sl } : {}) };
+    // Thesis tag dan fee broker: sama, yang rusak dilewati
+    const ts = {}; if (j.ts && typeof j.ts === 'object' && !Array.isArray(j.ts)) for (const [s, x] of Object.entries(j.ts)) if (Object.hasOwn(awal, s) && TESIS.includes(x)) ts[s] = x; const fe = feeSah(j.fee);
+    return { v: 1, banding: j.banding || null, tx, ...(Object.keys(sl).length ? { sl } : {}), ...(Object.keys(ts).length ? { ts } : {}), ...(fe && (fe.b !== FEE.b || fe.s !== FEE.s) ? { fee: fe } : {}) };
   }
 
   /* Pemecahan dan dividen satu saham sampai hari data. r: butir asli.json, sampai: hari terakhirnya, s: butir latest.json (dipakai untuk yang lebih baru saja). */
@@ -59,6 +64,7 @@ const ASLI = (() => {
     const h = Math.round(l.reduce((a, e) => e[2](a), x.h)); return h > 0 ? { h, at: x.at, ubah: l.length > 0 } : null;
   }
   const pasangStop = (j, s, x) => { const sl = { ...j.sl }; if (x) sl[s] = { h: x.h, at: x.at }; else delete sl[s]; const { sl: _, ...o } = j; return Object.keys(sl).length ? { ...o, sl } : o; };
+  const pasangTesis = (j, s, x) => { const ts = { ...j.ts }; if (TESIS.includes(x)) ts[s] = x; else delete ts[s]; const { ts: _, ...o } = j; return Object.keys(ts).length ? { ...o, ts } : o; }, pasangFee = (j, f) => { const { fee: _, ...o } = j, x = feeSah(f); return x && (x.b !== FEE.b || x.s !== FEE.s) ? { ...o, fee: x } : o; };
   // P/L posisi terbuka bila dijual di harga sen, setelah fee. Laba transaksi lama dan dividen tidak ikut, supaya rugi yang sedang berjalan tidak tertutup
   const hasilDi = (o, sen) => terima(o.q, sen) - o.modal;
   const tik = (x) => (x < 200 ? 1 : x < 500 ? 2 : x < 2000 ? 5 : x < 5000 ? 10 : 25), bawah = (x) => { const t = tik(x); return Math.floor(x / t + 1e-9) * t; }, dekat = (x) => { const t = tik(x); return Math.round(x / t) * t; };
@@ -101,6 +107,6 @@ const ASLI = (() => {
     const hr = new Date(n * HARI).toISOString().slice(0, 10), F = [...((r && r.p) || []).map(([w, a, b]) => [w, a / b]), ...((r && r.r) || []).map(([w, a]) => [w, 1 / a])].reduce((a, [w, x]) => (w > hr ? a * x : a), 1), p = (h.c[k] / (h.q || 1)) * F;
     const tk = p < 200 ? 1 : p < 500 ? 2 : p < 2000 ? 5 : p < 5000 ? 10 : 25, z = Math.round(p / tk) * tk, pas = Math.abs(p - z) <= Math.max(.02, .012 * F, r && r.r ? p * 1e-4 : 0); return { t: hr, p: pas ? z : Math.round(p), pas };
   }
-  return { bersih, fakta, faktaDari, jalan, hitung, punya, periksa, pasang, buang, stop, pasangStop, hasilDi, usulStop, RUGI_MAKS, lantaiRugi, cekStop, hargaHari, bayar, terima, kotor, kali, tik, tglSah, cari, BUNGA };
+  return { bersih, fakta, faktaDari, jalan, hitung, punya, periksa, pasang, buang, stop, pasangStop, TESIS, pasangTesis, pasangFee, feeSah, aturFee, fee, hasilDi, usulStop, RUGI_MAKS, lantaiRugi, cekStop, hargaHari, bayar, terima, kotor, kali, tik, tglSah, cari, BUNGA };
 })();
 if (typeof module === 'object') module.exports = ASLI;
