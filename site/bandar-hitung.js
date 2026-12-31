@@ -4,7 +4,7 @@ const BANDARH = (() => {
   const N = 20, A = typeof ARUS === 'object' ? ARUS : require('./arus-hitung.js');
   /* D: ARUS.deret, h: riwayat harga (untuk volume). Hasil: { f, fase, lama, avg, sejak, jarak %, top3, top5 [bagian akumulasi 0..1], kons bagian volume 5 hari terbesar, net } */
   function ukur(D, vol) {
-    const n = D.n - 1; if (n < N || D.f[n] == null) return null; const a = n - N + 1, hr = []; let V = 0, S = 0; for (let i = a; i <= n; i++) { V += D.v[i]; S += D.a[i]; if (D.v[i] > 0) hr.push(i); } if (hr.length < A.MIN_HARI && hr.length < 10) return null; if (!(V > 0)) return null;
+    const n = D.n - 1; if (n < N || D.f[n] == null) return null; const a = n - N + 1, hr = []; let V = 0, S = 0; for (let i = a; i <= n; i++) { V += D.v[i]; S += D.a[i]; if (D.v[i] > 0) hr.push(i); } if (hr.length < 10) return null; if (!(V > 0)) return null;
     const fase = A.fase(D.f[n]), lama = A.lama(D, n), besar = [...hr].sort((x, y) => D.v[y] - D.v[x] || y - x);
     // Bagian akumulasi: nilai di sisi beli dibagi seluruh nilai hari-hari itu. a = tekanan (-1..1) dikali nilai
     const sisi = (k) => { let b = 0, t = 0; for (const i of besar.slice(0, k)) { b += (D.v[i] + D.a[i]) / 2; t += D.v[i]; } return t ? b / t : null; };
